@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "language": "en",
+  "action": "GetTransactionByExternalId",
+  "version": 2,
+  "data": {
+    "transaction": {
+      "transaction_id": "309502802478",
+      "customer_number": "01016526008",
+      "amount": 200.0,
+      "date": "05/04/2022",
+      "status": "SUCCESS",
+      "status_text": "Successful"
+    }
+  }
+}

@@ -1,0 +1,199 @@
+﻿{
+  "success": true,
+  "language": "en",
+  "action": "GetServiceOutputParameterList",
+  "version": 2,
+  "data": {
+    "output_parameter_list": [
+      {
+        "service_id": 7693,
+        "key": "code",
+        "name": "Card ID",
+        "name_ar": "Card ID",
+        "position": 1,
+        "visible": false,
+        "printable": true
+      },
+      {
+        "service_id": 7693,
+        "key": "expiry_timestamp",
+        "name": "Expiry Date",
+        "name_ar": "Expiry Date",
+        "position": 2,
+        "visible": true,
+        "printable": true
+      },
+      {
+        "service_id": 306474,
+        "key": "issue_date",
+        "name": "Issue date",
+        "name_ar": "Issue date",
+        "position": 1,
+        "visible": true,
+        "printable": true
+      },
+      {
+        "service_id": 306474,
+        "key": "amount",
+        "name": "Amount",
+        "name_ar": "المبلغ المستحق",
+        "position": 2,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306474,
+        "key": "min_value",
+        "name": "Min Value",
+        "name_ar": "المبلغ الأدنى",
+        "position": 3,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306474,
+        "key": "max_value",
+        "name": "Max Value",
+        "name_ar": "المبلغ الأقصى",
+        "position": 4,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306474,
+        "key": "bill_description_ar",
+        "name": "Description",
+        "name_ar": "Description",
+        "position": 5,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306474,
+        "key": "bill_description",
+        "name": "Description",
+        "name_ar": "Description",
+        "position": 6,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306474,
+        "key": "due_bill_date",
+        "name": "due date",
+        "name_ar": "تاريخ الاستحقاق",
+        "position": 7,
+        "visible": true,
+        "printable": false
+      },
+      {
+        "service_id": 306480,
+        "key": "amount",
+        "name": "Amount",
+        "name_ar": "المبلغ المستحق",
+        "position": 1,
+        "visible": true,
+        "printable": false
+      },
+      {
+        "service_id": 306480,
+        "key": "min_value",
+        "name": "Min Value",
+        "name_ar": "المبلغ الأدنى",
+        "position": 2,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306480,
+        "key": "max_value",
+        "name": "Max Value",
+        "name_ar": "المبلغ الأقصى",
+        "position": 3,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306480,
+        "key": "bill_description_ar",
+        "name": "Description",
+        "name_ar": "Description",
+        "position": 4,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306480,
+        "key": "bill_description",
+        "name": "Description",
+        "name_ar": "Description",
+        "position": 5,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306480,
+        "key": "due_bill_date",
+        "name": "due date",
+        "name_ar": "تاريخ الاستحقاق",
+        "position": 6,
+        "visible": true,
+        "printable": false
+      },
+      {
+        "service_id": 306488,
+        "key": "amount",
+        "name": "Amount",
+        "name_ar": "المبلغ المستحق",
+        "position": 1,
+        "visible": true,
+        "printable": false
+      },
+      {
+        "service_id": 306488,
+        "key": "min_value",
+        "name": "Min Value",
+        "name_ar": "المبلغ الأدنى",
+        "position": 2,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306488,
+        "key": "max_value",
+        "name": "Max Value",
+        "name_ar": "المبلغ الأقصى",
+        "position": 3,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306488,
+        "key": "bill_description_ar",
+        "name": "Description",
+        "name_ar": "Description",
+        "position": 4,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306488,
+        "key": "bill_description",
+        "name": "Description",
+        "name_ar": "Description",
+        "position": 5,
+        "visible": false,
+        "printable": false
+      },
+      {
+        "service_id": 306488,
+        "key": "due_bill_date",
+        "name": "due date",
+        "name_ar": "تاريخ الاستحقاق",
+        "position": 6,
+        "visible": true,
+        "printable": false
+      }
+    ]
+  }
+}

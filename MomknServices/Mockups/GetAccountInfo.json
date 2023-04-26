@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "language": "en",
+  "action": "GetAccountInfo",
+  "version": 2,
+  "data": {
+    "account_list": [
+      {
+        "account_number": "6290497699",
+        "deposit": 193794.4863529999856837093830108642578125,
+        "credit": 0,
+        "type": "CC"
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+﻿{
+  "success": true,
+  "language": "en",
+  "action": "GetCategoryList",
+  "version": 2,
+  "data": {
+    "category_list": [
+      {
+        "id": 466,
+        "name": "Popular",
+        "name_ar": "المفضلة"
+      },
+      {
+        "id": 2,
+        "name": "Mobile Bill Payment",
+        "name_ar": "موبايل - دفع فواتير"
+      },
+      {
+        "id": 101,
+        "name": "Bee",
+        "name_ar": "كارت بيي"
+      },
+      {
+        "id": 261,
+        "name": "Mobile Recharge",
+        "name_ar": "موبايل - شحن الرصيد"
+      }
+    ]
+  }
+}

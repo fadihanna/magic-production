@@ -1,0 +1,782 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.1.0.0\build\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.1.0.0\build\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
+  <Import Project="..\packages\Microsoft.Net.Compilers.1.0.0\build\Microsoft.Net.Compilers.props" Condition="Exists('..\packages\Microsoft.Net.Compilers.1.0.0\build\Microsoft.Net.Compilers.props')" />
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProductVersion>
+    </ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{0748DB3D-DD3F-47F3-A7E8-92A46A18C0E6}</ProjectGuid>
+    <ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>MomknServices</RootNamespace>
+    <AssemblyName>MomknServices</AssemblyName>
+    <TargetFrameworkVersion>v4.5</TargetFrameworkVersion>
+    <MvcBuildViews>false</MvcBuildViews>
+    <UseIISExpress>true</UseIISExpress>
+    <IISExpressSSLPort />
+    <IISExpressAnonymousAuthentication />
+    <IISExpressWindowsAuthentication />
+    <IISExpressUseClassicPipelineMode />
+    <UseGlobalApplicationHostFile />
+    <NuGetPackageImportStamp>
+    </NuGetPackageImportStamp>
+    <SccProjectName>SAK</SccProjectName>
+    <SccLocalPath>SAK</SccLocalPath>
+    <SccAuxPath>SAK</SccAuxPath>
+    <SccProvider>SAK</SccProvider>
+    <Use64BitIISExpress />
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.AI.Agent.Intercept, Version=1.2.1.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.ApplicationInsights.Agent.Intercept.1.2.1\lib\net45\Microsoft.AI.Agent.Intercept.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.AI.DependencyCollector, Version=2.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.ApplicationInsights.DependencyCollector.2.0.0\lib\net45\Microsoft.AI.DependencyCollector.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.AI.PerfCounterCollector, Version=2.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.ApplicationInsights.PerfCounterCollector.2.0.0\lib\net45\Microsoft.AI.PerfCounterCollector.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.AI.ServerTelemetryChannel, Version=2.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.ApplicationInsights.WindowsServer.TelemetryChannel.2.0.0\lib\net45\Microsoft.AI.ServerTelemetryChannel.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.AI.Web, Version=2.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.ApplicationInsights.Web.2.0.0\lib\net45\Microsoft.AI.Web.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.AI.WindowsServer, Version=2.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.ApplicationInsights.WindowsServer.2.0.0\lib\net45\Microsoft.AI.WindowsServer.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.ApplicationBlocks.Data, Version=2.0.0.0, Culture=neutral">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\..\..\MomknRepo2\momken\momken-reports-branch\bin\Microsoft.ApplicationBlocks.Data.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.ApplicationInsights, Version=2.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.ApplicationInsights.2.0.0\lib\net45\Microsoft.ApplicationInsights.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.CodeDom.Providers.DotNetCompilerPlatform, Version=1.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.1.0.0\lib\net45\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="Microsoft.IdentityModel.JsonWebTokens, Version=6.8.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.IdentityModel.JsonWebTokens.6.8.0\lib\net45\Microsoft.IdentityModel.JsonWebTokens.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.IdentityModel.Logging, Version=6.8.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.IdentityModel.Logging.6.8.0\lib\net45\Microsoft.IdentityModel.Logging.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.IdentityModel.Tokens, Version=6.8.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.IdentityModel.Tokens.6.8.0\lib\net45\Microsoft.IdentityModel.Tokens.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Owin, Version=4.1.1.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Owin.4.1.1\lib\net45\Microsoft.Owin.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Owin.Host.SystemWeb, Version=4.1.1.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Owin.Host.SystemWeb.4.1.1\lib\net45\Microsoft.Owin.Host.SystemWeb.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Owin.Security, Version=4.1.1.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Owin.Security.4.1.1\lib\net45\Microsoft.Owin.Security.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Owin.Security.Jwt, Version=4.1.1.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Owin.Security.Jwt.4.1.1\lib\net45\Microsoft.Owin.Security.Jwt.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Owin.Security.OAuth, Version=4.1.1.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Owin.Security.OAuth.4.1.1\lib\net45\Microsoft.Owin.Security.OAuth.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="MomknEncryption">
+      <HintPath>..\..\Development\MomknServices\bin\MomknEncryption.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json, Version=10.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
+      <HintPath>..\packages\Newtonsoft.Json.10.0.1\lib\net45\Newtonsoft.Json.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="NLog, Version=4.0.0.0, Culture=neutral, PublicKeyToken=5120e14c03d0593c, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\..\..\MomknRepo2\momken\momken-reports-branch\bin\NLog.dll</HintPath>
+    </Reference>
+    <Reference Include="Owin, Version=1.0.0.0, Culture=neutral, PublicKeyToken=f0ebd12fd5e55cc5, processorArchitecture=MSIL">
+      <HintPath>..\packages\Owin.1.0\lib\net40\Owin.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="RestSharp, Version=105.2.3.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\RestSharp.105.2.3\lib\net45\RestSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IdentityModel.Tokens.Jwt, Version=6.8.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.IdentityModel.Tokens.Jwt.6.8.0\lib\net45\System.IdentityModel.Tokens.Jwt.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Net.Http.Formatting, Version=5.2.7.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.AspNet.WebApi.Client.5.2.7\lib\net45\System.Net.Http.Formatting.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Web.Entity" />
+    <Reference Include="System.Web.ApplicationServices" />
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Web.Http, Version=5.2.7.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.AspNet.WebApi.Core.5.2.7\lib\net45\System.Web.Http.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Web.Http.Owin, Version=5.2.7.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.AspNet.WebApi.Owin.5.2.7\lib\net45\System.Web.Http.Owin.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Abstractions" />
+    <Reference Include="System.Web.Routing" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="Microsoft.Web.Infrastructure, Version=1.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.Web.Infrastructure.1.0.0.0\lib\net40\Microsoft.Web.Infrastructure.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Net.Http">
+    </Reference>
+    <Reference Include="System.Net.Http.WebRequest">
+    </Reference>
+    <Reference Include="System.Web.Helpers, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.WebPages.3.2.3\lib\net45\System.Web.Helpers.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Http.WebHost, Version=5.2.3.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.AspNet.WebApi.WebHost.5.2.3\lib\net45\System.Web.Http.WebHost.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Mvc, Version=5.2.3.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.Mvc.5.2.3\lib\net45\System.Web.Mvc.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Optimization">
+      <HintPath>..\packages\Microsoft.AspNet.Web.Optimization.1.1.3\lib\net40\System.Web.Optimization.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Razor, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.Razor.3.2.3\lib\net45\System.Web.Razor.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.WebPages, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.WebPages.3.2.3\lib\net45\System.Web.WebPages.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.WebPages.Deployment, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.WebPages.3.2.3\lib\net45\System.Web.WebPages.Deployment.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.WebPages.Razor, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.WebPages.3.2.3\lib\net45\System.Web.WebPages.Razor.dll</HintPath>
+    </Reference>
+    <Reference Include="WebGrease">
+      <Private>True</Private>
+      <HintPath>..\packages\WebGrease.1.5.2\lib\WebGrease.dll</HintPath>
+    </Reference>
+    <!-- <Reference Include="Antlr3.Runtime"> -->
+    <!-- <Private>True</Private> -->
+    <!-- <HintPath>..\packages\Antlr.3.4.1.9004\lib\Antlr3.Runtime.dll</HintPath> -->
+    <!-- </Reference> -->
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="App_Data\" />
+    <Folder Include="Helpers\" />
+    <Folder Include="Views\OrangeCorporet\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="App_Start\BundleConfig.cs" />
+    <Compile Include="App_Start\FilterConfig.cs" />
+    <Compile Include="App_Start\RouteConfig.cs" />
+    <Compile Include="App_Start\WebApiConfig.cs" />
+    <Compile Include="Areas\HelpPage\ApiDescriptionExtensions.cs" />
+    <Compile Include="Areas\HelpPage\App_Start\HelpPageConfig.cs" />
+    <Compile Include="Areas\HelpPage\Controllers\HelpController.cs" />
+    <Compile Include="Areas\HelpPage\HelpPageAreaRegistration.cs" />
+    <Compile Include="Areas\HelpPage\HelpPageConfigurationExtensions.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\CollectionModelDescription.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\ComplexTypeModelDescription.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\DictionaryModelDescription.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\EnumTypeModelDescription.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\EnumValueDescription.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\IModelDocumentationProvider.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\KeyValuePairModelDescription.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\ModelDescription.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\ModelDescriptionGenerator.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\ModelNameAttribute.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\ModelNameHelper.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\ParameterAnnotation.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\ParameterDescription.cs" />
+    <Compile Include="Areas\HelpPage\ModelDescriptions\SimpleTypeModelDescription.cs" />
+    <Compile Include="Areas\HelpPage\Models\HelpPageApiModel.cs" />
+    <Compile Include="Areas\HelpPage\SampleGeneration\HelpPageSampleGenerator.cs" />
+    <Compile Include="Areas\HelpPage\SampleGeneration\HelpPageSampleKey.cs" />
+    <Compile Include="Areas\HelpPage\SampleGeneration\ImageSample.cs" />
+    <Compile Include="Areas\HelpPage\SampleGeneration\InvalidSample.cs" />
+    <Compile Include="Areas\HelpPage\SampleGeneration\ObjectGenerator.cs" />
+    <Compile Include="Areas\HelpPage\SampleGeneration\SampleDirection.cs" />
+    <Compile Include="Areas\HelpPage\SampleGeneration\TextSample.cs" />
+    <Compile Include="Areas\HelpPage\XmlDocumentationProvider.cs" />
+    <Compile Include="Classes\CashInIntegration.cs" />
+    <Compile Include="Classes\Commission.cs" />
+    <Compile Include="Classes\DAO\ProviderResponse.cs" />
+    <Compile Include="Classes\ElectricityCard\Cancelation.cs" />
+    <Compile Include="Classes\ElectricityCard\ECIntegeration.cs" />
+    <Compile Include="Classes\Encode_Decode.cs" />
+    <Compile Include="Classes\GetData.cs" />
+    <Compile Include="Classes\Integeration.cs" />
+    <Compile Include="Classes\khadamatyIntegration.cs" />
+    <Compile Include="Classes\Log.cs" />
+    <Compile Include="Classes\MLIIntegration.cs" />
+    <Compile Include="Classes\MomknAuthenticationModuel.cs" />
+    <Compile Include="Classes\MomknLogActionFilterAttribute.cs" />
+    <Compile Include="Classes\SMS\ProviderSMS.cs" />
+    <Compile Include="Classes\TedataIntegeration\XmlSerializerHelper.cs" />
+    <Compile Include="Classes\Token.cs" />
+    <Compile Include="Classes\Tokenization.cs" />
+    <Compile Include="Classes\UPGIntegeration\CheckPaymentStatus.cs" />
+    <Compile Include="Classes\UPGIntegeration\PayR2P.cs" />
+    <Compile Include="Classes\UPGIntegeration\QRGenerator.cs" />
+    <Compile Include="Classes\UPGIntegeration\RefundTransaction.cs" />
+    <Compile Include="Classes\UPGIntegeration\UPG.cs" />
+    <Compile Include="Classes\Validates.cs" />
+    <Compile Include="Classes\victorysms.cs" />
+    <Compile Include="Classes\VodafoneCashIntegration.cs" />
+    <Compile Include="Classes\VoucherIntegeration.cs" />
+    <Compile Include="ClientAPIs\AccountsApi.cs" />
+    <Compile Include="Client\ApiClient.cs" />
+    <Compile Include="Client\ApiException.cs" />
+    <Compile Include="Client\ApiResponse.cs" />
+    <Compile Include="Client\Configuration.cs" />
+    <Compile Include="Client\ExceptionFactory.cs" />
+    <Compile Include="Client\GlobalConfiguration.cs" />
+    <Compile Include="Client\IApiAccessor.cs" />
+    <Compile Include="Client\IReadableConfiguration.cs" />
+    <Compile Include="Client\SwaggerDateConverter.cs" />
+    <Compile Include="Constants\LedgerAccounts.cs" />
+    <Compile Include="Controllers\AccountController.cs" />
+    <Compile Include="Controllers\accountsController.cs" />
+    <Compile Include="Controllers\AddCenterController.cs" />
+    <Compile Include="Controllers\aloController.cs" />
+    <Compile Include="Controllers\BalanceReportController.cs" />
+    <Compile Include="Controllers\BalanceReport_centerController.cs" />
+    <Compile Include="Controllers\BalanceTransfer2Controller.cs" />
+    <Compile Include="Controllers\BalanceTransferController.cs" />
+    <Compile Include="Controllers\Bill_centersController.cs" />
+    <Compile Include="Controllers\BtechController.cs" />
+    <Compile Include="Controllers\Callbackhandler.cs" />
+    <Compile Include="Controllers\CashInController.cs" />
+    <Compile Include="Controllers\CashUCancelController.cs" />
+    <Compile Include="Controllers\CashUController.cs" />
+    <Compile Include="Controllers\CashUTopUpController.cs" />
+    <Compile Include="Controllers\CentersBalanceController.cs" />
+    <Compile Include="Controllers\CentersPointsController.cs" />
+    <Compile Include="Controllers\ChangePassController.cs" />
+    <Compile Include="Controllers\CheckPasswordController.cs" />
+    <Compile Include="Controllers\CheckTransactionController.cs" />
+    <Compile Include="Controllers\chgsimController.cs" />
+    <Compile Include="Controllers\DepositsController.cs" />
+    <Compile Include="Controllers\DonationController.cs" />
+    <Compile Include="Controllers\EchargeNew_Controller.cs" />
+    <Compile Include="Controllers\EDenoationsPaymentController.cs" />
+    <Compile Include="Controllers\EDenoations_EfinanceController.cs" />
+    <Compile Include="Controllers\EducationController.cs" />
+    <Compile Include="Controllers\EfinanceController.cs" />
+    <Compile Include="Controllers\EfinanceServicesController.cs" />
+    <Compile Include="Controllers\ElectricityCardCalculateFeesController.cs" />
+    <Compile Include="Controllers\ElectricityCardCancelPaymentController.cs" />
+    <Compile Include="Controllers\ElectricityCardInquiryController.cs" />
+    <Compile Include="Controllers\ElectricityCardInquiryPaymentController.cs" />
+    <Compile Include="Controllers\ElectricityCardPaymentController.cs" />
+    <Compile Include="Controllers\ElectricityController.cs" />
+    <Compile Include="Controllers\ElectricityPaymentlastController.cs" />
+    <Compile Include="Controllers\Electricity_EfinanceController.cs" />
+    <Compile Include="Controllers\ElectronicCharger2Controller.cs" />
+    <Compile Include="Controllers\ElectronicChargerController.cs" />
+    <Compile Include="Controllers\ElectronicChargerNewController.cs" />
+    <Compile Include="Controllers\ElectronicChargertestController.cs" />
+    <Compile Include="Controllers\ElectronicCharger_testController.cs" />
+    <Compile Include="Controllers\ElGameyaController.cs" />
+    <Compile Include="Controllers\EtisalatController.cs" />
+    <Compile Include="Controllers\EvoucherBulkController.cs" />
+    <Compile Include="Controllers\EvoucherCentersController.cs" />
+    <Compile Include="Controllers\EvoucherCopyController.cs" />
+    <Compile Include="Controllers\EvoucherLastController.cs" />
+    <Compile Include="Controllers\Evoucher_2Controller.cs" />
+    <Compile Include="Controllers\Evoucher_centersController.cs" />
+    <Compile Include="Controllers\GasCalculateFeesController.cs" />
+    <Compile Include="Controllers\GasInquiryController.cs" />
+    <Compile Include="Controllers\GasPaymentController.cs" />
+    <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\internet_editController.cs" />
+    <Compile Include="Controllers\internet_newController.cs" />
+    <Compile Include="Controllers\InvoiceDetController.cs" />
+    <Compile Include="Controllers\InvoicePrintController.cs" />
+    <Compile Include="Controllers\ITunesCancelController.cs" />
+    <Compile Include="Controllers\ITunesController.cs" />
+    <Compile Include="Controllers\Link_egyptController.cs" />
+    <Compile Include="Controllers\Link_ResellerController.cs" />
+    <Compile Include="Controllers\LogExceptionController.cs" />
+    <Compile Include="Controllers\MicrosoftController.cs" />
+    <Compile Include="Controllers\MLIController.cs" />
+    <Compile Include="Controllers\MobinilController.cs" />
+    <Compile Include="Controllers\mobinil_payController.cs" />
+    <Compile Include="Controllers\NewsDetController.cs" />
+    <Compile Include="Controllers\OneCardController.cs" />
+    <Compile Include="Controllers\OperationsReportController.cs" />
+    <Compile Include="Controllers\OrangeCorpbillController.cs" />
+    <Compile Include="Controllers\OrangeCorporetController.cs" />
+    <Compile Include="Controllers\PetrotradeController.cs" />
+    <Compile Include="Controllers\PlanBPayController.cs" />
+    <Compile Include="Controllers\ProfitReportController.cs" />
+    <Compile Include="Controllers\RefundController.cs" />
+    <Compile Include="Controllers\ReportsController.cs" />
+    <Compile Include="Controllers\ReturnBanksController.cs" />
+    <Compile Include="Controllers\ReturnPlace.cs" />
+    <Compile Include="Controllers\ReturnPointsCategorie.cs" />
+    <Compile Include="Controllers\ReturnServicesByID.cs" />
+    <Compile Include="Controllers\ReturnServicesDonationsController.cs" />
+    <Compile Include="Controllers\ReturnServicesEDenoationsController.cs" />
+    <Compile Include="Controllers\ReturnServicesElectricityController.cs" />
+    <Compile Include="Controllers\ReturnServicesPlanBController.cs" />
+    <Compile Include="Controllers\ReturnServicesTedataController.cs" />
+    <Compile Include="Controllers\ReturnServicesuniversityController.cs" />
+    <Compile Include="Controllers\ReturnServicesWaterController.cs" />
+    <Compile Include="Controllers\ReturnServices_actionsController.cs" />
+    <Compile Include="Controllers\ReturnSubscriptionChannelsController.cs" />
+    <Compile Include="Controllers\ReturnSubServicesController.cs" />
+    <Compile Include="Controllers\ReturnVoucherController.cs" />
+    <Compile Include="Controllers\SchoolFeesController.cs" />
+    <Compile Include="Controllers\ServicesController.cs" />
+    <Compile Include="Controllers\ServicesFeesController.cs" />
+    <Compile Include="Controllers\ShowCenterDetailsController.cs" />
+    <Compile Include="Controllers\show_notificationController.cs" />
+    <Compile Include="Controllers\SonyController.cs" />
+    <Compile Include="Controllers\SpotifyController.cs" />
+    <Compile Include="Controllers\SubscriptionChannelsCalculateFeesController.cs" />
+    <Compile Include="Controllers\SubscriptionChannelsInquiryController.cs" />
+    <Compile Include="Controllers\SubscriptionChannelsPaymentController.cs" />
+    <Compile Include="Controllers\SubscriptionMoneyBox.cs" />
+    <Compile Include="Controllers\TeDataCharge_payController.cs" />
+    <Compile Include="Controllers\TedataExtraQuotaController.cs" />
+    <Compile Include="Controllers\TeData_pay2Controller.cs" />
+    <Compile Include="Controllers\TeData_pay2_Controller.cs" />
+    <Compile Include="Controllers\TeData_pay2_testController.cs" />
+    <Compile Include="Controllers\TeData_search2Controller.cs" />
+    <Compile Include="Controllers\TeData_search2_Controller.cs" />
+    <Compile Include="Controllers\TeData_search2_testController.cs" />
+    <Compile Include="Controllers\TelecomEgyptController.cs" />
+    <Compile Include="Controllers\TelecomEgyptInquiryController.cs" />
+    <Compile Include="Controllers\TelecomEgyptPaymentController.cs" />
+    <Compile Include="Controllers\TelecomEgypt_pay2Controller.cs" />
+    <Compile Include="Controllers\TelecomEgypt_search2Controller.cs" />
+    <Compile Include="Controllers\TopupController.cs" />
+    <Compile Include="Controllers\TopupInqController.cs" />
+    <Compile Include="Controllers\TopUpTranxController.cs" />
+    <Compile Include="Controllers\Transactions.cs" />
+    <Compile Include="Controllers\TransferPointsController.cs" />
+    <Compile Include="Controllers\UniversityInquiryController.cs" />
+    <Compile Include="Controllers\UniversityPaymentController.cs" />
+    <Compile Include="Controllers\University_EfinanceController.cs" />
+    <Compile Include="Controllers\UPGController.cs" />
+    <Compile Include="Controllers\UserlogoutController.cs" />
+    <Compile Include="Controllers\UserManagmentController.cs" />
+    <Compile Include="Controllers\UserManagmentLastController.cs" />
+    <Compile Include="Controllers\UserManagmentLoginController.cs" />
+    <Compile Include="Controllers\UserManagmentLoginTestController.cs" />
+    <Compile Include="Controllers\UserService.cs" />
+    <Compile Include="Controllers\ValUController.cs" />
+    <Compile Include="Controllers\ValuesController.cs" />
+    <Compile Include="Controllers\VodafoneCashController.cs" />
+    <Compile Include="Controllers\VodafoneInternetController.cs" />
+    <Compile Include="Controllers\vodafoneLastController.cs" />
+    <Compile Include="Controllers\WaterCardCalculateFeesController.cs" />
+    <Compile Include="Controllers\WaterCardCancelPaymentController.cs" />
+    <Compile Include="Controllers\WaterCardInquiryController.cs" />
+    <Compile Include="Controllers\WaterCardPaymentController.cs" />
+    <Compile Include="Controllers\WaterEfinanceController.cs" />
+    <Compile Include="Controllers\WaterPaymentlastController.cs" />
+    <Compile Include="Controllers\Water_EfinanceController.cs" />
+    <Compile Include="Controllers\WeRequestController.cs" />
+    <Compile Include="DBLayer\DB_AccountDenominationLimit.cs" />
+    <Compile Include="DBLayer\DB_AccountMSISDN.cs" />
+    <Compile Include="DBLayer\DB_AccountType.cs" />
+    <Compile Include="DBLayer\DB_AccTypeBalanceTransConfig.cs" />
+    <Compile Include="DBLayer\DB_CashoutRequests.cs" />
+    <Compile Include="DBLayer\DB_Center.cs" />
+    <Compile Include="DBLayer\DB_Commissions.cs" />
+    <Compile Include="DBLayer\DB_Connection.cs" />
+    <Compile Include="DBLayer\DB_Denomination.cs" />
+    <Compile Include="DBLayer\DB_DenominationProviderConfiguration.cs" />
+    <Compile Include="DBLayer\DB_DenominationServiceProvider.cs" />
+    <Compile Include="DBLayer\DB_Fee.cs" />
+    <Compile Include="DBLayer\DB_InquiryBill.cs" />
+    <Compile Include="DBLayer\DB_Log.cs" />
+    <Compile Include="DBLayer\DB_MessageMapping.cs" />
+    <Compile Include="DBLayer\DB_PendingRequest.cs" />
+    <Compile Include="DBLayer\DB_ProviderServiceRequest.cs" />
+    <Compile Include="DBLayer\DB_ProviderServiceResponse.cs" />
+    <Compile Include="DBLayer\DB_Request.cs" />
+    <Compile Include="DBLayer\DB_ResponseCode.cs" />
+    <Compile Include="DBLayer\DB_Service.cs" />
+    <Compile Include="DBLayer\DB_Transaction.cs" />
+    <Compile Include="DBLayer\DB_UPG.cs" />
+    <Compile Include="DBLayer\DB_User.cs" />
+    <Compile Include="Global.asax.cs">
+      <DependentUpon>Global.asax</DependentUpon>
+    </Compile>
+    <Compile Include="IntegerationLayer\IL_Middleware.cs" />
+    <Compile Include="Models\AccountList.cs" />
+    <Compile Include="Models\AccountModels.cs" />
+    <Compile Include="Models\Balance.cs" />
+    <Compile Include="Models\BalanceAccount.cs" />
+    <Compile Include="Models\BalancesResponse.cs" />
+    <Compile Include="Models\Bee.cs" />
+    <Compile Include="Models\Bill.cs" />
+    <Compile Include="Models\CashIn.cs" />
+    <Compile Include="Models\CashUModel.cs" />
+    <Compile Include="Models\Categorie.cs" />
+    <Compile Include="Models\CategoryList.cs" />
+    <Compile Include="Models\CategoryServiceList.cs" />
+    <Compile Include="Models\Centers.cs" />
+    <Compile Include="Models\Change_pass.cs" />
+    <Compile Include="Models\Channels.cs" />
+    <Compile Include="Models\data.cs" />
+    <Compile Include="Models\Denomination.cs" />
+    <Compile Include="Models\DenominationProviderConfiguration.cs" />
+    <Compile Include="Models\DenominationServiceProvider.cs" />
+    <Compile Include="Models\Echarge.cs" />
+    <Compile Include="Models\Efinance_model.cs" />
+    <Compile Include="Models\Efinance_payment.cs" />
+    <Compile Include="Models\electricity.cs" />
+    <Compile Include="Models\electricityEfinance.cs" />
+    <Compile Include="Models\ElGameya.cs" />
+    <Compile Include="Models\Etisalat.cs" />
+    <Compile Include="Models\Evoucher.cs" />
+    <Compile Include="Models\Fee.cs" />
+    <Compile Include="Models\FeesModel.cs" />
+    <Compile Include="Models\FollowCenterBalance.cs" />
+    <Compile Include="Models\GlobalService.cs" />
+    <Compile Include="Models\InputParameterList.cs" />
+    <Compile Include="Models\Inquiry.cs" />
+    <Compile Include="Models\InquiryBill.cs" />
+    <Compile Include="Models\Invoice.cs" />
+    <Compile Include="Models\ITunesModel.cs" />
+    <Compile Include="Models\khadamaty.cs" />
+    <Compile Include="Models\Linkdsl.cs" />
+    <Compile Include="Models\Location.cs" />
+    <Compile Include="Models\Logging.cs" />
+    <Compile Include="Models\MLI.cs" />
+    <Compile Include="Models\Mobinil.cs" />
+    <Compile Include="Models\MyTraceWriter.cs" />
+    <Compile Include="Models\News.cs" />
+    <Compile Include="Models\NewsList.cs" />
+    <Compile Include="Models\Notification.cs" />
+    <Compile Include="Models\OneCard.cs" />
+    <Compile Include="Models\Operations.cs" />
+    <Compile Include="Models\OutputParameterList.cs" />
+    <Compile Include="Models\Payment.cs" />
+    <Compile Include="Models\Place.cs" />
+    <Compile Include="Models\PlaceList.cs" />
+    <Compile Include="Models\PlanB.cs" />
+    <Compile Include="Models\ProviderList.cs" />
+    <Compile Include="Models\RefundReason.cs" />
+    <Compile Include="Models\SchoolFees.cs" />
+    <Compile Include="Models\Serv.cs" />
+    <Compile Include="Models\Service.cs" />
+    <Compile Include="Models\BeeServiceList.cs" />
+    <Compile Include="Models\Sony_Microsoft_Model.cs" />
+    <Compile Include="Models\SubServices.cs" />
+    <Compile Include="Models\SubTree.cs" />
+    <Compile Include="Models\SwaggerModels\AccountBalanceResponseModel.cs" />
+    <Compile Include="Models\SwaggerModels\BalanceTypeModel.cs" />
+    <Compile Include="Models\SwaggerModels\CreateAccountModel.cs" />
+    <Compile Include="Models\SwaggerModels\HoldBalanceModel.cs" />
+    <Compile Include="Models\SwaggerModels\ManageBalanceDTO.cs" />
+    <Compile Include="Models\SwaggerModels\SeedBalancesModel.cs" />
+    <Compile Include="Models\SwaggerModels\TransactionType.cs" />
+    <Compile Include="Models\Tamkeen.cs" />
+    <Compile Include="Models\TeData.cs" />
+    <Compile Include="Models\TeDataReport.cs" />
+    <Compile Include="Models\Telecom.cs" />
+    <Compile Include="Models\TopUp.cs" />
+    <Compile Include="Models\TopupRequest.cs" />
+    <Compile Include="Models\TopUpResponse.cs" />
+    <Compile Include="Models\TopupValue.cs" />
+    <Compile Include="Models\Transaction.cs" />
+    <Compile Include="Models\TransactionDetails.cs" />
+    <Compile Include="Models\TransactionInquiry.cs" />
+    <Compile Include="Models\TransactionPayment.cs" />
+    <Compile Include="Models\UPGModel.cs" />
+    <Compile Include="Models\user.cs" />
+    <Compile Include="Models\UserData.cs" />
+    <Compile Include="Models\ValUModel.cs" />
+    <Compile Include="Models\VersionAction.cs" />
+    <Compile Include="Models\vodafone.cs" />
+    <Compile Include="Models\VodafoneCash.cs" />
+    <Compile Include="Models\vodafoneInquiry.cs" />
+    <Compile Include="Models\Vouchers.cs" />
+    <Compile Include="Models\Waffarha.cs" />
+    <Compile Include="Models\WE.cs" />
+    <Compile Include="Models\Zaha.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Startup.cs" />
+    <Compile Include="WebClientEx.cs">
+      <SubType>Component</SubType>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Areas\HelpPage\HelpPage.css" />
+    <!-- <Content Include="bin\Antlr3.Runtime.dll" /> -->
+    <!-- <Content Include="bin\Antlr3.Runtime.pdb" /> -->
+    <Content Include="bin\ApplicationInsights.config" />
+    <Content Include="bin\Microsoft.AI.Agent.Intercept.dll" />
+    <Content Include="bin\Microsoft.AI.DependencyCollector.dll" />
+    <!-- <Content Include="bin\Microsoft.AI.DependencyCollector.xml" /> -->
+    <Content Include="bin\Microsoft.AI.PerfCounterCollector.dll" />
+    <Content Include="bin\Microsoft.AI.ServerTelemetryChannel.dll" />
+    <!-- <Content Include="bin\Microsoft.AI.ServerTelemetryChannel.xml" /> -->
+    <Content Include="bin\Microsoft.AI.Web.dll" />
+    <!-- <Content Include="bin\Microsoft.AI.Web.xml" /> -->
+    <Content Include="bin\Microsoft.AI.WindowsServer.dll" />
+    <!-- <Content Include="bin\Microsoft.AI.WindowsServer.xml" /> -->
+    <Content Include="bin\Microsoft.ApplicationBlocks.Data.dll" />
+    <Content Include="bin\Microsoft.ApplicationInsights.dll" />
+    <!-- <Content Include="bin\Microsoft.ApplicationInsights.xml" /> -->
+    <Content Include="bin\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll" />
+    <!-- <Content Include="bin\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.xml" /> -->
+    <Content Include="bin\Microsoft.IdentityModel.JsonWebTokens.dll" />
+    <!-- <Content Include="bin\Microsoft.IdentityModel.JsonWebTokens.xml" /> -->
+    <Content Include="bin\Microsoft.IdentityModel.Logging.dll" />
+    <!-- <Content Include="bin\Microsoft.IdentityModel.Logging.xml" /> -->
+    <Content Include="bin\Microsoft.IdentityModel.Tokens.dll" />
+    <!-- <Content Include="bin\Microsoft.IdentityModel.Tokens.xml" /> -->
+    <Content Include="bin\Microsoft.Owin.dll" />
+    <Content Include="bin\Microsoft.Owin.Host.SystemWeb.dll" />
+    <!-- <Content Include="bin\Microsoft.Owin.Host.SystemWeb.xml" /> -->
+    <Content Include="bin\Microsoft.Owin.Security.dll" />
+    <Content Include="bin\Microsoft.Owin.Security.Jwt.dll" />
+    <!-- <Content Include="bin\Microsoft.Owin.Security.Jwt.xml" /> -->
+    <Content Include="bin\Microsoft.Owin.Security.OAuth.dll" />
+    <!-- <Content Include="bin\Microsoft.Owin.Security.OAuth.xml" /> -->
+    <!-- <Content Include="bin\Microsoft.Owin.Security.xml" /> -->
+    <!-- <Content Include="bin\Microsoft.Owin.xml" /> -->
+    <Content Include="bin\Microsoft.Web.Infrastructure.dll" />
+    <Content Include="bin\MomknEncryption.dll" />
+    <Content Include="bin\MomknServices.dll" />
+    <Content Include="bin\MomknServices.dll.config" />
+    <Content Include="bin\MomknServices.pdb" />
+    <Content Include="bin\Newtonsoft.Json.dll" />
+    <!-- <Content Include="bin\Newtonsoft.Json.xml" /> -->
+    <Content Include="bin\NLog.dll" />
+    <Content Include="bin\Owin.dll" />
+    <Content Include="bin\roslyn\csc.exe" />
+    <Content Include="bin\roslyn\Microsoft.Build.Tasks.CodeAnalysis.dll" />
+    <Content Include="bin\roslyn\Microsoft.CodeAnalysis.CSharp.dll" />
+    <Content Include="bin\roslyn\Microsoft.CodeAnalysis.dll" />
+    <Content Include="bin\roslyn\Microsoft.CodeAnalysis.VisualBasic.dll" />
+    <Content Include="bin\roslyn\Microsoft.CSharp.Core.targets" />
+    <Content Include="bin\roslyn\Microsoft.VisualBasic.Core.targets" />
+    <Content Include="bin\roslyn\System.Collections.Immutable.dll" />
+    <Content Include="bin\roslyn\System.Reflection.Metadata.dll" />
+    <Content Include="bin\roslyn\vbc.exe" />
+    <Content Include="bin\roslyn\VBCSCompiler.exe" />
+    <Content Include="bin\roslyn\VBCSCompiler.exe.config" />
+    <Content Include="bin\System.IdentityModel.Tokens.Jwt.dll" />
+    <!-- <Content Include="bin\System.IdentityModel.Tokens.Jwt.xml" /> -->
+    <Content Include="bin\System.Net.Http.Formatting.dll" />
+    <!-- <Content Include="bin\System.Net.Http.Formatting.xml" /> -->
+    <Content Include="bin\System.Web.Helpers.dll" />
+    <!-- <Content Include="bin\System.Web.Helpers.xml" /> -->
+    <Content Include="bin\System.Web.Http.dll" />
+    <Content Include="bin\System.Web.Http.Owin.dll" />
+    <!-- <Content Include="bin\System.Web.Http.Owin.xml" /> -->
+    <Content Include="bin\System.Web.Http.WebHost.dll" />
+    <!-- <Content Include="bin\System.Web.Http.WebHost.xml" /> -->
+    <!-- <Content Include="bin\System.Web.Http.xml" /> -->
+    <Content Include="bin\System.Web.Mvc.dll" />
+    <!-- <Content Include="bin\System.Web.Mvc.xml" /> -->
+    <Content Include="bin\System.Web.Optimization.dll" />
+    <!-- <Content Include="bin\System.Web.Optimization.xml" /> -->
+    <Content Include="bin\System.Web.Razor.dll" />
+    <!-- <Content Include="bin\System.Web.Razor.xml" /> -->
+    <Content Include="bin\System.Web.WebPages.Deployment.dll" />
+    <!-- <Content Include="bin\System.Web.WebPages.Deployment.xml" /> -->
+    <Content Include="bin\System.Web.WebPages.dll" />
+    <Content Include="bin\System.Web.WebPages.Razor.dll" />
+    <!-- <Content Include="bin\System.Web.WebPages.Razor.xml" /> -->
+    <!-- <Content Include="bin\System.Web.WebPages.xml" /> -->
+    <Content Include="bin\WebGrease.dll" />
+    <Content Include="Content\bootstrap.css" />
+    <Content Include="Content\bootstrap.min.css" />
+    <Content Include="favicon.ico" />
+    <Content Include="fonts\glyphicons-halflings-regular.svg" />
+    <Content Include="Global.asax" />
+    <Content Include="Notes\ElectronicChargePROCCalls.sql" />
+    <Content Include="Notes\Notes.txt" />
+    <Content Include="Scripts\ai.0.22.9-build00167.js" />
+    <Content Include="Scripts\ai.0.22.9-build00167.min.js" />
+    <Content Include="Scripts\bootstrap.js" />
+    <Content Include="Scripts\bootstrap.min.js" />
+    <Content Include="Areas\HelpPage\Views\Web.config" />
+    <Content Include="Areas\HelpPage\Views\Shared\_Layout.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\ResourceModel.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\Index.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\TextSample.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\SimpleTypeModelDescription.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\Samples.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\Parameters.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\ModelDescriptionLink.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\KeyValuePairModelDescription.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\InvalidSample.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\ImageSample.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\HelpPageApiModel.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\EnumTypeModelDescription.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\DictionaryModelDescription.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\ComplexTypeModelDescription.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\CollectionModelDescription.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\DisplayTemplates\ApiGroup.cshtml" />
+    <Content Include="Areas\HelpPage\Views\Help\Api.cshtml" />
+    <Content Include="ApplicationInsights.config">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Mockups\ProviderList.json" />
+    <Content Include="Mockups\ServiceList.json" />
+    <Content Include="Mockups\CategoryList.json" />
+    <Content Include="Mockups\CategoryServiceList.json" />
+    <Content Include="Mockups\ServiceInputParameterList.json" />
+    <Content Include="Mockups\ServiceOutputParameterList.json" />
+    <Content Include="Mockups\Switch-TopupRequest.json" />
+    <Content Include="Mockups\TransactionInquiryRequest.json" />
+    <Content Include="Mockups\TransactionPaymentRequest.json" />
+    <Content Include="Mockups\ServicesPDF.json" />
+    <Content Include="Mockups\test.json" />
+    <Content Include="Mockups\GetTransactionDetails.json" />
+    <Content Include="Mockups\GetAccountInfo.json" />
+    <Content Include="Mockups\GetTransactionByExternalId.json" />
+    <Content Include="Mockups\Production\GetServiceList.json" />
+    <Content Include="Mockups\Production\GetProviderList.json" />
+    <Content Include="Mockups\Production\GetServiceInputParameterList.json" />
+    <None Include="Properties\PublishProfiles\Testing.pubxml" />
+    <None Include="Scripts\jquery-1.10.2.intellisense.js" />
+    <Content Include="Scripts\jquery-1.10.2.js" />
+    <Content Include="Scripts\jquery-1.10.2.min.js" />
+    <Content Include="Scripts\modernizr-2.6.2.js" />
+    <Content Include="Scripts\respond.js" />
+    <Content Include="Scripts\respond.min.js" />
+    <Content Include="Web.config">
+      <SubType>Designer</SubType>
+    </Content>
+    <Content Include="Web.Debug.config">
+      <DependentUpon>Web.config</DependentUpon>
+    </Content>
+    <Content Include="Web.Release.config">
+      <DependentUpon>Web.config</DependentUpon>
+    </Content>
+    <Content Include="Web.Production.config">
+      <DependentUpon>Web.config</DependentUpon>
+    </Content>
+    <Content Include="Areas\HelpPage\Views\_ViewStart.cshtml" />
+    <Content Include="Content\Site.css" />
+    <Content Include="Scripts\_references.js" />
+    <Content Include="Views\Web.config" />
+    <Content Include="Views\_ViewStart.cshtml" />
+    <Content Include="Views\Home\Index.cshtml" />
+    <Content Include="Views\Shared\Error.cshtml" />
+    <Content Include="Views\Shared\_Layout.cshtml" />
+  </ItemGroup>
+  <ItemGroup />
+  <ItemGroup>
+    <Content Include="fonts\glyphicons-halflings-regular.woff" />
+    <Content Include="fonts\glyphicons-halflings-regular.ttf" />
+    <Content Include="fonts\glyphicons-halflings-regular.eot" />
+    <Content Include="packages.config" />
+    <None Include="Project_Readme.html" />
+    <Content Include="Scripts\jquery-1.10.2.min.map" />
+  </ItemGroup>
+  <PropertyGroup>
+    <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
+    <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Production|AnyCPU'">
+    <OutputPath>bin\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <Optimize>true</Optimize>
+    <DebugType>pdbonly</DebugType>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <ErrorReport>prompt</ErrorReport>
+  </PropertyGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+  <Import Project="$(VSToolsPath)\WebApplications\Microsoft.WebApplication.targets" Condition="'$(VSToolsPath)' != ''" />
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v10.0\WebApplications\Microsoft.WebApplication.targets" Condition="false" />
+  <Target Name="MvcBuildViews" AfterTargets="AfterBuild" Condition="'$(MvcBuildViews)'=='true'">
+    <AspNetCompiler VirtualPath="temp" PhysicalPath="$(WebProjectOutputDir)" />
+  </Target>
+  <ProjectExtensions>
+    <VisualStudio>
+      <FlavorProperties GUID="{349c5851-65df-11da-9384-00065b846f21}">
+        <WebProjectProperties>
+          <UseIIS>True</UseIIS>
+          <AutoAssignPort>True</AutoAssignPort>
+          <DevelopmentServerPort>7697</DevelopmentServerPort>
+          <DevelopmentServerVPath>/</DevelopmentServerVPath>
+          <IISUrl>http://localhost:7697/</IISUrl>
+          <NTLMAuthentication>False</NTLMAuthentication>
+          <UseCustomServer>False</UseCustomServer>
+          <CustomServerUrl>
+          </CustomServerUrl>
+          <SaveServerSettingsInUserFile>False</SaveServerSettingsInUserFile>
+        </WebProjectProperties>
+      </FlavorProperties>
+    </VisualStudio>
+  </ProjectExtensions>
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('..\packages\Microsoft.Net.Compilers.1.0.0\build\Microsoft.Net.Compilers.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Net.Compilers.1.0.0\build\Microsoft.Net.Compilers.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.1.0.0\build\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.1.0.0\build\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props'))" />
+  </Target>
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it.
+       Other similar extension points exist, see Microsoft.Common.targets.
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target> -->
+</Project>

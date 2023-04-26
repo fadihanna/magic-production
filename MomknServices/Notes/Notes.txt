@@ -1,0 +1,49 @@
+﻿TransactionPayment:
+"login": Config
+"password": "
+"terminal_id": "1",
+"action": "TransactionPayment",
+"version": 2,
+"language": Paramter
+
+"data": {
+"service_version": Parameter (ProviderListService),
+"account_number": Config (same as Login)
+"service_id": Parameter (ServiceListService),
+"external_id": Parameter(Unique Number-MerchantRefernce)
+"amount": Parameter
+"service_charge": Parameter,	?? (bee or ours?)
+"total_amount": Parameter
+}
+
+
+switch
+{
+  "phone": Paramter
+  "chargeAmount": Parameter,	?? (bee or ours?)
+  "amount": Parameter
+  "serviceID": Parameter (ServiceListService),
+  "externalId": Parameter(Unique Number-MerchantRefernce)
+  "userName": Config
+  "password": Config
+  "terminalID": "1",
+  "requestDate": GetDate
+}
+
+{
+  "UserName": "ehab",
+  "Password": "123456",
+  "AccountID": 0,
+  "ChannelCategory": null,
+  "ChannelType": null,
+  "ChannelID": null,
+  "LocalDate": "2022-03-29 00:57:34.163",
+  "Version": "1",
+  "Language": "ar",
+  "Longitude": "",
+  "Latitude": "",
+  "ServiceVersion": "2"
+}
+
+
+

@@ -1,0 +1,25 @@
+﻿{
+  "success": true,
+  "language": "ar",
+  "action": "TransactionPayment",
+  "version": 2,
+  "data": {
+    "transaction_id": "312722857952",
+    "status": "DEPOSIT_ERROR",
+    "status_text": "خطأ بالرصيد",
+    "date_time": "07/05/2022 22:29:09",
+    "details_list": [ [] ]
+  }
+}
+
+
+{
+  "lang": "ar",
+  "ServiceVersion": 184,
+  "serviceId": 46051,
+  "chargeAmount": 5,
+  "amount": 1004,
+  "externalId": "1213545744",
+  "parameterInput": "01093357992",
+  "inquiry_transaction_id": "312722863276"
+}

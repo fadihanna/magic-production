@@ -1,0 +1,41 @@
+﻿{
+  "success": true,
+  "language": "en",
+  "action": "GetProviderList",
+  "version": 2,
+  "data": {
+    "service_version": 172,
+    "provider_list": [
+      {
+        "id": 3,
+        "name": "Etisalat Bills",
+        "name_ar": "فواتير اتصالات"
+      },
+      {
+        "id": 5,
+        "name": "Orange Bills",
+        "name_ar": "فواتير أورنج"
+      },
+      {
+        "id": 581,
+        "name": "Vodafone Bills",
+        "name_ar": "فواتير فودافون"
+      },
+      {
+        "id": 7692,
+        "name": "Bee Card",
+        "name_ar": "كارت بيي"
+      },
+      {
+        "id": 88465,
+        "name": "Orange Recharge",
+        "name_ar": "أورنج شحن رصيد"
+      },
+      {
+        "id": 379099,
+        "name": "Vodafone 365 Offers",
+        "name_ar": "عروض فودافون 365 عالطاير"
+      }
+    ]
+  }
+}

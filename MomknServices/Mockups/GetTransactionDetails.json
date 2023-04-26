@@ -1,0 +1,22 @@
+{
+  "success": true,
+  "language": "en",
+  "action": "GetTransactionDetails",
+  "version": 2,
+  "data": {
+    "transaction_details": {
+      "provider_name": "Vodafone Bills",
+      "service_name": "Bill Payment(Alaa for communication)",
+      "customer_number": "01016526008",
+      "amount": 200.0,
+      "total_amount": 202.0,
+      "date_time": "05/04/2022 02:06:14",
+      "status": "SUCCESS",
+      "status_text": "Successful",
+      "provider_response_code": "",
+      "details_list": [
+        []
+      ]
+    }
+  }
+}

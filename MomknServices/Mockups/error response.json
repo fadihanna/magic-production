@@ -1,0 +1,26 @@
+﻿[{
+  "success": true,
+  "language": "ar",
+  "action": "TransactionPayment",
+  "version": 2,
+  "data": {
+    "transaction_id": "313317128155",
+    "status": "ERROR",
+    "status_text": "خطأ",
+    "date_time": "13/05/2022 17:16:22",
+    "error_text": "الخدمة غير متاحة لهذا العميل",
+    "details_list": [ [] ]
+  }
+},
+
+{
+  "success": true,
+  "transaction_id": "313317137447",
+  "ServiceVersion": 184,
+  "chargeAmount": 2.1430000000000002,
+  "amount": 0,
+  "parameterInput": "01093357992",
+  "StatusText": "خطأ",
+  "InfoText": null,
+  "inquiry_transaction_id": null
+}]

@@ -1,0 +1,97 @@
+﻿{
+  "success": true,
+  "language": "en",
+  "action": "GetServiceInputParameterList",
+  "version": 2,
+  "data": {
+    "input_parameter_list": [
+      {
+        "service_id": 6,
+        "key": "phone",
+        "name": "Phone",
+        "name_ar": "رقم العميل",
+        "position": 1,
+        "visible": true,
+        "required": true,
+        "parameter_type": "N", //Number
+        "client_id": true,
+        "default_value": "012",
+        "min_length": 11,
+        "max_length": 11,
+        "confirm_required": false
+      },
+      {
+        "service_id": 306474,
+        "key": "customer_id",
+        "name": "Phone",
+        "name_ar": "رقم العميل",
+        "position": 1,
+        "visible": true,
+        "required": true,
+        "parameter_type": "N", //Number
+        "client_id": true,
+        "min_length": 9,
+        "max_length": 11,
+        "confirm_required": true
+      },
+      {
+        "service_id": 306480,
+        "key": "phone_number",
+        "name": "Phone",
+        "name_ar": "رقم العميل",
+        "position": 1,
+        "visible": true,
+        "required": true,
+        "parameter_type": "N", //Number
+        "client_id": true,
+        "default_value": "012",
+        "min_length": 11,
+        "max_length": 11,
+        "confirm_required": true
+      },
+      {
+        "service_id": 306488,
+        "key": "client_id",
+        "name": "phone",
+        "name_ar": "رقم العميل",
+        "position": 1,
+        "visible": true,
+        "required": true,
+        "parameter_type": "N", //Number
+        "client_id": true,
+        "min_length": 11,
+        "max_length": 11,
+        "confirm_required": true
+      },
+      {
+        "service_id": 379101,   //
+        "key": "phone",
+        "name": "Phone",
+        "name_ar": "Phone",
+        "position": 1,
+        "visible": true,
+        "required": true,
+        "parameter_type": "N", //Number
+        "client_id": true,
+        "default_value": "2",
+        "min_length": 11,
+        "max_length": 12,
+        "confirm_required": false
+      },
+      {
+        "service_id": 379101,
+        "key": "order_no",
+        "name": "Order No",
+        "name_ar": "Order No",
+        "position": 2,
+        "visible": true,
+        "required": true,
+        "parameter_type": "N", //Number
+        "client_id": false,
+        "min_length": 1,
+        "max_length": 2,
+        "confirm_required": false
+      }
+    ]
+  }
+}

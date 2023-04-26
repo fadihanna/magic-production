@@ -1,0 +1,232 @@
+﻿{
+  "success": true,
+  "language": "en",
+  "action": "GetServiceList",
+  "version": 2,
+  "data": {
+    "service_list": [
+      {
+        "id": 6,
+        "provider_id": 88465, //أورنج شحن رصيد
+        "name": "Air Charge",
+        "name_ar": "شحن هوا",
+        "price_type": "LIST",//means there are some values that only will be accepted
+        "service_value_list": [ //Acceptable values
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0,
+          12.0,
+          13.0,
+          14.0,
+          15.0,
+          16.0,
+          17.0,
+          18.0,
+          19.0,
+          22.0,
+          25.0,
+          26.0,
+          29.0,
+          30.0,
+          31.0,
+          40.0,
+          41.0,
+          45.0,
+          46.0,
+          50.0,
+          51.0,
+          52.0,
+          55.0,
+          56.0,
+          58.0,
+          59.0,
+          60.0,
+          61.0,
+          64.0,
+          65.0,
+          66.0,
+          70.0,
+          73.0,
+          74.0,
+          75.0,
+          76.0,
+          80.0,
+          90.0,
+          91.0,
+          100.0,
+          101.0,
+          110.0,
+          128.0,
+          131.0,
+          140.0,
+          145.0,
+          146.0,
+          147.0,
+          148.0,
+          149.0,
+          150.0,
+          151.0,
+          152.0,
+          183.0,
+          200.0,
+          201.0,
+          220.0,
+          250.0,
+          255.0,
+          256.0,
+          262.0,
+          279.0,
+          291.0,
+          292.0,
+          293.0,
+          296.0,
+          297.0,
+          300.0,
+          301.0,
+          302.0,
+          303.0,
+          304.0,
+          500.0,
+          524.0,
+          558.0,
+          582.0,
+          593.0,
+          601.0,
+          603.0,
+          606.0,
+          608.0
+        ], //Acceptable values
+        "sort_order": 1,
+        "inquiry_required": false,
+        "service_charge_list": [ //Service charge list
+          {
+            "from": 0,
+            "to": 1000000000,
+            "charge": 43,
+            "slap": 0.0,
+            "percentage": true
+          }
+        ]
+      },
+      {
+        "id": 7693,
+        "provider_id": 7692,
+        "name": "Bee Card",
+        "name_ar": "كارت بيي", //كارت بيي
+        "price_type": "RANGE",  //from-to
+        "min_value": 5.0,
+        "max_value": 5000.0,
+        "sort_order": 1,
+        "inquiry_required": false,
+        "service_charge_list": [ //Service charge list
+          {
+            "from": 0.0,
+            "to": 1000000000,
+            "charge": 0.0,
+            "slap": 0.0,
+            "percentage": true
+          }
+        ]
+      },
+      {
+        "id": 306474,
+        "provider_id": 3, //فواتير اتصالات
+        "name": "Bill Payment (Alaa for communication)",
+        "name_ar": "دفع فواتير (علاء للاتصالات)",
+        "price_type": "RANGE",
+        "min_value": 1.0,
+        "max_value": 100000.0,
+        "sort_order": 2,
+        "inquiry_required": true, //Should call TransactionInquiry action before performing payment
+        "service_charge_list": [ //Service charge list
+          {
+            "from": 5,
+            "to": 1000000000,
+            "charge": 2,
+            "slap": 15.0,
+            "percentage": true
+          }
+        ]
+      },
+      {
+        "id": 379101,
+        "provider_id": 379099, //عروض فودافون 365 عالطاير
+        "name": "Promo Inquiry",
+        "name_ar": "إستعلام",
+        "price_type": "RANGE",
+        "min_value": 0.0,
+        "max_value": 0.0,
+        "default_value": 0.0,
+        "sort_order": 2,
+        "inquiry_required": true, //Should call TransactionInquiry action before performing payment
+        "service_charge_list": [ //Service charge list
+          {
+            "from": 0,
+            "to": 1000000000,
+            "charge": 0,
+            "slap": 0.0,
+            "percentage": false
+          }
+        ]
+      },
+      {
+        "id": 306480,
+        "provider_id": 5, //فواتير أورنج
+        "name": "Bill Payment(Alaa for communication)",
+        "name_ar": "دفع فواتير (علاء للاتصالات)",
+        "price_type": "RANGE",
+        "min_value": 10.0,
+        "max_value": 100000.0,
+        "sort_order": 4,
+        "inquiry_required": true, //Should call TransactionInquiry action before performing payment
+        "service_charge_list": [ //Service charge list
+          {
+            "from": 30,
+            "to": 50,
+            "charge": 5,
+            "slap": 3.0,
+            "percentage": true
+          },
+          {
+            "from": 50,
+            "to": 100,
+            "charge": 3,
+            "slap": 4.0,
+            "percentage": true
+          },
+          {
+            "from": 100,
+            "to": 1000000000,
+            "charge": 4,
+            "slap": 5.0,
+            "percentage": true
+          }
+        ]
+      },
+      {
+        "id": 306488,
+        "provider_id": 581, //فواتير فودافون
+        "name": "Bill Payment(Alaa for communication)",
+        "name_ar": "دفع فواتير (علاء للاتصالات)",
+        "price_type": "RANGE",
+        "min_value": 10.0,
+        "max_value": 10000.0,
+        "sort_order": 40,
+        "inquiry_required": true, //Should call TransactionInquiry action before performing payment
+        "service_charge_list": [
+          {
+            "from": 0,
+            "to": 1000000000,
+            "charge": 2,
+            "slap": 0.0,
+            "percentage": false
+          }
+        ]
+      }
+    ]
+  }
+}

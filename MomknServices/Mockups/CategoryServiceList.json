@@ -1,0 +1,50 @@
+{
+  "success": true,
+  "language": "en",
+  "action": "GetCategoryServiceList",
+  "version": 2,
+  "data": {
+    "category_service_list": [
+      {
+        "category_id": 101,
+        "service_id": 306474
+      },
+      {
+        "category_id": 101,
+        "service_id": 306480
+      },
+      {
+        "category_id": 101,
+        "service_id": 7693
+      },
+      {
+        "category_id": 101,
+        "service_id": 306488
+      },
+      {
+        "category_id": 2,
+        "service_id": 306474
+      },
+      {
+        "category_id": 466,
+        "service_id": 6
+      },
+      {
+        "category_id": 2,
+        "service_id": 306480
+      },
+      {
+        "category_id": 261,
+        "service_id": 6
+      },
+      {
+        "category_id": 261,
+        "service_id": 379101
+      },
+      {
+        "category_id": 2,
+        "service_id": 306488
+      }
+    ]
+  }
+}

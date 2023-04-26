@@ -1,0 +1,115 @@
+[
+  //Voucher
+  {
+    "login": "6548960357",
+    "password": "65949722",
+    "terminal_id": "1",
+    "action": "TransactionPayment",
+    "version": 2,
+    "language": "en",
+    "data": {
+      "service_version": 171,
+      "account_number": "6548960357",
+      "service_id": 7693,
+      "external_id": "5332",
+      "amount": 5.0,
+      "service_charge": 0,
+      "total_amount": 5.0
+    }
+  },
+  {
+    "login": "6548960357", //configuration
+    "password": "65949722", //configuration
+    "terminal_id": "1", //parameter
+    "action": "TransactionPayment", //static
+    "version": 2, //configuration
+    "language": "en", //parameter
+    "data": {
+      "input_parameter_list": [ //API
+        {
+          "key": "phone",
+          "value": "01208888951"
+        }
+      ],
+      "service_version": 171, //API || GetProviderList
+      "account_number": "6548960357",   //Come From API but because it will not change we will set it as Confguration
+      "service_id": 6,        //Parameter
+      "external_id": "523331333", //Parameter
+      "amount": 5.0,    //Parameter
+      "service_charge": 2.15, //API-GetServiceList
+      "total_amount": 7.15    //Calculation
+    }
+  },
+  {
+    "login": "6548960357",
+    "password": "65949722",
+    "terminal_id": "1",
+    "action": "TransactionPayment",
+    "version": 2,
+    "language": "en",
+    "data": {
+      "input_parameter_list": [
+        {
+          "key": "client_id",
+          "value": "01016526008"
+        }
+      ],
+      "service_version": 171,
+      "account_number": "6548960357",
+      "service_id": 306488,
+      "external_id": "52323666",
+      "amount": 200.0,
+      "service_charge": 2.0,
+      "total_amount": 202.0,
+      "inquiry_transaction_id": "305310373874"
+    }
+  },
+  {
+    "login": "6548960357",
+    "password": "65949722",
+    "terminal_id": "1",
+    "action": "TransactionPayment",
+    "version": 2,
+    "language": "en",
+    "data": {
+      "input_parameter_list": [
+        {
+          "key": "phone_number",
+          "value": "01216526006"
+        }
+      ],
+      "service_version": 171,
+      "account_number": "6548960357",
+      "service_id": 306480,
+      "external_id": "5233663931",
+      "amount": 400,
+      "service_charge": 16.0,
+      "total_amount": 416,
+      "inquiry_transaction_id": "305310373876"
+    }
+  },
+  {
+    "login": "6548960357",
+    "password": "65949722",
+    "terminal_id": "1",
+    "action": "TransactionPayment",
+    "version": 2,
+    "language": "en",
+    "data": {
+      "input_parameter_list": [
+        {
+          "key": "customer_id",
+          "value": "01116526008"
+        }
+      ],
+      "service_version": 171,
+      "account_number": "6548960357",
+      "service_id": 306474,
+      "external_id": "52330633225335103",
+      "amount": 50.0,
+      "service_charge": 15.0,
+      "total_amount": 65.0,
+      "inquiry_transaction_id": "305310373878"
+    }
+  }
+]

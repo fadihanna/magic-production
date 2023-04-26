@@ -1,0 +1,62 @@
+[
+  {
+    "login": "6548960357",
+    "password": "65949722",
+    "terminal_id": "1",
+    "action": "TransactionInquiry",
+    "version": 2,
+    "language": "en",
+    "data": {
+      "input_parameter_list": [
+        {
+          "key": "phone_number",
+          "value": "01216526006"
+        }
+      ],
+      "service_version": 171,
+      "account_number": "6548960357",
+      "service_id": 306480,
+      "external_id": "52333"
+    }
+  },
+  {
+    "login": "6548960357",
+    "password": "65949722",
+    "terminal_id": "1",
+    "action": "TransactionInquiry",
+    "version": 2,
+    "language": "en",
+    "data": {
+      "input_parameter_list": [
+        {
+          "key": "customer_id",
+          "value": "01116526008"
+        }
+      ],
+      "service_version": 171,
+      "account_number": "6548960357",
+      "service_id": 306474
+    }
+  },
+  {
+    "login": "6548960357",
+    "password": "65949722",
+    "terminal_id": "1",
+    "action": "TransactionInquiry",
+    "version": 2,
+    "language": "en",
+    "data": {
+      "input_parameter_list": [
+        {
+          "key": "client_id",
+          "value": "01016526008"
+        }
+      ],
+      "service_version": 171,
+      "account_number": "6548960357",
+      "service_id": 306488,
+      "external_id": "52363"
+    }
+  }
+
+]

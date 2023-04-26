@@ -1,0 +1,16 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web;
+
+namespace MomknServices.Constants
+{
+    public static class LedgerAccounts
+    {
+        public const int BaniSuifStudyExpensesAccountId = 92346; //حساب مصاريف دراسيه جامعه بني سويف
+        public const int BaniSuifBooksExpensesAccountId = 92348; // حساب مصاريف الكتب بني سويف
+        public const int BaniSuifStuffBooksExpensesAccountId = 92349;  // حساب مصاريف الكتب اعضاء هيئه التدريس بني سويف
+        public const int BaniSuifUniversityFeesAccountId = 92350; // حساب رسوم بني سويف
+        
+    }
+}

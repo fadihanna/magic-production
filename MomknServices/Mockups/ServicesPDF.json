@@ -1,0 +1,83 @@
+[
+  {
+    //GetServiceInputParameterList
+    "login": "XXXXXXX",
+    "password": "********",
+    "terminal_id": "1",
+    "language": "en",
+    "action": "GetServiceInputParameterList",
+    "version": 2,
+    "data": {
+
+    }
+  },
+  {
+    //GetServiceOutputParameterList
+    "login": "XXXXXXX",
+    "password": "********",
+    "terminal_id": "1",
+    "language": "en",
+    "action": "GetServiceOutputParameterList",
+    "version": 2,
+    "data": {
+
+    }
+  },
+  {
+    // TransactionPayment
+    "login": "XXXXXXX",
+    "password": "********",
+    "terminal_id": "1",
+    "language": "en",
+    "action": "TransactionPayment",
+    "version": 2,
+    "data": {
+      "service_version": 2,
+      "account_number": "XXXXXXX",
+      "service_id": 14,
+      "external_id": "4",
+      "amount": 1.5,
+      "service_charge": 0,
+      "total_amount": 1.5,
+      "quantity": 1,
+      "input_parameter_list": []
+    }
+  },
+  {
+    //GetTransactionDetails
+    "login": "XXXXXXX",
+    "password": "********",
+    "terminal_id": "1",
+    "language": "en",
+    "action": "GetTransactionDetails",
+    "version": 2,
+    "data": {
+      "transaction_id": "104518000007"
+    }
+  },
+
+  {
+    //GetTransactionByExternalId
+    "login": "XXXXXXX",
+    "password": "********",
+    "terminal_id": "1",
+    "language": "en",
+    "action": "GetTransactionByExternalId",
+    "version": 2,
+    "data": {
+      "external_id": "4"
+    }
+  },
+  {
+    //GetAccountInfo
+    "login": "XXXXXXX",
+    "password": "********",
+    "terminal_id": "1",
+    "language": "en",
+    "action": "GetAccountInfo",
+    "version": 2,
+    "data": {
+
+    }
+  }
+]

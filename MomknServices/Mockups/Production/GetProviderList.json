@@ -1,0 +1,586 @@
+﻿{
+  "success": true,
+  "language": "en",
+  "action": "GetProviderList",
+  "version": 2,
+  "data": {
+    "service_version": 184,
+    "provider_list": [
+      {
+        "id": 3,
+        "name": "Etisalat Bills",
+        "name_ar": "فواتير اتصالات"
+      },
+      {
+        "id": 5,
+        "name": "Orange Bills",
+        "name_ar": "فواتير أورنج"
+      },
+      {
+        "id": 10,
+        "name": "Orange ADSL",
+        "name_ar": "أورنج دي إس إل"
+      },
+      {
+        "id": 1917,
+        "name": "CashU",
+        "name_ar": "كاش يو"
+      },
+      {
+        "id": 4838,
+        "name": "WE Home Internet",
+        "name_ar": "وي  الإنترنت المنزلي"
+      },
+      {
+        "id": 4839,
+        "name": "Etisalat ADSL",
+        "name_ar": "اتصالات دي إس إل"
+      },
+      {
+        "id": 4846,
+        "name": "Link Wallet",
+        "name_ar": "محفظة لينك"
+      },
+      {
+        "id": 4974,
+        "name": "Orange Cards",
+        "name_ar": "كروت اورنج"
+      },
+      {
+        "id": 4976,
+        "name": "Etisalat Cards",
+        "name_ar": "كروت اتصالات"
+      },
+      {
+        "id": 7508,
+        "name": "Playstation cards",
+        "name_ar": "كروت بلاي ستايشن"
+      },
+      {
+        "id": 7509,
+        "name": "XBOX",
+        "name_ar": "اكس بوكس"
+      },
+      {
+        "id": 7510,
+        "name": "Zynga",
+        "name_ar": "زينجا"
+      },
+      {
+        "id": 7511,
+        "name": "Facebook",
+        "name_ar": "فيس بوك"
+      },
+      {
+        "id": 7512,
+        "name": "iTunes",
+        "name_ar": "آى تيونز"
+      },
+      {
+        "id": 7692,
+        "name": "Bee Card",
+        "name_ar": "كارت بيي"
+      },
+      {
+        "id": 9648,
+        "name": "Dixipay",
+        "name_ar": "دكس باى"
+      },
+      {
+        "id": 10499,
+        "name": "Wolfteam Arabic",
+        "name_ar": "وولف تيم عربي"
+      },
+      {
+        "id": 24367,
+        "name": "Cairo University",
+        "name_ar": "جامعة القاهرة"
+      },
+      {
+        "id": 24368,
+        "name": "Ain Shams University",
+        "name_ar": "جامعة عين شمس"
+      },
+      {
+        "id": 24369,
+        "name": "Mansoura University",
+        "name_ar": "جامعة المنصورة"
+      },
+      {
+        "id": 24370,
+        "name": "Suez Canal University",
+        "name_ar": "جامعة قناة السويس"
+      },
+      {
+        "id": 24371,
+        "name": "South Valley University",
+        "name_ar": "جامعة جنوب الوادي"
+      },
+      {
+        "id": 24372,
+        "name": "Fayoum University",
+        "name_ar": "جامعة الفيوم"
+      },
+      {
+        "id": 29758,
+        "name": "Forsan Al Majd",
+        "name_ar": "فرسان المجد"
+      },
+      {
+        "id": 32396,
+        "name": "Google Play",
+        "name_ar": "جوجل بلاي"
+      },
+      {
+        "id": 36782,
+        "name": "South Cairo Electricity",
+        "name_ar": "شركة جنوب القاهرة لتوزيع الكهرباء"
+      },
+      {
+        "id": 38495,
+        "name": "World of Warcraft 'WOW' – European Server",
+        "name_ar": "ورلد اوف ورلدكرافت  'واو'  - سيرفر أوروبي"
+      },
+      {
+        "id": 50523,
+        "name": "We Landline",
+        "name_ar": "We  الخط الأرضي"
+      },
+      {
+        "id": 58226,
+        "name": "EgyptAir",
+        "name_ar": "مصر للطيران"
+      },
+      {
+        "id": 63065,
+        "name": "Skype",
+        "name_ar": "سكايب"
+      },
+      {
+        "id": 63178,
+        "name": "Tahya Misr",
+        "name_ar": "صندوق تحيا مصر"
+      },
+      {
+        "id": 65305,
+        "name": "Amazon",
+        "name_ar": "أمازون"
+      },
+      {
+        "id": 65308,
+        "name": "eBay",
+        "name_ar": "اي باي"
+      },
+      {
+        "id": 65344,
+        "name": "Rappelz",
+        "name_ar": "رابيلز"
+      },
+      {
+        "id": 65352,
+        "name": "Conquer",
+        "name_ar": "كونكر"
+      },
+      {
+        "id": 65359,
+        "name": "Razer (Rixty)",
+        "name_ar": "رازر (ريكستي)"
+      },
+      {
+        "id": 65364,
+        "name": "Nintendo e-Shop",
+        "name_ar": "نينتندو"
+      },
+      {
+        "id": 65369,
+        "name": "Karma Coins",
+        "name_ar": "كارما كوين"
+      },
+      {
+        "id": 65379,
+        "name": "Steam Card",
+        "name_ar": "ستيم"
+      },
+      {
+        "id": 66356,
+        "name": "Websites",
+        "name_ar": "مواقع"
+      },
+      {
+        "id": 71964,
+        "name": "Green Mind",
+        "name_ar": "جرين مايند"
+      },
+      {
+        "id": 76885,
+        "name": "ElCinema.com",
+        "name_ar": "السينما.كوم"
+      },
+      {
+        "id": 79319,
+        "name": "Easy Pay 4 Net",
+        "name_ar": "إيزي باي فور نت"
+      },
+      {
+        "id": 80215,
+        "name": "BCFE",
+        "name_ar": "المؤسسة المصرية لمكافحة سرطان الثدي"
+      },
+      {
+        "id": 80609,
+        "name": "Travel Start",
+        "name_ar": "ترافيل ستارت"
+      },
+      {
+        "id": 85603,
+        "name": "Mubasher - DirectFN",
+        "name_ar": "مباشر – دايركت اف ان"
+      },
+      {
+        "id": 85633,
+        "name": "Bait El zakat",
+        "name_ar": "بيت الزكاة والصدقات المصري"
+      },
+      {
+        "id": 88464,
+        "name": "Etisalat Recharge",
+        "name_ar": "اتصالات شحن رصيد"
+      },
+      {
+        "id": 88465,
+        "name": "Orange Recharge",
+        "name_ar": "أورنج شحن رصيد"
+      },
+      {
+        "id": 88571,
+        "name": "Al Orman Association",
+        "name_ar": "جمعية الأورمان"
+      },
+      {
+        "id": 92130,
+        "name": "Flyin.com",
+        "name_ar": "فلاي ان دوت كوم"
+      },
+      {
+        "id": 101933,
+        "name": "North Cairo Electricity",
+        "name_ar": "شركة شمال القاهرة لتوزيع الكهرباء"
+      },
+      {
+        "id": 101934,
+        "name": "Behera Electricity",
+        "name_ar": "شركة البحيرة  لتوزيع الكهرباء"
+      },
+      {
+        "id": 103042,
+        "name": "Relief and Emergency Foundation",
+        "name_ar": "مؤسسة الأغاثة والطوارئ"
+      },
+      {
+        "id": 103404,
+        "name": "Alexandria Electricity",
+        "name_ar": "شركة الاسكندرية لتوزيع الكهرباء"
+      },
+      {
+        "id": 105522,
+        "name": "Misr Elkheir Foundation",
+        "name_ar": "مؤسسة مصر الخير"
+      },
+      {
+        "id": 107550,
+        "name": "South Delta Electricity",
+        "name_ar": "شركة كهرباء جنوب الدلتا"
+      },
+      {
+        "id": 107551,
+        "name": "North Delta Electricity",
+        "name_ar": "كهرباء شمال الدلتا"
+      },
+      {
+        "id": 107552,
+        "name": "Upper Egypt Electricity",
+        "name_ar": "شركة مصر العليا"
+      },
+      {
+        "id": 107553,
+        "name": "Middle Egypt Electricity",
+        "name_ar": "شركة كهرباء مصر الوسطى"
+      },
+      {
+        "id": 107554,
+        "name": "Canal Electricity",
+        "name_ar": "شركة كهرباء القناه"
+      },
+      {
+        "id": 110646,
+        "name": "WE Cards",
+        "name_ar": "كروت المصرية للإتصالات"
+      },
+      {
+        "id": 110833,
+        "name": "WE Recharge",
+        "name_ar": "المصرية للإتصالات شحن رصيد"
+      },
+      {
+        "id": 131055,
+        "name": "Alexandria Water Company",
+        "name_ar": "شركة مياه الأسكندرية"
+      },
+      {
+        "id": 156003,
+        "name": "Nesma Airlines",
+        "name_ar": "طيران نسما"
+      },
+      {
+        "id": 162223,
+        "name": "Petrotrade Gas Bill",
+        "name_ar": "فاتورة غاز بتروتريد"
+      },
+      {
+        "id": 167946,
+        "name": "Nabaa El Hayat",
+        "name_ar": "مؤسسة نبع الحياة"
+      },
+      {
+        "id": 174347,
+        "name": "Al Rabie Tours",
+        "name_ar": "الربيع للسياحة"
+      },
+      {
+        "id": 176971,
+        "name": "Food Bank",
+        "name_ar": "بنك الطعام"
+      },
+      {
+        "id": 178722,
+        "name": "WE Bills",
+        "name_ar": "دفع فواتير WE موبايل"
+      },
+      {
+        "id": 190949,
+        "name": "Doctors’ Syndicate",
+        "name_ar": "نقابه الاطباء"
+      },
+      {
+        "id": 201020,
+        "name": "beIN Sports",
+        "name_ar": "بي إن للرياضة"
+      },
+      {
+        "id": 222541,
+        "name": "Royal",
+        "name_ar": "رويال"
+      },
+      {
+        "id": 223574,
+        "name": "Brilliance academy",
+        "name_ar": "اكاديمية بريليانس"
+      },
+      {
+        "id": 229801,
+        "name": "Olx.com",
+        "name_ar": "اوليكس"
+      },
+      {
+        "id": 290802,
+        "name": "Marsa Matrouh Water Company",
+        "name_ar": "شركة مياة مرسي مطروح"
+      },
+      {
+        "id": 311710,
+        "name": "Go Bus",
+        "name_ar": "جو باص"
+      },
+      {
+        "id": 358955,
+        "name": "PUBG Mobile",
+        "name_ar": "بابجي موبايل"
+      },
+      {
+        "id": 376262,
+        "name": "Free Fire",
+        "name_ar": "فري فاير"
+      },
+      {
+        "id": 398776,
+        "name": "International Top Up",
+        "name_ar": "شحن دولي"
+      },
+      {
+        "id": 398852,
+        "name": "Fayoum Oncology Center",
+        "name_ar": "مركز أورام الفيوم"
+      },
+      {
+        "id": 399392,
+        "name": "Otobeesy (Assema)",
+        "name_ar": "اتوبيسى (العاصمه)"
+      },
+      {
+        "id": 399655,
+        "name": "Golden Horse",
+        "name_ar": "الحصان الذهبى"
+      },
+      {
+        "id": 408561,
+        "name": "Arab Medical Union Relief and Emergency Committee",
+        "name_ar": "إتحاد الأطباء العرب لجنة الإغاثه والطوارئ"
+      },
+      {
+        "id": 434494,
+        "name": "Helwan university",
+        "name_ar": "جامعة حلوان"
+      },
+      {
+        "id": 434495,
+        "name": "Portside university",
+        "name_ar": "جامعه بورسعيد"
+      },
+      {
+        "id": 434496,
+        "name": "Sohag University",
+        "name_ar": "جامعه سوهاج"
+      },
+      {
+        "id": 434497,
+        "name": "Tanta University",
+        "name_ar": "جامعه طنطا"
+      },
+      {
+        "id": 434498,
+        "name": "Zagazig University",
+        "name_ar": "جامعه الزقازيق"
+      },
+      {
+        "id": 434499,
+        "name": "Madeenet El Sadat university",
+        "name_ar": "جامعة مدينة السادات"
+      },
+      {
+        "id": 434500,
+        "name": "Dummiat University",
+        "name_ar": "جامعة دمياط"
+      },
+      {
+        "id": 434547,
+        "name": "Banha University",
+        "name_ar": "جامعة بنها"
+      },
+      {
+        "id": 434550,
+        "name": "Alex university",
+        "name_ar": "جامعة الاسكندريه"
+      },
+      {
+        "id": 434551,
+        "name": "Alex University - Faculty of Engineering",
+        "name_ar": "جامعة الاسكندرية - كلية الهندسة"
+      },
+      {
+        "id": 434552,
+        "name": "Alex University - Matroh",
+        "name_ar": "جامعة الاسكندرية - مطروح"
+      },
+      {
+        "id": 451083,
+        "name": "Egypt Digital Portal",
+        "name_ar": "مدفوعات بوابة مصر الرقمية"
+      },
+      {
+        "id": 454295,
+        "name": "Roblox",
+        "name_ar": "روبلوكس"
+      },
+      {
+        "id": 454303,
+        "name": "Fortnite",
+        "name_ar": "فورت نايت"
+      },
+      {
+        "id": 454440,
+        "name": "El Monufia University",
+        "name_ar": "جامعة المنوفية"
+      },
+      {
+        "id": 470292,
+        "name": "Careem",
+        "name_ar": "كريم"
+      },
+      {
+        "id": 476981,
+        "name": "Al Sondos Foundation for Special Abilities Orphans",
+        "name_ar": "مؤسسة السندس لرعايه الايتام ذوي الاحتياجات الخاصة"
+      },
+      {
+        "id": 483462,
+        "name": "Giza Water",
+        "name_ar": "شركة مياة الجيزة"
+      },
+      {
+        "id": 509134,
+        "name": "Etisalat Hekaya Packages Renewal",
+        "name_ar": "تجديد باقات اتصالات حكاية"
+      },
+      {
+        "id": 514708,
+        "name": "Shefaa Al Orman Hospital",
+        "name_ar": "مستشفى شفاء الاورمان"
+      },
+      {
+        "id": 514709,
+        "name": "Life Makers",
+        "name_ar": "صناع الحياة"
+      },
+      {
+        "id": 548572,
+        "name": "Storytel",
+        "name_ar": "ستوري تيل"
+      },
+      {
+        "id": 552631,
+        "name": "Al Borg Labs",
+        "name_ar": "معامل البرج"
+      },
+      {
+        "id": 584459,
+        "name": "ZP Crossfire",
+        "name_ar": "كروس فاير"
+      },
+      {
+        "id": 604239,
+        "name": "Spotify",
+        "name_ar": "سبوتيفاي"
+      },
+      {
+        "id": 604240,
+        "name": "Call of Duty",
+        "name_ar": "كول أوف ديوتي"
+      },
+      {
+        "id": 604241,
+        "name": "Lords Mobile",
+        "name_ar": "لوردز موبايل"
+      },
+      {
+        "id": 604242,
+        "name": "Silkroad",
+        "name_ar": "سيلك رود"
+      },
+      {
+        "id": 604243,
+        "name": "Netflix",
+        "name_ar": "نتفليكس"
+      },
+      {
+        "id": 611421,
+        "name": "Yalla Ludo gift cards",
+        "name_ar": "بطاقات هدايا يلا لودو"
+      },
+      {
+        "id": 619972,
+        "name": "New Etisalat Hekaya Bundles",
+        "name_ar": "باقات إتصالات حكايه الجديدة"
+      }
+    ]
+  }
+}

@@ -1,0 +1,163 @@
+﻿[
+  {
+    "id": 6,
+    "provider_id": 88465, //أورنج شحن رصيد
+    "name": "Air Charge",
+    "name_ar": "شحن هوا",
+    "price_type": "LIST",
+    "service_value_list": [ //Acceptable values
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0,
+      13.0,
+      14.0,
+      15.0,
+      16.0,
+      17.0,
+      18.0,
+      19.0,
+      22.0,
+      25.0,
+      26.0,
+      29.0,
+      30.0,
+      31.0,
+      40.0,
+      41.0,
+      45.0,
+      46.0,
+      50.0,
+      51.0,
+      52.0,
+      55.0,
+      56.0,
+      58.0,
+      59.0,
+      60.0,
+      61.0,
+      64.0,
+      65.0,
+      66.0,
+      70.0,
+      73.0,
+      74.0,
+      75.0,
+      76.0,
+      80.0,
+      90.0,
+      91.0,
+      100.0,
+      101.0,
+      110.0,
+      128.0,
+      131.0,
+      140.0,
+      145.0,
+      146.0,
+      147.0,
+      148.0,
+      149.0,
+      150.0,
+      151.0,
+      152.0,
+      183.0,
+      200.0,
+      201.0,
+      220.0,
+      250.0,
+      255.0,
+      256.0,
+      262.0,
+      279.0,
+      291.0,
+      292.0,
+      293.0,
+      296.0,
+      297.0,
+      300.0,
+      301.0,
+      302.0,
+      303.0,
+      304.0,
+      500.0,
+      524.0,
+      558.0,
+      582.0,
+      593.0,
+      601.0,
+      603.0,
+      606.0,
+      608.0
+    ], //Acceptable values
+    "sort_order": 1,
+    "inquiry_required": false,
+    "service_charge_list": [ //Service charge list
+      {
+        "from": 0,
+        "to": 1000000000,
+        "charge": 43,
+        "slap": 0.0,
+        "percentage": true
+      }
+    ]
+  },
+  { //Provider
+    "id": 88465,
+    "name": "Orange Recharge",
+    "name_ar": "أورنج شحن رصيد"
+  },
+  { //CategorySerivce
+    "category_id": 466,
+    "service_id": 6
+  },
+  { //CAtegory
+    "id": 466,
+    "name": "Popular",
+    "name_ar": "المفضلة"
+  },
+  { //Input Parameter
+    "service_id": 6,
+    "key": "phone",
+    "name": "Phone",
+    "name_ar": "رقم العميل",
+    "position": 1,
+    "visible": true,
+    "required": true,
+    "parameter_type": "N",
+    "client_id": true,
+    "default_value": "012",
+    "min_length": 11,
+    "max_length": 11,
+    "confirm_required": false
+  },
+
+  {
+    //https://nx-staging.bee.com.eg:6443/restgw/api/transaction
+    "login": "6290497699",
+    "password": "147369",
+    "terminal_id": "1",   //ProviderId
+    "action": "TransactionPayment",
+    "version": 2,
+    "language": "en",
+    "data": {
+      "input_parameter_list": [       //from InputParameterService API
+        {
+          "key": "phone",
+          "value": "01208888951"
+        }
+      ],
+      "service_version": 172,         //from GetProviderList API
+      "account_number": "6290497699", //from Account Balance Info API
+      "service_id": 6,                //from Service List API
+      "external_id": "641280",        //Unique ID
+      "amount": 5.0,                  //Amount
+      "service_charge": 0,            //Charge Value
+      "total_amount": 7.15            //Total Value
+    }
+  }
+]
