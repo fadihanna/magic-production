@@ -28,7 +28,7 @@ namespace MomknServices.Controllers
     {
 
         string ConnectionString2 = System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString;
-        int ServId = 7, DenominationId = 827, UserId = 0, ProviderServiceRequestID = 0;
+        int ServId = 250, DenominationId = 365, UserId = 0, ProviderServiceRequestID = 0;
         string[] PSC = new string[4];
         Mobinil log_in = new Mobinil();
         DataTable DtMsg;
@@ -69,7 +69,7 @@ namespace MomknServices.Controllers
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
             UserId = Convert.ToInt32(LoginedUser.UserId);
             ProviderResponse PR = new ProviderResponse();
-            ServId = 7;
+            ServId = 250;
             log_in.ServId = ServId.ToString();
 
             try
@@ -202,7 +202,7 @@ namespace MomknServices.Controllers
                 D = DB_Denomination.GetDenominationsDetails(ServId, 0, "0");
                 //DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, 0, "0"));
                 DenominationId = D.ID;
-                DenominationId = 827;
+                //DenominationId = 827;
                 DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(DenominationId);
                 if (DenominationId != 0)
                 {
@@ -262,7 +262,7 @@ namespace MomknServices.Controllers
                                 L.Exeucte();
 
                                 DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "valid_invoice_mobinil",
-                                                              7, Mobile));
+                                                              250, Mobile));
 
                                 if (DepositeId == 0)
                                 {
@@ -288,7 +288,7 @@ namespace MomknServices.Controllers
                                         {
                                             if (log_in.Code == "200")
                                             {
-                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Mobinil_egypt_sendMagic",
+                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Mobinil_egypt_sendCorporateMagic",
                                                                                  "", Mobile.ToString(), DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
                                                                                  added_money
                                                                                  , 1,
@@ -296,7 +296,7 @@ namespace MomknServices.Controllers
 
                                                 RequestStatus = 2;
                                                 DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-                                                Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay_update", log_in.Message, 7, DepositeId));
+                                                Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay_update", log_in.Message, 250, DepositeId));
 
                                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
 
@@ -348,7 +348,7 @@ namespace MomknServices.Controllers
 
                                             RequestStatus = 4;
                                             DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-                                            Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay_update", log_in.Message.ToString(), 7, DepositeId));
+                                            Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay_update", log_in.Message.ToString(), 250, DepositeId));
 
 
                                             DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
@@ -452,11 +452,11 @@ namespace MomknServices.Controllers
                 if (ex.Message.ToString() == "The operation has timed out")
                 {
                     RequestStatus = 2;
-                    DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Mobinil_egypt_sendMagic",
+                    DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Mobinil_egypt_sendCorporateMagic",
                                                                                     "", Mobile.ToString(), DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
                                                                                    added_money, 1, UserId, "", log_in.TransactionId));
 
-                    Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay_update", ex.Message.ToString(), 7, DepositeId));
+                    Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay_update", ex.Message.ToString(), 250, DepositeId));
                     invoice_id = DepositeId;
                     TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
                                                                   added_money), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, DenominationId.ToString(), Convert.ToInt32(invoice_id), "", false, NewRequestId).ToString();
@@ -517,7 +517,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8600/api/Momken/OrangeCorporatePayment?CustomerID={0}&totalAmount={1}&requesId={2}", mobile, totalAmount, requestId);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/OrangeCorporatePayment?CustomerID={0}&totalAmount={1}&requesId={2}", mobile, totalAmount, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -545,7 +545,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8600/api/Momken/OrangeCorporateInquiry?CustomerID={0}&requestId={1}", mobile, requestId);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/OrangeCorporateInquiry?CustomerID={0}&requestId={1}", mobile, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

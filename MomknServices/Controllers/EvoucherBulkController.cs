@@ -821,7 +821,7 @@ namespace MomknServices.Controllers
             {
                 List<VoucherDTO> voucherStocks = new List<VoucherDTO>();
 
-                var BaseAddress = string.Format("http://localhost:8600/api/Momken/OrangeVoucher?serviceAmount={0}&requestId={1}&count={2}", value.ToString(), requestId, count);
+                var BaseAddress = string.Format("http://localhost:8100/api/Momken/OrangeVoucher?serviceAmount={0}&requestId={1}&count={2}", value.ToString(), requestId, count);
 
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 

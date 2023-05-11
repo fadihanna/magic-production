@@ -286,7 +286,7 @@ namespace MomknServices.Controllers
                 serviceID = serviceID == 99008 ? 99007 : serviceID;
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8050/api/Bee/ElectricityInquiry?AccountNumber={0}&ServiceId={1}", accountNumber, serviceID);
+                string BaseAddress = string.Format("http://localhost:8100/api/Bee/ElectricityInquiry?AccountNumber={0}&ServiceId={1}", accountNumber, serviceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -319,7 +319,7 @@ namespace MomknServices.Controllers
 
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8050/api/Bee/ElectricityInquiry?AccountNumber={0}&ServiceId={1}", accountNumber, newServiceID);
+                string BaseAddress = string.Format("http://localhost:8100/api/Bee/ElectricityInquiry?AccountNumber={0}&ServiceId={1}", accountNumber, newServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -349,7 +349,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8050/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

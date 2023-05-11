@@ -52,7 +52,7 @@ namespace MomknServices.Controllers
                 int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewBeeServiceID", serviceID).ToString());
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/MomkenEducation/BeeUniversityInquiry?serviceID={0}&billingAccount={1}", newServiceID, accountNumber);
+                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEducation/BeeUniversityInquiry?serviceID={0}&billingAccount={1}", newServiceID, accountNumber);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -80,7 +80,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/MomkenEducation/Inquiry?account_number={0}&service_id={1}", account_number, service_id);
+                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEducation/Inquiry?account_number={0}&service_id={1}", account_number, service_id);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

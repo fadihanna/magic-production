@@ -62,7 +62,7 @@ namespace MomknServices.Controllers
             try
             {
                 //Integeration.Instance.DenominationID = DenominationId;
-                baseAddress = @"http://localhost:8300/api/Orange/Renewal";
+                baseAddress = @"http://localhost:8100/api/Orange/Renewal";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -203,7 +203,7 @@ namespace MomknServices.Controllers
 
             try
             {
-                baseAddress = @"http://localhost:8700/api/TransactionPaymentRequest/TransactionRequest";// PSC[0];
+                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/TransactionRequest";// PSC[0];
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -263,7 +263,7 @@ namespace MomknServices.Controllers
         }
         public bool IsInquiryRequired(int serviceId)
         {
-            //var apiURL = @"http://localhost:8700/api/TransactionPaymentRequest/CheckIsInquiryRequired?serviceID=" + serviceId;
+            //var apiURL = @"http://localhost:8100/api/TransactionPaymentRequest/CheckIsInquiryRequired?serviceID=" + serviceId;
 
 
             //RestSharp.IRestClient client = new RestSharp.RestClient(apiURL);
@@ -292,7 +292,7 @@ namespace MomknServices.Controllers
 
             try
             {
-                baseAddress = @"http://localhost:8700/api/TransactionPaymentRequest/TransactionPaymentRequest"; //PSC[0];
+                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/TransactionPaymentRequest"; //PSC[0];
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -488,7 +488,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                baseAddress = string.Format("http://localhost:8300/api/Momken/ElectronicCharger?MobileNo={0}&Amount={1}&NetworkId={2}&serviceID={3}&requestId={4}&originalAmount={5}", mobile, amount, networkId, serviceID, request_id, originalAmount);
+                baseAddress = string.Format("http://localhost:8100/api/Momken/ElectronicCharger?MobileNo={0}&Amount={1}&NetworkId={2}&serviceID={3}&requestId={4}&originalAmount={5}", mobile, amount, networkId, serviceID, request_id, originalAmount);
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";

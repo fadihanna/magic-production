@@ -694,7 +694,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/OneCardPOS/POSPurchaseProduct?_productCode={0}&_trxRefNumber={1}", productCode, trxRefNumber);
+                string BaseAddress = string.Format("http://localhost:8100/api/OneCardPOS/POSPurchaseProduct?_productCode={0}&_trxRefNumber={1}", productCode, trxRefNumber);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

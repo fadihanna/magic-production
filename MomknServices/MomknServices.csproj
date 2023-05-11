@@ -344,6 +344,7 @@
     <Compile Include="Controllers\GasInquiryController.cs" />
     <Compile Include="Controllers\GasPaymentController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\InsetNewCentersController.cs" />
     <Compile Include="Controllers\internet_editController.cs" />
     <Compile Include="Controllers\internet_newController.cs" />
     <Compile Include="Controllers\InvoiceDetController.cs" />

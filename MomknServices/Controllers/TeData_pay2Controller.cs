@@ -52,7 +52,7 @@ namespace MomknServices.Controllers
             _CalculatefeesRequest.ServiceId = 2;
             _CalculatefeesRequest.Amount = amount;
 
-            string baseAddress = @"http://localhost:8600/api/Khadamaty/CalculateFees";// PSC[0];
+            string baseAddress = @"http://localhost:8100/api/Khadamaty/CalculateFees";// PSC[0];
             var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
             http.ContentType = "application/json";
@@ -1013,7 +1013,7 @@ namespace MomknServices.Controllers
             _PaymentRequest.Amount = decimal.Parse(TotalAmount);
             _PaymentRequest.Fees = AmountFees;
             _PaymentRequest.SenderTrans = RequestID;
-            string baseAddress = @"http://localhost:8600/api/Khadamaty/Payment";// PSC[0];
+            string baseAddress = @"http://localhost:8100/api/Khadamaty/Payment";// PSC[0];
             var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
             http.ContentType = "application/json";

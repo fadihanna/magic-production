@@ -66,7 +66,7 @@ namespace MomknServices.Controllers
                 decimal totalAmount = payAmt.Sum(x => decimal.Parse(x.Amt));
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8900/EfinanceAPIGateway/SequenceFees/{0}/{1}", requestId, ePayBillRecID);
+                string BaseAddress = string.Format("http://localhost:8903/SequenceFees/{0}/{1}", requestId, ePayBillRecID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -134,7 +134,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8900/EfinanceAPIGateway/Enquiry/{0}/{1}/{2}/{3}", ServiceID, serviceType, billingAccount, requestId);
+                string BaseAddress = string.Format("http://localhost:8903/Enquiry/{0}/{1}/{2}/{3}", ServiceID, serviceType, billingAccount, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -282,7 +282,7 @@ namespace MomknServices.Controllers
                 }
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8900/EfinanceAPIGateway/SequencePayment/{0}/{1}/{2}/{3}/{4}/{5}/{6}/{7}", requestId, epayBillRec, request, refInfo, billingAcct, billNumber, myResponse.AddedMoney, ServiceID);
+                string BaseAddress = string.Format("http://localhost:8903/SequencePayment/{0}/{1}/{2}/{3}/{4}/{5}/{6}/{7}", requestId, epayBillRec, request, refInfo, billingAcct, billNumber, myResponse.AddedMoney, ServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -1409,7 +1409,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/MomkenEfinance/Inquiry");
+                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEfinance/Inquiry");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -1443,7 +1443,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/MomkenEfinance/Payment");
+                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEfinance/Payment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

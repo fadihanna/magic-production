@@ -72,7 +72,7 @@ namespace MomknServices.Controllers
                 }
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8900/EfinanceAPIGateway/SequencePayment/{0}/{1}/{2}/{3}/{4}/{5}/{6}/{7}", requestId, epayBillRec, request, refInfo, billingAcct, billNumber, myResponse.AddedMoney, ServiceID);
+                string BaseAddress = string.Format("http://localhost:8903/SequencePayment/{0}/{1}/{2}/{3}/{4}/{5}/{6}/{7}", requestId, epayBillRec, request, refInfo, billingAcct, billNumber, myResponse.AddedMoney, ServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -366,7 +366,7 @@ namespace MomknServices.Controllers
                 int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewBeeServiceID", serviceId).ToString());
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8300/api/MomkenEducation/BeeUniversityPayment?serviceID={0}&accountNumber={1}&requestId={2}", newServiceID, accountNumber, requestId);
+                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenEducation/BeeUniversityPayment?serviceID={0}&accountNumber={1}&requestId={2}", newServiceID, accountNumber, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -402,7 +402,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/Momken/WEBillInquiry?serviceID={0}", ServiceID);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/WEBillInquiry?serviceID={0}", ServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -440,7 +440,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/MomkenEducation/Inquiry?account_number={0}&service_id={1}", account_number, service_id);
+                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEducation/Inquiry?account_number={0}&service_id={1}", account_number, service_id);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -482,7 +482,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8300/api/Momken/WEBillPayment?serviceId={0}", serviceId);
+                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/WEBillPayment?serviceId={0}", serviceId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -523,7 +523,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8300/api/MomkenEducation/Payment");
+                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenEducation/Payment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

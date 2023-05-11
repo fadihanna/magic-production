@@ -95,7 +95,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8200/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -176,7 +176,7 @@ namespace MomknServices.Controllers
         {
             FeesModel feesModel = new FeesModel();
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-            string BaseAddress = string.Format("http://localhost:8300/api/Momken/GetServicesFees?servId={0}&amount={1}", serviceId, amount);
+            string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", serviceId, amount);
             var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
             httpWebRequest.ContentType = "application/json";
@@ -252,7 +252,7 @@ namespace MomknServices.Controllers
                 decimal totalAmount = payAmt.Sum(x => decimal.Parse(x.Amt));
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8900/EfinanceAPIGateway/SequenceFees/{0}/{1}", requestId, ePayBillRecID);
+                string BaseAddress = string.Format("http://localhost:8903/SequenceFees/{0}/{1}", requestId, ePayBillRecID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -320,7 +320,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8900/EfinanceAPIGateway/Enquiry/{0}/{1}/{2}/{3}", ServiceID, serviceType, billingAccount, requestId);
+                string BaseAddress = string.Format("http://localhost:8903/Enquiry/{0}/{1}/{2}/{3}", ServiceID, serviceType, billingAccount, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

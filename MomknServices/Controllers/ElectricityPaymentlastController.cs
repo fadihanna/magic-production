@@ -630,7 +630,7 @@ namespace MomknServices.Controllers
 
                 paymentRequest.service_id = newServiceID.ToString();
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8050/api/Bee/ElectricityPaymentlast");
+                string BaseAddress = string.Format(@"http://localhost:8100/api/Bee/ElectricityPaymentlast");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -665,7 +665,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8050/api/MomkenElectricity/ElectricityPaymentlast");
+                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenElectricity/ElectricityPaymentlast");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

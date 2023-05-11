@@ -493,7 +493,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8600/api/Momken/ValUInquiry?mobileNumber={0}&sSN={1}&passportNumber={2}&customerId={3}", MobileNumber, SSN, PassportNumber, CustomerId);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/ValUInquiry?mobileNumber={0}&sSN={1}&passportNumber={2}&customerId={3}", MobileNumber, SSN, PassportNumber, CustomerId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
@@ -520,7 +520,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8600/api/Momken/ValUPayment?amount={0}&mobileNumber={1}&sSN={2}&passportNumber={3}&customerId={4}", Amount, MobileNumber, SSN, PassportNumber, CustomerId);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/ValUPayment?amount={0}&mobileNumber={1}&sSN={2}&passportNumber={3}&customerId={4}", Amount, MobileNumber, SSN, PassportNumber, CustomerId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";

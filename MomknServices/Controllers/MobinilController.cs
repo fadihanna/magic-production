@@ -886,7 +886,7 @@ namespace MomknServices.Controllers
                                     //SPRT.requestId = NewRequestId.ToString();
                                     //SPRT.billingAccount = Mobile;
                                     //SPRT.clientDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-                                    var request = string.Format(@"http://localhost:8300/api/Momken/MobinilBillPayment?Mobile={0}&total_amount={1}&", Mobile, total_amount);
+                                    var request = string.Format(@"http://localhost:8100/api/Momken/MobinilBillPayment?Mobile={0}&total_amount={1}&", Mobile, total_amount);
                                     //Logging Provider Request
                                     L = new Logging(JsonConvert.SerializeObject(request) + ":" + JsonConvert.SerializeObject(PSC), ProviderServiceRequestID, 3);
                                     L.Exeucte();
@@ -1151,7 +1151,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8050/api/Momken/MobinilBillPayment?mobile={0}&totalAmount={1}&requesId={2}", mobile, totalAmount, requestId);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/MobinilBillPayment?mobile={0}&totalAmount={1}&requesId={2}", mobile, totalAmount, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -1179,7 +1179,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/Momken/MobinilBillInquiry?mobile={0}&requestId={1}", mobile, requestId);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/MobinilBillInquiry?mobile={0}&requestId={1}", mobile, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

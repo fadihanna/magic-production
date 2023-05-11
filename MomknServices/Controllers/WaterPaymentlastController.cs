@@ -677,7 +677,7 @@ namespace MomknServices.Controllers
 
                 paymentRequest.service_id = newServiceID.ToString();
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8200/api/BeeWater/WaterPaymentlast");
+                string BaseAddress = string.Format(@"http://localhost:8100/api/BeeWater/WaterPaymentlast");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -712,7 +712,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8050/api/MomkenWater/WaterPaymentlast");
+                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenWater/WaterPaymentlast");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

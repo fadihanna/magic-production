@@ -218,7 +218,7 @@ namespace MomknServices.Controllers
                     //action_result = PSC[0] + "request_id=" + query_result + "&amount=" + Amount.ToString() + "&service_id=" + service_id_beee + "&user_name=" + PSC[2] + "&password=" + PSC[3] + "&terminalId=101";
                     //error = 2;
                     //PSC[0] = "";
-                    string BaseAddress = string.Format("http://localhost:8300/api/Momken/MomkenVoucher?networkId={0}&serviceID={1}&serviceAmount={2}&requestId={3}", network_id, service_id_beee, Amount, NewRequestId);
+                    string BaseAddress = string.Format("http://localhost:8100/api/Momken/MomkenVoucher?networkId={0}&serviceID={1}&serviceAmount={2}&requestId={3}", network_id, service_id_beee, Amount, NewRequestId);
                     var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                     httpWebRequest.ContentType = "application/json";

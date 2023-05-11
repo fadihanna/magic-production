@@ -1305,7 +1305,7 @@ namespace MomknServices.Controllers
                 petrotradePaymentModel.TransactionId = petrotradeModel.RequestId;
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8600/api/MomkenGas/PetrotradePayment");
+                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenGas/PetrotradePayment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -1344,7 +1344,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8600/api/MomkenGas/PetrotradeInquiry");
+                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenGas/PetrotradeInquiry");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -1354,7 +1354,7 @@ namespace MomknServices.Controllers
                 using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
                 {
                     string json_new = new JavaScriptSerializer().Serialize(model);
-                    L = new Logging(JsonConvert.SerializeObject(model) + ":" + "http://localhost:8300/api/MomkenGas/PetrotradeInquiry", requestId, ((int)LogTypeID.MyRequestInquire));
+                    L = new Logging(JsonConvert.SerializeObject(model) + ":" + "http://localhost:8100/api/MomkenGas/PetrotradeInquiry", requestId, ((int)LogTypeID.MyRequestInquire));
                     L.Exeucte();
                     streamWriter.Write(json_new);
                 }

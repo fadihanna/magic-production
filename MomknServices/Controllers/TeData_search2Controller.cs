@@ -499,7 +499,7 @@ namespace MomknServices.Controllers
             inqFields.Add(Code);
             inqFields.Add(Number);
             _IngueryRequest.InqFields = inqFields;
-            string baseAddress = @"http://localhost:8600/api/Khadamaty/Inquery";// PSC[0];
+            string baseAddress = @"http://localhost:8100/api/Khadamaty/Inquery";// PSC[0];
             var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
             http.ContentType = "application/json";

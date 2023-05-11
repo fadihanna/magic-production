@@ -105,7 +105,7 @@ namespace MomknServices.Controllers
             decimal result = 0;
             try
             {
-                baseAddress = @"http://localhost:8300/api/TransactionPaymentRequest/GetServiceCharge";
+                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -938,7 +938,7 @@ namespace MomknServices.Controllers
             try
             {
                 //Integeration.Instance.DenominationID = DenominationId;
-                string baseAddress = @"http://localhost:8300/api/TransactionPaymentRequest/TransactionRequest";
+                string baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/TransactionRequest";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";

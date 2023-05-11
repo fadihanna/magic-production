@@ -811,7 +811,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -841,7 +841,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/MomkenDSL/VodafoneDSLPayment?RequestID={0}&Tele_code={1}&Tele_number={2}&Amount={3}", request_id, Tele_code, Tele_number, amount);
+                string BaseAddress = string.Format("http://localhost:8100/api/MomkenDSL/VodafoneDSLPayment?RequestID={0}&Tele_code={1}&Tele_number={2}&Amount={3}", request_id, Tele_code, Tele_number, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

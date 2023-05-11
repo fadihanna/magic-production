@@ -819,7 +819,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8600/api/Momken/BTechOneByOneInquiry");
+                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/BTechOneByOneInquiry");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -855,7 +855,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8600/api/Momken/BTechOneByOneInquiry");
+                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/BTechOneByOneInquiry");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

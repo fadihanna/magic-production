@@ -902,7 +902,7 @@ namespace MomknServices.Controllers
                                     NewRequestId = DB_Request.AddRequest(HostTransactionId, Convert.ToInt32(LoginedUser.AccountID), DenominationId, Amount, Mobile, LoginedUser.ChannelIdentifier);
                                     send_invoice(Mobile, total_amount, NewRequestId.ToString());
 
-                                    var request = string.Format(@"http://localhost:8600/api/Momken/OrangeCorporatePayment?Mobile={0}&total_amount={1}&", Mobile, total_amount);
+                                    var request = string.Format(@"http://localhost:8100/api/Momken/OrangeCorporatePayment?Mobile={0}&total_amount={1}&", Mobile, total_amount);
                                     //Logging Provider Request
                                     L = new Logging(JsonConvert.SerializeObject(request) + ":" + JsonConvert.SerializeObject(PSC), ProviderServiceRequestID, 3);
                                     L.Exeucte();
@@ -1150,7 +1150,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8600/api/Momken/OrangeCorporatePayment?CustomerID={0}&totalAmount={1}&requesId={2}", mobile, totalAmount, requestId);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/OrangeCorporatePayment?CustomerID={0}&totalAmount={1}&requesId={2}", mobile, totalAmount, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -1178,7 +1178,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8600/api/Momken/OrangeCorporateInquiry?CustomerID={0}&requestId={1}", mobile, requestId);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/OrangeCorporateInquiry?CustomerID={0}&requestId={1}", mobile, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
