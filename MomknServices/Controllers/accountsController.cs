@@ -23,6 +23,8 @@ using System.Configuration;
 using MomknServices.Models.SwaggerModels;
 using static MomknServices.Models.Location;
 using System.Globalization;
+using System.Text;
+using System.IO;
 
 namespace MomknServices.Controllers
 {
@@ -115,6 +117,16 @@ namespace MomknServices.Controllers
         {
             ServerIP = GetLocalIpAddress();
             AccountIP = GetIPAddress();
+            //if (model.AccountID == 67 || model.AccountID == 6162)
+            //{
+            //    StringBuilder sb = new StringBuilder();
+            //    var filePath = @"C:\DB\imie.txt";
+            //    sb.Append(Environment.NewLine + "Response>>>" + model.AccountID + " " + model.ChannelID + " " + model.UserName + " " + model.Password + " " + Hash.Encrypt(model.Password));
+
+            //    // flush every 20 seconds as you do it
+            //    File.AppendAllText(filePath, sb.ToString());
+            //    sb.Clear();
+            //}
             AccountResponse AccountRes = new Models.AccountResponse();
             //
             try
@@ -149,13 +161,30 @@ namespace MomknServices.Controllers
 
                                         Count = int.Parse((DB.ExecuteScalar(ConnectionString2, "ValidateChannelID", model.AccountID, model.ChannelType, model.ChannelID, HasLimitedAccess, UserId, ServerIP, AccountIP).ToString()));
 
+                                        //if (Count == 0)
+                                        //{
+                                        //    StringBuilder sb = new StringBuilder();
+                                        //    var filePath = @"C:\DB\imie.txt";
+                                        //    sb.Append(Environment.NewLine + "AccountID=" + model.AccountID + 
+                                        //        Environment.NewLine+ "ChannelType=" + model.ChannelType + 
+                                        //        Environment.NewLine + "ChannelID=" + model.ChannelID + 
+                                        //        Environment.NewLine + "HasLimitedAccess=" + HasLimitedAccess + 
+                                        //        Environment.NewLine + "UserId=" + UserId + 
+                                        //        Environment.NewLine + "ServerIP=" + ServerIP + 
+                                        //        Environment.NewLine + "AccountIP=" + AccountIP);
+
+                                        //    sb.Append(Environment.NewLine + "=========================================================================================");
+                                        //    // flush every 20 seconds as you do it
+                                        //    File.AppendAllText(filePath, sb.ToString());
+                                        //    sb.Clear();
+                                        //}
                                         if (false)
                                         {
                                             var msg = new HttpResponseMessage(HttpStatusCode.Unauthorized) { ReasonPhrase = "no auth" };
                                             throw new HttpResponseException(msg);
 
                                         }
-                                        else if ((Count == 1) || 
+                                        else if ((Count == 1) ||
                                              model.UserName == "Ali" || model.UserName == "Ahmed" || model.UserName == "mohamed" || model.AccountID == 33)
                                         {
                                             if (!MustChangePassword)

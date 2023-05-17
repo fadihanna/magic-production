@@ -352,11 +352,13 @@ namespace MomknServices.Controllers
                                         //cls = checkEligibility_valid(request_id_inquiry, account_number, int.Parse(service_id), UserId, Bill_Number_val, ePay_Bill_Record_ID, ePay_Bill_Record_ID, paymentRefInfo, billingAccount);
                                         model.request_id_inquiry = request_id_inquiry;
                                         model.Due_Date = DateTime.Now.ToString();
-                                        model.paymentRefInfo = NewRequestId.ToString();
 
                                         string isBeeService = ConfigurationManager.AppSettings["IsBeeService"];
                                         if (isBeeService == "1" && service_id != "99045")
+                                        {
+                                            model.paymentRefInfo = NewRequestId.ToString();
                                             Beesend_invoice(model);
+                                        }
                                         else
                                             send_invoice(model);
 

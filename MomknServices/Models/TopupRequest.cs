@@ -71,7 +71,12 @@ namespace MomknServices.Models
         public string status { get; set; }
         public string status_text { get; set; }
         public string date_time { get; set; }
-        public List<List<object>> details_list { get; set; }
+        public List<List<KeyValueObj>> details_list { get; set; }
+    }
+    public class KeyValueObj
+    {
+        public string key { get; set; }
+        public string value { get; set; }
     }
 
     public class DirectPaymnentResponse

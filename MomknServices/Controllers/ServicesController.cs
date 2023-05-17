@@ -1098,7 +1098,7 @@ namespace MomknServices.Controllers
 
                 Denomination D = DB_Denomination.GetDenominationsDetails(ServiceID);
 
-                if (D != null)
+                if (false)
                 {
                     try
                     {
@@ -4324,7 +4324,7 @@ namespace MomknServices.Controllers
 
                 Denomination D = DB_Denomination.GetDenominationsDetails(ServiceID);
 
-                if (D != null)
+                if (D != null && ServiceID != 778)
                 {
                     DenominationServiceProvider DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(ServiceID);
                     try
@@ -4663,7 +4663,7 @@ namespace MomknServices.Controllers
             }
             else
             {
-
+                //
                 Denomination D = DB_Denomination.GetDenominationsDetailsCustom(ServiceID);
                 if (D != null && ServiceID != 908)
                 {
@@ -5171,7 +5171,7 @@ namespace MomknServices.Controllers
             int NewRequestId = 0, DepositeId = 0, CheckStatusProviderServiceRequestID = 0;
             decimal TotalAmount = 0, Fees = 0, cBalance;
             DataSet myDataSet = DB.ExecuteDataset(ConnectionString2, "GetServicesForm", 217, LoginedUser.AccountID);
-
+            string invoiceDetails = string.Empty;
             if (!Convert.ToBoolean(myDataSet.Tables[0].Rows[0]["Active"]))
             {
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, Model.Language);
@@ -5258,8 +5258,8 @@ namespace MomknServices.Controllers
                                                             DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, CI.Name);
                                                             DB_Request.UpdateRequestStatus(2, NewRequestId);
                                                         }
-
-                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[ABA_SendMagic]", Model.BillingAccount, amount, inquiryResponse.fees, 1, UserId, Model.BillingAccount, 0, paymentResponse.Message, ServiceID + "-" + NewRequestId, paymentResponse.TransactionId, inquiryResponse.Description, DS.OldServiceId));
+                                                        invoiceDetails = ServiceID == 910 ? paymentResponse.Description : inquiryResponse.Description;
+                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[ABA_SendMagic]", Model.BillingAccount, amount, inquiryResponse.fees, 1, UserId, Model.BillingAccount, 0, paymentResponse.Message, ServiceID + "-" + NewRequestId, paymentResponse.TransactionId, invoiceDetails, DS.OldServiceId));
                                                         TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), TotalAmount, Model.Amount, decimal.Parse(paymentResponse.AddedMoney), 0, ServiceID.ToString(), DepositeId, "", false, NewRequestId).ToString();
                                                         //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
                                                         Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, Model.Amount);
@@ -5342,7 +5342,7 @@ namespace MomknServices.Controllers
             SPR.TransactionId = TransactionId;
             SPR.Message = !string.IsNullOrEmpty(paymentResponse.Message) ? paymentResponse.Message : DtMsg.Rows[0][1].ToString();
             SPR.Code = !string.IsNullOrEmpty(paymentResponse.Code) ? paymentResponse.Code : DtMsg.Rows[0][0].ToString();
-
+            SPR.Description = ServiceID == 910 ? invoiceDetails : SPR.Description;
             if (ProviderServiceRequestID != 0)
             {
                 //Logging Client Response
@@ -5477,7 +5477,7 @@ namespace MomknServices.Controllers
                                                         else if (D.ID == 762)
                                                             serviceId = 232;
 
-                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Installments_SendMagic]", Model.BillingAccount, Model.Amount, decimal.Parse(paymentResponse.AddedMoney), 1, UserId, serviceId, Model.BillingAccount, 0, paymentResponse.Message, ServiceID + "-" + NewRequestId, paymentResponse.TransactionId));
+                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Installments_SendMagic]", Model.BillingAccount, Model.Amount, decimal.Parse(paymentResponse.AddedMoney), 1, UserId, serviceId, Model.BillingAccount, 0, paymentResponse.Message, ServiceID + "-" + NewRequestId, paymentResponse.TransactionId, customerName));
 
                                                         TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), TotalAmount, Model.Amount, decimal.Parse(paymentResponse.AddedMoney), 0, ServiceID.ToString(), DepositeId, "", false, NewRequestId).ToString();
                                                         //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
@@ -9563,7 +9563,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8200/api/Momken/WEBillPayment?serviceId={0}", serviceId);
+                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/WEBillPayment?serviceId={0}", serviceId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -9600,7 +9600,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8200/api/Momken/WEBillInquiry?serviceID={0}", ServiceID);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/WEBillInquiry?serviceID={0}", ServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -9641,7 +9641,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8200/api/Momken/WEBillInquiry?serviceID={0}", ServiceID);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/WEBillInquiry?serviceID={0}", ServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -9678,7 +9678,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8200/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -9707,7 +9707,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/MomkenEfinance/Fees?serviceId={0}", ServiceID);
+                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEfinance/Fees?serviceId={0}", ServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -9742,7 +9742,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8300/api/Momken/Fees?serviceId={0}", ServiceID.ToString());
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/Fees?serviceId={0}", ServiceID.ToString());
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -9793,7 +9793,7 @@ namespace MomknServices.Controllers
                 string requestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyy") + "-" + billingAcct.Split('-')[0];
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8900/EfinanceAPIGateway/Fees/{0}/{1}/{2}/{3}", requestId, epayBillRec, sequence, originalAmount);
+                string BaseAddress = string.Format("http://localhost:8903/Fees/{0}/{1}/{2}/{3}", requestId, epayBillRec, sequence, originalAmount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -9855,7 +9855,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8900/EfinanceAPIGateway/Enquiry/{0}/{1}/{2}/{3}", ServiceID, serviceType, Model.BillingAccount, requestId);
+                string BaseAddress = string.Format("http://localhost:8903/Enquiry/{0}/{1}/{2}/{3}", ServiceID, serviceType, Model.BillingAccount, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -9984,7 +9984,7 @@ namespace MomknServices.Controllers
                 var billNumber = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.BillNumber;
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8900/EfinanceAPIGateway/Payment/{0}/{1}/{2}/{3}/{4}/{5}/{6}/{7}/{8}/{9}", requestId, epayBillRec, sequence, request, pmtRefInfo, billingAcct, billNumber, Model.Amount, fees, ServiceID);
+                string BaseAddress = string.Format("http://localhost:8903/Payment/{0}/{1}/{2}/{3}/{4}/{5}/{6}/{7}/{8}/{9}", requestId, epayBillRec, sequence, request, pmtRefInfo, billingAcct, billNumber, Model.Amount, fees, ServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -10040,7 +10040,7 @@ namespace MomknServices.Controllers
             InquiryResponse inquiryResponse = null;
             try
             {
-                baseAddress = @"http://localhost:8600/api/TransactionPaymentRequest/TransactionRequest";// PSC[0];
+                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/TransactionRequest";// PSC[0];
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -10122,7 +10122,7 @@ namespace MomknServices.Controllers
 
             try
             {
-                baseAddress = @"http://localhost:8600/api/TransactionPaymentRequest/TransactionPaymentRequest"; //PSC[0];
+                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/TransactionPaymentRequest"; //PSC[0];
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -10163,7 +10163,19 @@ namespace MomknServices.Controllers
                             AddedMoney = serviceCharge,
                             BillingAccount = PhoneNumber,
                             Code = "200",
-                            Description = "عملية ناجحة",
+                            Description = response.data?.details_list?.Count > 0 ? string.Join(",",
+                                                                        response.data.details_list.FirstOrDefault()
+                                                                        .Select(x => new
+                                                                        {
+                                                                            desc = x.key.Replace("customer_name", "اسم العميل")
+                                                                                        .Replace("due_date", "عن تاريخ")
+                                                                                        .Replace("total_outstanding", "اجمالي المتبقي")
+                                                                                        .Replace("remain_install", "الاقساط المتبقية")
+                                                                                        .Replace("next_monthly_install", "قسط الشهر القادم")
+                                                                                        .Replace("next_due_date", "تاريخ الاستحقاق القادم")
+                                                                                        .Replace("original_due_amount", "المبلغ المتبقي") + ": " + x.value + Environment.NewLine
+                                                                        })
+                                                                        .Select(x => x.desc)) : "عملية ناجحة",
                             Message = "عملية ناجحة",
                             ProviderTransactionID = response.data?.transaction_id,
                             TotalWithAddedMoney = amount + serviceCharge,
