@@ -5,11 +5,13 @@ namespace MomknServices.Models
     public class Efinance_payment
     {
 
-        //public string UserName { get; set; }
-        //public string Password { get; set; }
-        //public string CenterID { get; set; }
+
+
+        public string UserName { get; set; }
+        public string Password { get; set; }
+        public string CenterID { get; set; }
         public string Language = "ar";
-    
+
         public string account_number { get; set; }
 
         public string Amount_val { get; set; }
@@ -28,19 +30,19 @@ namespace MomknServices.Models
         public string paymentRefInfo { get; set; }
         public string billingAccount { get; set; }
         public string HostTransactionId = "0";
-        
-        
-         
-       
+
+
+
+
     }
 
 
     public class Efinance_paymentlast
     {
 
-        //public string UserName { get; set; }
-        //public string Password { get; set; }
-        //public string CenterID { get; set; }
+        public string UserName { get; set; }
+        public string Password { get; set; }
+        public string CenterID { get; set; }
         public string Language = "ar";
         public string account_number { get; set; }
 
@@ -64,7 +66,6 @@ namespace MomknServices.Models
         public string network_id { get; set; }
         public string mobile_no { get; set; }
         public string HostTransactionId = "0";
-
 
 
 
@@ -93,6 +94,13 @@ namespace MomknServices.Models
 
         public string CardType { get; set; }
         public string HostTransactionId = "0";
+
+        public string PaymentID { get; set; } // added by george
+        public string EfinanceFees { get; set; } // added by george
+
+        public string EfinancePaymentAmt { get; set; } // added by george
+
+        public string PmtID { get; set; } // added by george
 
 
     }

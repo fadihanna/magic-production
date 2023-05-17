@@ -21,21 +21,24 @@ namespace MomknServices.Models
         public string request_id_inquiry { get; set; }
         public string sequences { get; set; }
 
-      
+
 
     }
 
     public class Efinance_Card_model
     {
 
-        //public string UserName { get; set; }
-        //public string Password { get; set; }
-        //public string CenterID { get; set; }
+        public string UserName { get; set; }
+        public string Password { get; set; }
+        public string CenterID { get; set; }
         public string Language = "ar";
         public string BillerID { get; set; }
         public string BillingAccount { get; set; }
         public string CardType { get; set; }
         public string CardData { get; set; }
+
+        public string CardIdentifier { get; set; }
+
 
     }
     public class Efinance_model_Partial_Amount
@@ -63,13 +66,17 @@ namespace MomknServices.Models
     public class Efinance_Card_Calculate_Fees_model
     {
 
-        //public string UserName { get; set; }
-        //public string Password { get; set; }
-        //public string CenterID { get; set; }
-        //public string BillRecID { get; set; }
+        public string UserName { get; set; }
+        public string Password { get; set; }
+        public string CenterID { get; set; }
+        public string BillRecID { get; set; }
         public string Language = "ar";
         public string TransactionID { get; set; }
         public string Amount { get; set; }
+
+        public string MinAmount { get; set; } // added by george
+
+        public string MaxAmount { get; set; } // added by george
 
 
     }
@@ -126,7 +133,7 @@ namespace MomknServices.Models
 
     }
 
-  
+
     public class Efinance_SubscriptionChannels_Calculate_Fees_model
     {
 

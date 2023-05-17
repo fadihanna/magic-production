@@ -341,6 +341,7 @@
     <Compile Include="Controllers\Evoucher_2Controller.cs" />
     <Compile Include="Controllers\Evoucher_centersController.cs" />
     <Compile Include="Controllers\GasCalculateFeesController.cs" />
+    <Compile Include="Controllers\GasCardEfinanceController.cs" />
     <Compile Include="Controllers\GasInquiryController.cs" />
     <Compile Include="Controllers\GasPaymentController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
