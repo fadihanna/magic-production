@@ -44,218 +44,233 @@ namespace MomknServices.Controllers
         [Tokenization]
         public ElectricityCardEfinance GasCardInquiry([FromBody] Efinance_Card_model model) // efinance gas card
         {
-
-            UserData LoginedUser = new Models.UserData();
-            LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
-            UserId = Convert.ToInt32(LoginedUser.UserId);
-            string UserName = LoginedUser.UserName;
-            string Password = model.Password;
-            string CenterID = LoginedUser.AccountID;
-            LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
-
-            string TransactionId = "";
-            int status = 1;
-            int NewRequestId = 0;
-
-            string serviceType = "";
-            string billingAccount = model.CardIdentifier + "-" + model.BillingAccount;
-            string BillerID = model.BillerID;
-            string CardData = model.CardData;
-            string CardType = model.CardType;
-            CardData = CardData.Replace(" ", "+").Trim();
-            string IMIE = "352019336276542";
-            string SN = "1850418850";
-            string SuccessMessage = "";
-
-            string requestID = SN + "-" + DateTime.Now.ToString("yyyyMMddhhmmss");
-
-            var log_in = new ElectricityCardEfinance();
-
-            int ProviderServiceRequestID = 0;
-            int brn = 0;
-            string response = "";
-            if (BillerID == "55586")
+            try
             {
-                serviceType = "TQA";
-                SuccessMessage = "\n" + "طاقة" + "\n" + "عملية ناجحة";
-            }
+                UserData LoginedUser = new Models.UserData();
+                LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
+                UserId = Convert.ToInt32(LoginedUser.UserId);
+                string UserName = LoginedUser.UserName;
+                string Password = model.Password;
+                string CenterID = LoginedUser.AccountID;
+                LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
 
-            else if (BillerID == "55589")
-            {
-                serviceType = "PTP";
-                SuccessMessage = "\n" + "بتروتريد" + "\n" + "عملية ناجحة";
+                string TransactionId = "";
+                int status = 1;
+                int NewRequestId = 0;
 
-            }
-            else if (BillerID == "55587")
-            {
-                serviceType = "NTG";
-                SuccessMessage = "\n" + "ناتجاس" + "\n" + "عملية ناجحة";
-            }
-            DataSet myDataSet = DB.ExecuteDataset(ConnectionString2, "GetServicesForm", ServiceID, CenterID);
+                string serviceType = "";
+                string billingAccount = model.CardIdentifier + "-" + model.BillingAccount;
+                string BillerID = model.BillerID;
+                string CardData = model.CardData;
+                string CardType = model.CardType;
+                CardData = CardData.Replace(" ", "+").Trim();
+                string IMIE = "352019336276542";
+                string SN = "1850418850";
+                string SuccessMessage = "";
 
-            if (!Convert.ToBoolean(myDataSet.Tables[0].Rows[0]["Active"]))
-            {
-                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, model.Language);
-            }
-            else // active service
-            {
-                Denomination D = DB_Denomination.GetDenominationsDetails(ServiceID, 0, BillerID);
+                string requestID = SN + "-" + DateTime.Now.ToString("yyyyMMddhhmmss");
 
-                if (D != null)
+                var log_in = new ElectricityCardEfinance();
+
+                int ProviderServiceRequestID = 0;
+                int brn = 0;
+                string response = "";
+                if (BillerID == "55586")
                 {
-                    ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, model.BillingAccount, null, ServiceID, int.Parse(UserId.ToString()));
+                    serviceType = "TQA";
+                    SuccessMessage = "\n" + "طاقة" + "\n" + "عملية ناجحة";
+                }
 
-                    L = new Logging(JsonConvert.SerializeObject(LoginedUser) + "-DenominationID:" + ServiceID + "-BillingAccount:" + billingAccount + "  " + "CardBuffer:" + JsonConvert.SerializeObject(CardData) + " " + "RequestID:" + requestID, ProviderServiceRequestID, 1);
-                    L.Exeucte();
+                else if (BillerID == "55589")
+                {
+                    serviceType = "PTP";
+                    SuccessMessage = "\n" + "بتروتريد" + "\n" + "عملية ناجحة";
 
-                    try
+                }
+                else if (BillerID == "55587")
+                {
+                    serviceType = "NTG";
+                    SuccessMessage = "\n" + "ناتجاس" + "\n" + "عملية ناجحة";
+                }
+                DataSet myDataSet = DB.ExecuteDataset(ConnectionString2, "GetServicesForm", ServiceID, CenterID);
+
+                if (!Convert.ToBoolean(myDataSet.Tables[0].Rows[0]["Active"]))
+                {
+                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, model.Language);
+                }
+                else // active service
+                {
+                    Denomination D = DB_Denomination.GetDenominationsDetails(ServiceID, 0, BillerID);
+
+                    if (D != null)
                     {
-                         string URLAddress = string.Format("http://45.240.88.121:8100/api/Efinance/PreEnquireBillGas?requestID=" + requestID + "&BillingAcct=" + billingAccount + "&cardBuffer=" + CardData + "&IMIE=" + IMIE + "&SN=" + SN + "&billerId=" + BillerID + "&billerType=" + serviceType);
+                        ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, model.BillingAccount, null, ServiceID, int.Parse(UserId.ToString()));
 
-                        ServicePointManager.ServerCertificateValidationCallback = new
-                        RemoteCertificateValidationCallback
-                        (
-                           delegate { return true; }
-                        );
-                        var httpRequest = (HttpWebRequest)WebRequest.Create(URLAddress);
-                        httpRequest.ContentType = "application/json";
+                        L = new Logging(JsonConvert.SerializeObject(LoginedUser) + "-DenominationID:" + ServiceID + "-BillingAccount:" + billingAccount + "  " + "CardBuffer:" + JsonConvert.SerializeObject(CardData) + " " + "RequestID:" + requestID, ProviderServiceRequestID, 1);
+                        L.Exeucte();
 
-                        httpRequest.Method = "POST";
-                        httpRequest.Timeout = 120000;
-                        httpRequest.ContentLength = 0;
-
-                        HttpStatusCode statusCode;
-
-                        var httpResponse = (HttpWebResponse)httpRequest.GetResponse();
-                        statusCode = httpResponse.StatusCode;
-
-                        using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                        try
                         {
-                            response = streamReader.ReadToEnd();
+                            string URLAddress = string.Format("http://localhost:8100/api/Efinance/PreEnquireBillGas?requestID=" + requestID + "&BillingAcct=" + billingAccount + "&cardBuffer=" + CardData + "&IMIE=" + IMIE + "&SN=" + SN + "&billerId=" + BillerID + "&billerType=" + serviceType);
 
-                            if (statusCode.ToString() == "OK")
+                            ServicePointManager.ServerCertificateValidationCallback = new
+                            RemoteCertificateValidationCallback
+                            (
+                               delegate { return true; }
+                            );
+                            var httpRequest = (HttpWebRequest)WebRequest.Create(URLAddress);
+                            httpRequest.ContentType = "application/json";
+
+                            httpRequest.Method = "POST";
+                            httpRequest.Timeout = 120000;
+                            httpRequest.ContentLength = 0;
+
+                            HttpStatusCode statusCode;
+
+                            var httpResponse = (HttpWebResponse)httpRequest.GetResponse();
+                            statusCode = httpResponse.StatusCode;
+
+                            using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                             {
-                                Models.MomknServices.Models.EfinancePrepaidCard.EFBPSResponse gasCard = null;
+                                response = streamReader.ReadToEnd();
 
-                                gasCard = new JavaScriptSerializer().Deserialize<Models.MomknServices.Models.EfinancePrepaidCard.EFBPSResponse>(response);
-
-                                if (gasCard != null && gasCard.BankSvcRs.Status.StatusCode == "0")
+                                if (statusCode.ToString() == "OK")
                                 {
-                                    log_in.UserId = UserId.ToString();
-                                    log_in.CenterID = CenterID.ToString();
-                                    log_in.AddedTime = DateTime.Now.ToString();
-                                    log_in.Account_number = model.CardType;
-                                    log_in.AccountName = gasCard.BankSvcRs.BillInqRs.BillRec.Msg[0].Text;
-                                    log_in.Description = gasCard.BankSvcRs.BillInqRs.BillRec.Msg[1].Text;
-                                    log_in.Bill_Number = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.BillNumber.ToString();
-                                    log_in.EPay_Bill_Record_ID = gasCard.BankSvcRs.BillInqRs.BillRec.EPayBillRecID.ToString();
-                                    log_in.Code = "200";
-                                    log_in.Message = SuccessMessage.ToString();
-                                    log_in.minAmount = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.CurAmt.RangeInfo.MinAmt;
-                                    log_in.maxAmount = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.CurAmt.RangeInfo.MaxAmt;
-                                    log_in.totalWithAddedMoney = "";
-                                    log_in.Ref_Info = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.BillRefInfo.ToString();
-                                    log_in.Request_id_inquiry = gasCard.BankSvcRs.BillInqRs.BillRec.EPayBillRecID.ToString();
-                                    log_in.billingAccount = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.AccountId.BillingAcct.ToString();
-                                    log_in.Total_Amount = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.CurAmt.OriginalAmt;
-                                    log_in.Test = DateTime.Now.ToString("yyyyMMddhhmmss");
+                                    Models.MomknServices.Models.EfinancePrepaidCard.EFBPSResponse gasCard = null;
 
-                                    // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
+                                    gasCard = new JavaScriptSerializer().Deserialize<Models.MomknServices.Models.EfinancePrepaidCard.EFBPSResponse>(response);
 
-                                }
-                                else
-                                {
-                                    log_in.Code = "-1";
-                                    log_in.Message = "خطا عام";
-                                    //DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set Code='" + log_in.Code + ",Provider_Response='" + response.ToString() + "',ServicesId='" + ServiceID + "'where Id='" + requestID + "'");
+                                    if (gasCard != null && gasCard.BankSvcRs.Status.StatusCode == "0")
+                                    {
+                                        log_in.UserId = UserId.ToString();
+                                        log_in.CenterID = CenterID.ToString();
+                                        log_in.AddedTime = DateTime.Now.ToString();
+                                        log_in.Account_number = model.CardType;
+                                        log_in.AccountName = gasCard.BankSvcRs.BillInqRs.BillRec.Msg[0].Text;
+                                        log_in.Description = gasCard.BankSvcRs.BillInqRs.BillRec.Msg[1].Text;
+                                        log_in.Bill_Number = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.BillNumber.ToString();
+                                        log_in.EPay_Bill_Record_ID = gasCard.BankSvcRs.BillInqRs.BillRec.EPayBillRecID.ToString();
+                                        log_in.Code = "200";
+                                        log_in.Message = SuccessMessage.ToString();
+                                        log_in.minAmount = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.CurAmt.RangeInfo.MinAmt;
+                                        log_in.maxAmount = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.CurAmt.RangeInfo.MaxAmt;
+                                        log_in.totalWithAddedMoney = "";
+                                        log_in.Ref_Info = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.BillRefInfo.ToString();
+                                        log_in.Request_id_inquiry = gasCard.BankSvcRs.BillInqRs.BillRec.EPayBillRecID.ToString();
+                                        log_in.billingAccount = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.AccountId.BillingAcct.ToString();
+                                        log_in.Total_Amount = gasCard.BankSvcRs.BillInqRs.BillRec.BillInfo.CurAmt.OriginalAmt;
+                                        log_in.Test = DateTime.Now.ToString("yyyyMMddhhmmss");
 
+                                        // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
+
+                                    }
+                                    else
+                                    {
+                                        log_in.Code = "-1";
+                                        log_in.Message = "خطا عام";
+                                        //DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set Code='" + log_in.Code + ",Provider_Response='" + response.ToString() + "',ServicesId='" + ServiceID + "'where Id='" + requestID + "'");
+
+                                    }
                                 }
                             }
+
+
+                            L = new Logging(JsonConvert.SerializeObject(log_in), ProviderServiceRequestID, ((int)LogTypeID.MyResponseInquire));
+                            L.Exeucte();
+
                         }
+                        catch (Exception e)
+                        {
 
+                            L = new Logging(e.Message, ProviderServiceRequestID, 4);
+                            L.Exeucte();
 
-                        L = new Logging(JsonConvert.SerializeObject(log_in), ProviderServiceRequestID, ((int)LogTypeID.MyResponseInquire));
-                        L.Exeucte();
-
-                    }
-                    catch (Exception e)
-                    {
-
-                        L = new Logging(e.Message, ProviderServiceRequestID, 4);
-                        L.Exeucte();
-
-                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(UserId.ToString()));
-                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.ServiceUnavailable, 0, model.Language);
+                            DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(UserId.ToString()));
+                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.ServiceUnavailable, 0, model.Language);
+                        }
                     }
                 }
-            }
 
 
-            if (string.IsNullOrEmpty(log_in.Description))
-            {
-                log_in.Code = "-1";
-                log_in.Message = "هذا ليس كارت شحن";
+                if (string.IsNullOrEmpty(log_in.Description))
+                {
+                    log_in.Code = "-1";
+                    log_in.Message = "هذا ليس كارت شحن";
+                    return log_in;
+
+                }
+                string[] temp = log_in.Description.Split('|');
+                string[] newDesc = new string[16];
+                for (int i = 0; i < temp.Length; i++)
+                {
+                    if (!temp[i].Contains("ChargeMaxAmount") && !temp[i].Contains("ResponseDate") && !temp[i].Contains("ChargeMinimumAmount")
+                        && !temp[i].Contains("LastChargeValue") && !temp[i].Contains("LastChargeDate") && !temp[i].Contains("CompanyName"))
+                    {
+                        newDesc[i] = temp[i];
+                    }
+                }
+                log_in.Description = string.Join("|", newDesc);
+                log_in.Description = !string.IsNullOrEmpty(log_in.Description) ? log_in.Description.Replace("|", "\n") : !string.IsNullOrEmpty(log_in.AccountName) ? log_in.AccountName.Replace("|", "\n") : string.Empty;
+
+                log_in.Description = log_in.Description.Replace("CustomerCode", "كود المشترك")
+                                  .Replace("CustomerName", "اسم العميل")
+                                  .Replace("Address", "العنوان")
+                                  .Replace("\n\n\n", "\n")
+                                  .Replace("\n\n", "\n")
+                                  .Replace("ActivityName", "النشاط")
+                                  .Replace("SerialName", "رقم العداد")
+                                  .Replace("ChargeMaxAmount", "الحد الاقصي للشحن")
+                                  .Replace("ChargeMinimumAmount", "الحد الادني للشحن")
+                                  .Replace("LastChargeDate", "تاريخ اخر شحنة")
+                                  .Replace("LastChargeValue", "قيمة اخر شحنة")
+                                  .Replace("AvailableCredit", "الرصيد الحالي")
+                                  .Replace("TotalInstallmentsAmount", "اجمالي الاقساط")
+                                  .Replace("RemainingInstallmentCount", "عدد الاقساط المتبقية ")
+                                  .Replace("RemainingInstallmentsAmount", "قيمة الاقساط المتبقية")
+                                  .Replace("TotalCreditAdjustment", "اجمالي الدفعات")
+                                  .Replace("TotalDebitAdjustment", "اجمالي الخصومات ")
+                                  .Replace("TotalPenalities", "اجمالي الغرامات");
+
+                log_in.Description = log_in.Description + "اجمالي الاقساط المسددة:0.0";
+
+                //StringBuilder sb = new StringBuilder();
+                //var filePath = @"C:\DB\efinancelog.txt";
+                //sb.Append(Environment.NewLine + response);
+                //sb.Append(Environment.NewLine + log_in.Description);
+                //File.AppendAllText(filePath, sb.ToString());
+                //sb.Clear();
+
+                if (log_in.Code == "200")
+                {
+
+                    DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, int.Parse(UserId.ToString()));
+                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
+
+                }
+
+                else
+                {
+                    DtMsg = DB_MessageMapping.GetMessage(0, DS.ServiceProviderID, model.Language);
+                    DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(UserId.ToString()));
+                }
+
+
+
                 return log_in;
 
             }
-            string[] temp = log_in.Description.Split('|');
-            string[] newDesc = new string[16];
-            for (int i = 0; i < temp.Length; i++)
-            {
-                if (!temp[i].Contains("ChargeMaxAmount") && !temp[i].Contains("ResponseDate") && !temp[i].Contains("ChargeMinimumAmount")
-                    && !temp[i].Contains("LastChargeValue") && !temp[i].Contains("LastChargeDate") && !temp[i].Contains("CompanyName"))
-                {
-                    newDesc[i] = temp[i];
-                }
-            }
-            log_in.Description = string.Join("|", newDesc);
-            log_in.Description = !string.IsNullOrEmpty(log_in.Description) ? log_in.Description.Replace("|", "\n") : !string.IsNullOrEmpty(log_in.AccountName) ? log_in.AccountName.Replace("|", "\n") : string.Empty;
-
-            log_in.Description = log_in.Description.Replace("CustomerCode", "كود المشترك")
-                              .Replace("CustomerName", "اسم العميل")
-                              .Replace("Address", "العنوان")
-                              .Replace("\n\n\n", "\n")
-                              .Replace("\n\n", "\n")
-                              .Replace("ActivityName", "النشاط")
-                              .Replace("SerialName", "رقم العداد")
-                              .Replace("ChargeMaxAmount", "الحد الاقصي للشحن")
-                              .Replace("ChargeMinimumAmount", "الحد الادني للشحن")
-                              .Replace("LastChargeDate", "تاريخ اخر شحنة")
-                              .Replace("LastChargeValue", "قيمة اخر شحنة")
-                              .Replace("AvailableCredit", "الرصيد الحالي")
-                              .Replace("TotalInstallmentsAmount", "اجمالي الاقساط")
-                              .Replace("RemainingInstallmentCount", "عدد الاقساط المتبقية ")
-                              .Replace("RemainingInstallmentsAmount", "قيمة الاقساط المتبقية")
-                              .Replace("TotalCreditAdjustment", "اجمالي الدفعات")
-                              .Replace("TotalDebitAdjustment", "اجمالي الخصومات ")
-                              .Replace("TotalPenalities", "اجمالي الغرامات");
-
-            log_in.Description = log_in.Description + "اجمالي الاقساط المسددة:0.0";
-
-            StringBuilder sb = new StringBuilder();
-            var filePath = @"C:\DB\efinancelog.txt";
-            sb.Append(Environment.NewLine + response);
-            sb.Append(Environment.NewLine + log_in.Description);
-            File.AppendAllText(filePath, sb.ToString());
-            sb.Clear();
-
-            if (log_in.Code == "200")
+            catch (Exception ex)
             {
 
-                DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, int.Parse(UserId.ToString()));
-                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
+                //StringBuilder sb = new StringBuilder();
+                //var filePath = @"C:\DB\efinancelog.txt";
+                //sb.Append(Environment.NewLine + "---------------------------------");
+                //sb.Append(Environment.NewLine + ex.Message);
+                //File.AppendAllText(filePath, sb.ToString());
+                //sb.Clear();
 
+                throw;
             }
-
-            else
-            {
-                DtMsg = DB_MessageMapping.GetMessage(0, DS.ServiceProviderID, model.Language);
-                DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(UserId.ToString()));
-            }
-
-
-            return log_in;
-
         }
 
 
@@ -314,7 +329,7 @@ namespace MomknServices.Controllers
                 var ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, billingAccount, null, ServiceID, UserId);
 
 
-                string URLAddress = string.Format("http://45.240.88.121:8100/api/Efinance/FeesInquiry?RequestID=" + requestID + "&EPayBillRecID=" + TransactionID + "&Amt=" + amount);
+                string URLAddress = string.Format("http://localhost:8100/api/Efinance/FeesInquiry?RequestID=" + requestID + "&EPayBillRecID=" + TransactionID + "&Amt=" + amount);
                 ServicePointManager.ServerCertificateValidationCallback = new
                     RemoteCertificateValidationCallback
                     (
@@ -443,7 +458,7 @@ namespace MomknServices.Controllers
                 {
                     //if (Validates.Authenticate(UserName, Password, CenterID, out UserId))
                     //{
-                    DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServiceID, 0,model.BillerID));
+                    DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServiceID, 0, model.BillerID));
 
                     DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(DenominationId);
                     if (DenominationId != 0)
@@ -463,8 +478,8 @@ namespace MomknServices.Controllers
 
                             NewRequestId = DB_Request.AddRequest(model.HostTransactionId, Convert.ToInt32(CenterID), ServiceID, float.Parse(model.EfinancePaymentAmt), model.BillingAccount, LoginedUser.ChannelIdentifier);
 
- 
-                            PaymentURLAddress = string.Format("http://45.240.88.121:8100/api/Efinance/PrePaidPayment?RequestID=" + PaymentrequestID + "&EPayBillRecID=" + ePay_Bill_Record_ID + "&PmtID=" + pmtid + "&BillNumber=" + model.Bill_Number_val + "&PmtRefInfo=" + paymentRefInfo + "&PayAmt=" + amt + "&FeesAmt=" + fees + "&BillingAcct=" + model.BillingAccount + "&BillerID=" + model.BillerID);
+
+                            PaymentURLAddress = string.Format("http://localhost:8100/api/Efinance/PrePaidPayment?RequestID=" + PaymentrequestID + "&EPayBillRecID=" + ePay_Bill_Record_ID + "&PmtID=" + pmtid + "&BillNumber=" + model.Bill_Number_val + "&PmtRefInfo=" + paymentRefInfo + "&PayAmt=" + amt + "&FeesAmt=" + fees + "&BillingAcct=" + model.BillingAccount + "&BillerID=" + model.BillerID);
 
 
                             ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(delegate { return true; });
@@ -525,7 +540,7 @@ namespace MomknServices.Controllers
                                             UserId = UserId.ToString(),
                                             EPay_Bill_Record_ID = model.EPay_Bill_Record_ID,
                                             Request_id_payment = pmtid,
-                                            CardData = payment.BankSvcRs.PmtAdviceRs.AdditionInfo.Values.Where(x=>x.Key== "CARD_DATA").FirstOrDefault().Value
+                                            CardData = payment.BankSvcRs.PmtAdviceRs.AdditionInfo.Values.Where(x => x.Key == "CARD_DATA").FirstOrDefault().Value
                                         };
                                     }
                                     else
@@ -554,7 +569,7 @@ namespace MomknServices.Controllers
 
                                 var cancelRequestID = DateTime.Now.ToString("MMddyyyymmss");
 
-                                string cancelURLAddress = string.Format("http://45.240.88.121:8100/api/Efinance/CancelPayment?RequestID=" + cancelRequestID +
+                                string cancelURLAddress = string.Format("http://localhost:8100/api/Efinance/CancelPayment?RequestID=" + cancelRequestID +
                                 "&EPayBillRecID=" + model.EPay_Bill_Record_ID +
                                 "&PmtID=" + pmtid + "&BillNumber=" +
                                 model.Bill_Number_val + "&PmtRefInfo=" +
