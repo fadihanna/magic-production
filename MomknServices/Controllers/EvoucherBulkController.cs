@@ -58,7 +58,8 @@ namespace MomknServices.Controllers
         [Tokenization]
         public VoucherRes EvoucherBulk([FromBody] Voucher model)
         {
-            if (false)
+            //voucher 10 and voucher fakka 10 from bee
+            if (model.Service_ID == "221" || model.Service_ID == "4740")
             {
                 UserData LoginedUser = new Models.UserData();
                 LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
@@ -448,19 +449,26 @@ namespace MomknServices.Controllers
                         //DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, value, Service_ID));
                         DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                         bool valid3 = ValidateSales(int.Parse(LoginedUser.AccountID));
-                        if (D.ID != 0 && valid3)
+
+                        decimal Amount_real = (D.Value);
+                        Amount = float.Parse(model.Value);
+                        service_id_beee = int.Parse(model.Service_ID);
+                        int isStockAvailable = Convert.ToInt32(DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                                        "IsStockAvailable", service_id_beee, Amount, model.Count));
+                        var isStock = isStockAvailable == 1;
+                        var customValidation = true;
+                        if (D.ID == 41)
+                        {
+                            customValidation = isStock;
+                        }
+                        if (D.ID != 0 && customValidation && D.ID != 39)
                         {
                             try
                             {
 
-                                decimal Amount_real = (D.Value);
-
-
-                                Amount = float.Parse(model.Value);
 
 
 
-                                service_id_beee = int.Parse(model.Service_ID);
                                 error = 1;
                                 string ID_ = return_serv_id(service_id_beee.ToString(), Amount.ToString(), get_network_name(network_id, 0));
                                 error = 2;
@@ -508,8 +516,6 @@ namespace MomknServices.Controllers
                                                 //api.ApiAccountsAccountIdBalancesBalanceTypeIdRequestsRequestIdPost(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, 1, new Models.SwaggerModels.HoldBalanceModel(amount: (model.Count * (double)Amount_real)));
                                                 if (network_id == "1")
                                                 {
-                                                    int isStockAvailable = Convert.ToInt32(DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
-                                                        "IsStockAvailable", service_id_beee, Amount, model.Count));
                                                     List<VoucherDTO> voucherDTO = new List<VoucherDTO>();
                                                     if (isStockAvailable == 1)
                                                     {

@@ -228,8 +228,8 @@ namespace MomknServices.Controllers
                     HttpStatusCode statusCode;
                     string databaseRes = null;
                     if (UserId != 5762 && UserId != 7115)
-                    databaseRes = Convert.ToString(DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
-                        "GetVoucherFromStock", service_id_beee, Amount, UserId, NewRequestId));
+                        databaseRes = Convert.ToString(DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                            "GetVoucherFromStock", service_id_beee, Amount, UserId, NewRequestId));
 
                     if (!string.IsNullOrEmpty(databaseRes))
                     {
@@ -837,7 +837,8 @@ namespace MomknServices.Controllers
                     //DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, value, Service_ID));
 
                     bool valid3 = ValidateSales(int.Parse(LoginedUser.AccountID));
-                    if (D != null && D.ID != 0 && valid3)
+                    //this is to disable 9 voucher
+                    if (D != null && D.ID != 0 && valid3 && D.ID != 41 && D.ID != 39)
                     {
                         DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                         DPC = DB_DenominationProviderConfiguration.GetDenominationProviderConfigurationDetails(D.ID);

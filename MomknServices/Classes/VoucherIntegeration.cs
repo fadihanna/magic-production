@@ -224,13 +224,13 @@ namespace MomknServices.Classes
                 {
                     string json = new JavaScriptSerializer().Serialize(topupRequest).ToString();
 
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\logVoucherIntegration.txt";
-                    sb.Append(Environment.NewLine + "Response>>>" + json);
+                    //StringBuilder sb = new StringBuilder();
+                    //var filePath = @"C:\DB\logVoucherIntegration.txt";
+                    //sb.Append(Environment.NewLine + "Response>>>" + json);
 
-                    // flush every 20 seconds as you do it
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
+                    //// flush every 20 seconds as you do it
+                    //File.AppendAllText(filePath, sb.ToString());
+                    //sb.Clear();
                     streamWriter.Write(json);
                 }
 
@@ -243,13 +243,13 @@ namespace MomknServices.Classes
                 {
                     string response = streamReader.ReadToEnd();
 
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\logVoucherIntegration.txt";
-                    sb.Append(Environment.NewLine + "Response>>>" + response);
+                    //StringBuilder sb = new StringBuilder();
+                    //var filePath = @"C:\DB\logVoucherIntegration.txt";
+                    //sb.Append(Environment.NewLine + "Response>>>" + response);
 
-                    // flush every 20 seconds as you do it
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
+                    //// flush every 20 seconds as you do it
+                    //File.AppendAllText(filePath, sb.ToString());
+                    //sb.Clear();
                     result = new JavaScriptSerializer().Deserialize<GenerateCardOutputDTO>(response);
                 }
             }
