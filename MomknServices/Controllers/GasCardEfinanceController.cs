@@ -134,6 +134,9 @@ namespace MomknServices.Controllers
                             {
                                 response = streamReader.ReadToEnd();
 
+                                L = new Logging(response, ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
+                                L.Exeucte();
+
                                 if (statusCode.ToString() == "OK")
                                 {
                                     Models.MomknServices.Models.EfinancePrepaidCard.EFBPSResponse gasCard = null;
@@ -173,10 +176,6 @@ namespace MomknServices.Controllers
                                     }
                                 }
                             }
-
-
-                            L = new Logging(JsonConvert.SerializeObject(log_in), ProviderServiceRequestID, ((int)LogTypeID.MyResponseInquire));
-                            L.Exeucte();
 
                         }
                         catch (Exception e)

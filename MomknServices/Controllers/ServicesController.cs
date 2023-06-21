@@ -539,12 +539,12 @@ namespace MomknServices.Controllers
                 var addedMoney = GetServiceCharge(int.Parse(D.NameAr), double.Parse(Model.Amount.ToString()));
                 F = new FeesResponse()
                 {
-                    Amount = Model.Amount,
+                    Amount = Model.Amount - addedMoney,
                     Brn = Model.Brn,
                     Code = 200,
                     Fees = addedMoney,
                     Message = "عملية ناجحة",
-                    TotalAmount = Model.Amount + addedMoney
+                    TotalAmount = Model.Amount
                 };
 
             }
