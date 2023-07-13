@@ -159,6 +159,18 @@ namespace MomknServices.Controllers
                         };
                     }
                 }
+                else if (network_id == "2" && value == "1")
+                {
+                    int serviceID = 613599;//vodafone flex topup renewal
+                    var topupValue = InquiryBee(1, mobile, serviceID, 1);
+                    echarge_log = new TopupValue()
+                    {
+                        Code = "200",
+                        Amount = topupValue.amount.ToString(),
+                        Message = "رسوم الخدمة " + Math.Round((topupValue.amount * 0.4286m), 2).ToString() + "جنيه" + Environment.NewLine + "لتجديد الباقة سيتم الشحن بمبلغ ",
+                        Value = (topupValue.amount * 0.4286m).ToString()
+                    };
+                }
                 else
                 {
                     int[] megaArray = { 118, 119, 120, 121, 122, 132, 133, 134, 181, 182, 183, 208, 209, 210, 215 };
@@ -241,6 +253,54 @@ namespace MomknServices.Controllers
             catch (Exception ex) { }
             // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
             return topupValue;
+        }
+        private TopUpResponse InquiryBee(int request_id, string Tele_number, int denominationId, int number)
+        {
+            TopUpModel model = new TopUpModel();
+            string responseString = "", baseAddress = "";
+            TopUpResponse response = null;
+            decimal added_money;
+            try
+            {
+                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/TransactionRequest";// PSC[0];
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 120000;
+
+                TopupRequest topupRequest = new TopupRequest();
+                topupRequest.lang = "ar";
+                topupRequest.amount = 0;        //inquiry
+                topupRequest.serviceId = denominationId;// newServiceID;
+                topupRequest.externalId = request_id.ToString();
+                topupRequest.parameterInput = Tele_number.ToString();
+
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(topupRequest).ToString();
+                    streamWriter.Write(json);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    responseString = streamReader.ReadToEnd();
+                    Logging L = new Logging();
+                    L = new Logging(responseString, number, 5);
+                    L.Exeucte();
+                    response = new JavaScriptSerializer().Deserialize<TopUpResponse>(responseString);
+                    return response;
+                }
+            }
+            catch (System.Exception ex)
+            {
+                return null;
+            }
+            return response;
         }
     }
 }

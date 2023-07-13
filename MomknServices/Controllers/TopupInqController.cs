@@ -6,6 +6,7 @@ using System.Data;
 using MomknServices.Classes;
 using System.Web;
 using System;
+using System.Linq;
 using MomknServices.DBLayer;
 
 namespace MomknServices.Controllers
@@ -87,7 +88,13 @@ namespace MomknServices.Controllers
                     type.Topup.Add(tl);
 
                 }
-
+                //customization for Etisalat Aqwa kart Mega sequence 
+                if (model.Provider == 3)
+                {
+                    TopupList item = type.Topup.Where(x => x.Id == "194").FirstOrDefault();
+                    type.Topup.Remove(item);
+                    type.Topup.Insert(1, item);
+                }
                 if (ds.Tables[0].Rows.Count > 0)
                 {
                     DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);

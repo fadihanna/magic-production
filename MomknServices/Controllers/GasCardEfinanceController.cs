@@ -481,6 +481,9 @@ namespace MomknServices.Controllers
                             PaymentURLAddress = string.Format("http://localhost:8100/api/Efinance/PrePaidPayment?RequestID=" + PaymentrequestID + "&EPayBillRecID=" + ePay_Bill_Record_ID + "&PmtID=" + pmtid + "&BillNumber=" + model.Bill_Number_val + "&PmtRefInfo=" + paymentRefInfo + "&PayAmt=" + amt + "&FeesAmt=" + fees + "&BillingAcct=" + model.BillingAccount + "&BillerID=" + model.BillerID);
 
 
+                            L = new Logging("GasCardPaymentRequest: >> " + PaymentURLAddress, ProviderServiceRequestID, 1);
+                            L.Exeucte();
+
                             ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(delegate { return true; });
 
                             var http = (HttpWebRequest)WebRequest.Create(new Uri(PaymentURLAddress));
@@ -497,6 +500,10 @@ namespace MomknServices.Controllers
                             using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                             {
                                 result = streamReader.ReadToEnd();
+
+                                L = new Logging("GasCardPaymentResponse: >> " + result, ProviderServiceRequestID, 1);
+                                L.Exeucte();
+
                                 if (statusCode.ToString() == "OK")
                                 {
                                     var payment = new JavaScriptSerializer().Deserialize<Models.MomknServices.Models.GasPay.Root>(result);

@@ -599,6 +599,10 @@ namespace MomknServices.Controllers
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
             UserId = Convert.ToInt32(LoginedUser.UserId);
+            if (network_id == "2" && isRenew == "1")
+            {
+                value = string.Concat(value, ".01");
+            }
             decimal OriginalAmount = 0, amt = 0, cBalance = 0;
             double value_amount = double.Parse(value);
             l.LoggerFile = "taskTopUpLogger";
