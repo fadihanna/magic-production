@@ -6,7 +6,7 @@ namespace MomknServices.Models
 {
     public class SubService
     {
-        
+
 
         private string serviceName;
         public string ServiceName
@@ -23,7 +23,7 @@ namespace MomknServices.Models
             set { price = value; }
         }
 
-     
+
         private string serviceId;
         public string ServiceId
         {
@@ -37,7 +37,7 @@ namespace MomknServices.Models
             get { return count; }
             set { count = value; }
         }
-       
+
     }
 
     public class SubServiceList
@@ -79,7 +79,7 @@ namespace MomknServices.Models
             Service = new List<ServiceList>();
         }
 
-     
+
 
         private int id;
 
@@ -104,18 +104,12 @@ namespace MomknServices.Models
 
     public class ServiceList
     {
-
-
         private string billerID;
         public string BillerID
         {
             get { return billerID; }
             set { billerID = value; }
         }
-
-
-     
-
 
         private string serviceName;
         public string ServiceName
@@ -124,7 +118,12 @@ namespace MomknServices.Models
             set { serviceName = value; }
         }
 
-       
+        private string categoryID;
+        public string CategoryID
+        {
+            get { return categoryID; }
+            set { categoryID = value; }
+        }
     }
 
     public class GovernorateCategory

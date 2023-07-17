@@ -124,8 +124,8 @@ namespace MomknServices.Controllers
                             GS.Service.Add(new ServiceList
                             {
                                 BillerID = ds.Tables[0].Rows[i][1].ToString(),
-                                ServiceName = ds.Tables[0].Rows[i][3].ToString()
-
+                                ServiceName = ds.Tables[0].Rows[i][3].ToString(),
+                                CategoryID = ds.Tables[0].Rows[i][0].ToString()
                             });
 
                             GC.GovernorateServices.Add(GS);
@@ -135,7 +135,8 @@ namespace MomknServices.Controllers
                             GS.Service.Add(new ServiceList
                             {
                                 BillerID = ds.Tables[0].Rows[i][1].ToString(),
-                                ServiceName = ds.Tables[0].Rows[i][3].ToString()
+                                ServiceName = ds.Tables[0].Rows[i][3].ToString(),
+                                CategoryID = ds.Tables[0].Rows[i][0].ToString()
 
                             });
                         }
