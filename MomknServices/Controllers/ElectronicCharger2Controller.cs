@@ -801,7 +801,7 @@ namespace MomknServices.Controllers
                                                 else
                                                     amount_bee = OriginalAmount.ToString();
 
-                                                if (network_id == "2" && (value_amount == 45.01 || value_amount == 70.01 || value_amount == 100.01 || value_amount == 200.01))
+                                                if (network_id == "2" && isRenew == "1")
                                                     Modeltopup = BeeRequest(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString(), D.ID, DPC.Value, service_id_beee.ToString(), network_id);
                                                 else
                                                 {
@@ -841,6 +841,10 @@ namespace MomknServices.Controllers
                                                     if (isRenew == "1")
                                                     {
                                                         amt = OriginalAmount;
+                                                    }
+                                                    if (network_id == "2" && isRenew == "1")
+                                                    {
+                                                        amt = amt + (amt * 0.4286m);
                                                     }
                                                     DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertElectronicChargeMagic",
                                                     get_network_name(network_id, 0), mobile_no.ToString(), OriginalAmount, amt, response, code_reg, UserId, query_result, ServId, Modeltopup.ProviderTransactionId).ToString());

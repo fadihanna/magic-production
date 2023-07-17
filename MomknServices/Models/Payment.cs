@@ -6,6 +6,117 @@ using System.Linq;
 using System.Web;
 using System.Xml.Serialization;
 
+
+namespace MomkenService.Models.TamweelyResponse
+{
+
+    public class AccountId
+    {
+        public string billingAcct { get; set; }
+        public string billerId { get; set; }
+    }
+
+    public class Status
+    {
+        public string statusCode { get; set; }
+        public string shortDesc { get; set; }
+    }
+
+    public class RangeInfo
+    {
+        public string minAmt { get; set; }
+        public string maxAmt { get; set; }
+    }
+
+    public class DisplayLabel
+    {
+        public string languagePref { get; set; }
+        public string text { get; set; }
+    }
+
+    public class Msg
+    {
+        public string languagePref { get; set; }
+        public string text { get; set; }
+    }
+
+    public class ShortDesc
+    {
+        public string languagePref { get; set; }
+        public string text { get; set; }
+    }
+
+    public class CurAmt
+    {
+        public string sequence { get; set; }
+        public string originalAmt { get; set; }
+        public string amtDue { get; set; }
+        public string curCode { get; set; }
+        public string exactPmt { get; set; }
+        public string pymtMode { get; set; }
+        public RangeInfo rangeInfo { get; set; }
+        public List<ShortDesc> shortDesc { get; set; }
+        public string settleAccCode { get; set; }
+    }
+
+    public class BillInfo
+    {
+        public string billCategory { get; set; }
+        public string serviceType { get; set; }
+        public string billNumber { get; set; }
+        public AccountId accountId { get; set; }
+        public List<CurAmt> curAmt { get; set; }
+        public DateTime dueDt { get; set; }
+        public object openDt { get; set; }
+        public string billRefInfo { get; set; }
+    }
+
+    public class BillRec
+    {
+        public string billUploadStatusCode { get; set; }
+        public string billPresentmentStatusCode { get; set; }
+        public List<DisplayLabel> displayLabel { get; set; }
+        public List<Msg> msg { get; set; }
+        public string ePayBillRecID { get; set; }
+        public BillInfo billInfo { get; set; }
+    }
+
+    public class BillInqRs
+    {
+        public string recCount { get; set; }
+        public BillRec billRec { get; set; }
+    }
+
+    public class SignonProfile
+    {
+        public string sender { get; set; }
+        public string receiver { get; set; }
+        public string msgCode { get; set; }
+    }
+
+    public class SignonRq
+    {
+        public DateTime clientDt { get; set; }
+        public string languagePref { get; set; }
+        public SignonProfile signonProfile { get; set; }
+    }
+
+    public class BankSvcRs
+    {
+        public Status status { get; set; }
+        public string rqUID { get; set; }
+        public BillInqRs billInqRs { get; set; }
+    }
+
+    public class Root
+    {
+        public SignonRq signonRq { get; set; }
+        public BankSvcRs bankSvcRs { get; set; }
+    }
+
+    // end george
+
+}
 namespace MomknServices.Models.EfinancePay
 {
     // using System.Xml.Serialization;
@@ -561,4 +672,71 @@ namespace MomknServices.Models
         public string Amt { get; set; }
         public string CurCode { get; set; }
     }
+}
+
+namespace MomkenService.Models.ChamberPayment
+{
+
+    public class AdditionInfo
+    {
+        public Values Values { get; set; }
+    }
+
+    public class BankSvcRs
+    {
+        public Status Status { get; set; }
+        public string RqUID { get; set; }
+        public PmtAdviceRs PmtAdviceRs { get; set; }
+    }
+
+    public class PmtAdviceRs
+    {
+        public PmtRecAdviceStatus PmtRecAdviceStatus { get; set; }
+        public AdditionInfo AdditionInfo { get; set; }
+    }
+
+    public class PmtRecAdviceStatus
+    {
+        public PmtTransId PmtTransId { get; set; }
+    }
+
+    public class PmtTransId
+    {
+        public string PmtId { get; set; }
+        public string PmtIdType { get; set; }
+    }
+
+    public class EFBPS
+    {
+        public SignonRq SignonRq { get; set; }
+        public BankSvcRs BankSvcRs { get; set; }
+    }
+
+    public class SignonProfile
+    {
+        public string Sender { get; set; }
+        public string Receiver { get; set; }
+        public string MsgCode { get; set; }
+    }
+
+    public class SignonRq
+    {
+        public DateTime ClientDt { get; set; }
+        public string LanguagePref { get; set; }
+        public SignonProfile SignonProfile { get; set; }
+    }
+
+    public class Status
+    {
+        public string StatusCode { get; set; }
+        public string ShortDesc { get; set; }
+    }
+
+    public class Values
+    {
+        public string Key { get; set; }
+        public string Value { get; set; }
+    }
+
+
 }
