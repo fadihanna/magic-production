@@ -2917,7 +2917,11 @@ namespace MomknServices.Controllers
         {
 
             InquiryResponse IR = new InquiryResponse();
-
+            StringBuilder sb = new StringBuilder();
+            var filePath = @"C:\DB\Bein-bee.txt";
+            sb.Append(Environment.NewLine + " Anonymous>>> " + ServiceID + " User>>> " + LoginedUser.AccountID + " Billing Account " + Model.BillingAccount + " " + Model.NationalId);
+            File.AppendAllText(filePath, sb.ToString());
+            sb.Clear();
             DataSet myDataSet = DB.ExecuteDataset(ConnectionString2, "GetServicesForm", 215, LoginedUser.AccountID);
 
             if (!Convert.ToBoolean(myDataSet.Tables[0].Rows[0]["Active"]))
