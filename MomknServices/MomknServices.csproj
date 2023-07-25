@@ -430,6 +430,7 @@
     <Compile Include="Controllers\vodafoneLastController.cs" />
     <Compile Include="Controllers\WaterCardCalculateFeesController.cs" />
     <Compile Include="Controllers\WaterCardCancelPaymentController.cs" />
+    <Compile Include="Controllers\WaterCardEfinanceController.cs" />
     <Compile Include="Controllers\WaterCardInquiryController.cs" />
     <Compile Include="Controllers\WaterCardPaymentController.cs" />
     <Compile Include="Controllers\WaterEfinanceController.cs" />

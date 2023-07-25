@@ -850,13 +850,16 @@ namespace MomknServices.Controllers
                     List<MomkenOrangeVoucherResponseDTO> evoucherDetail = new JavaScriptSerializer().Deserialize<List<MomkenOrangeVoucherResponseDTO>>(response);
                     foreach (var item in evoucherDetail)
                     {
-                        voucherStocks.Add(new VoucherDTO
+                        if (item.code != 206 && item.code != 9007)
                         {
-                            pin = item.pin,
-                            serial = item.serialNumber,
-                            providerTransactionID = item.providerTransactionID,
-                            transactionId = item.providerTransactionID
-                        });
+                            voucherStocks.Add(new VoucherDTO
+                            {
+                                pin = item.pin,
+                                serial = item.serialNumber,
+                                providerTransactionID = item.providerTransactionID,
+                                transactionId = item.providerTransactionID
+                            });
+                        }
                     }
                 }
                 return voucherStocks;
