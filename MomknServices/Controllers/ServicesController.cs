@@ -437,7 +437,8 @@ namespace MomknServices.Controllers
             else if (ServiceID == 911 || ServiceID == 912)
                 return I = MasaryInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
-                || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908 || ServiceID == 910)
+                || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
+                || ServiceID == 910 || ServiceID == 966 || ServiceID == 967)
                 return I = ABAInquiry(LoginedUser, ServiceID, Model);
             else if (isCenterAClassInsrance && (ServiceID == 786 || ServiceID == 644))
                 return I = CustomInsuranceInquiryMomkn(LoginedUser, ServiceID, Model);
@@ -464,7 +465,8 @@ namespace MomknServices.Controllers
                 I.MaxAmount = I.TotalAmount;
             }
             if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
-                || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908 || ServiceID == 910)
+                || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
+                || ServiceID == 910 || ServiceID == 966 || ServiceID == 967)
             {
                 I.MaxAmount = 30000M;
             }
@@ -539,7 +541,7 @@ namespace MomknServices.Controllers
                 F = EfinanaceFees_Common(Model, D.ServiceID, int.Parse(LoginedUser.UserId));
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
             }
-            else if (ServiceID == 777)
+            else if (ServiceID == 777 || ServiceID == 966 || ServiceID == 967)
             {
                 var addedMoney = GetServiceCharge(int.Parse(D.NameAr), double.Parse(Model.Amount.ToString()));
                 F = new FeesResponse()
@@ -765,7 +767,8 @@ namespace MomknServices.Controllers
             else if (ServiceID == 911 || ServiceID == 912)
                 return Response = MasaryPaymentResponse(LoginedUser, ServiceID, Model);
             else if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
-                || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908 || ServiceID == 910)
+                || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
+                || ServiceID == 910 || ServiceID == 966 || ServiceID == 967)
                 return Response = BeePaymentResponse(LoginedUser, ServiceID, Model);
             else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767)
                 return Response = CustomInstallmentsPayment(LoginedUser, ServiceID, Model);
@@ -4946,6 +4949,14 @@ namespace MomknServices.Controllers
 
         private InquiryResponse ABAInquiry(UserData LoginedUser, int ServiceID, InquiryRequest Model)
         {
+            if (ServiceID == 966 || ServiceID == 967)
+            {
+                StringBuilder sb = new StringBuilder();
+                var filePath = @"C:\DB\Bein-bee.txt";
+                sb.Append(Environment.NewLine + " Anonymous>>> " + ServiceID + " User>>> " + LoginedUser.AccountID + " Billing Account " + Model.BillingAccount + " " + Model.NationalId);
+                File.AppendAllText(filePath, sb.ToString());
+                sb.Clear();
+            }
             string inputParameter = string.Empty;
             string inputParameter2 = string.Empty;
             inputParameter = Model.BillingAccount;
@@ -10795,7 +10806,13 @@ namespace MomknServices.Controllers
                 var billNumber = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.BillNumber;
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8100/api/Efinance/PostPaidPaymentCairoChamber?RequestID=" + requestId + "&EPayBillRecID=" + epayBillRec + "&PmtID=" + requestId + "&BillNumber=" + billNumber + "&PmtRefInfo=" + pmtRefInfo + "&PayAmt=" + originalAmount + "&FeesAmt=" + fees + "&BillingAcct=" + billingAcct + "&BillerID=" + "12223" + "&Sequence=" + sequence + "&Mobile=" + mobile);
+                string BaseAddress = string.Format("http://localhost:8100/api/Efinance/PostPaidPaymentCairoChamber?RequestID=" + requestId + "&EPayBillRecID=" + epayBillRec + "&PmtID=" + requestId + "&BillNumber=" + billNumber + "&PmtRefInfo=" + pmtRefInfo + "&PayAmt=" + originalAmount + "&FeesAmt=" + fees + "&BillingAcct=" + billingAcct + "&BillerID=" + "12223" + "&Sequence=" + sequence + "&Mobile=" + mobile);
+
+                StringBuilder sb = new StringBuilder();
+                var filePath = @"C:\DB\sohola-cairochamb.txt";
+                sb.Append(Environment.NewLine + " Request Payment>>> " + BaseAddress);
+                File.AppendAllText(filePath, sb.ToString());
+                sb.Clear();
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -10809,18 +10826,18 @@ namespace MomknServices.Controllers
                 statusCode = httpResponse.StatusCode;
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
-                    string response = streamReader.ReadToEnd();//"<EFBPS><SignonRq><ClientDt>2023-07-16T19:45:21.284</ClientDt><LanguagePref>ar-eg</LanguagePref><SignonProfile><Sender>EPAY</Sender><Receiver>0057</Receiver><MsgCode>RPADVRS</MsgCode></SignonProfile></SignonRq><BankSvcRs><Status><StatusCode>0</StatusCode><ShortDesc>Payment Advice Accepted</ShortDesc></Status><RqUID>20230716074511</RqUID><PmtAdviceRs><PmtRecAdviceStatus><PmtTransId><PmtId>20230716074511</PmtId><PmtIdType>EPTN</PmtIdType></PmtTransId><SettlDt>2023-07-16T19:45:21.284</SettlDt></PmtRecAdviceStatus><AdditionInfo><Values><Key>INFO</Key><Value>CustomerName:خالد امين السباعى شحاته|ID:8|LastYear:2023|CommericalNumber:2599|CreatedDate:2023-07-16T17:09:25.84|Amount:49.0|Chamber_Name:القاهرة</Value></Values></AdditionInfo></PmtAdviceRs></BankSvcRs></EFBPS>";// 
-                    var serializer = new XmlSerializer(typeof(MomkenService.Models.ChamberPayment.EFBPS));
+                    string response = streamReader.ReadToEnd();//"{\"SignonRq\":{\"ClientDt\":\"2023-07-26T20:49:10.425\",\"LanguagePref\":\"ar-eg\",\"SignonProfile\":{\"Sender\":\"EPAY\",\"Receiver\":\"0057\",\"MsgCode\":\"RPADVRS\"}},\"BankSvcRs\":{\"Status\":{\"StatusCode\":\"0\",\"ShortDesc\":\"Payment Advice Accepted\"},\"RqUID\":\"19717165\",\"PmtAdviceRs\":{\"PmtRecAdviceStatus\":{\"PmtTransId\":{\"PmtId\":\"19717165704721-07262023-\",\"PmtIdType\":\"EPTN\"},\"SettlDt\":\"2023-07-26T20:49:10.425\"}}}}";// 
 
-                    using (TextReader reader = new StringReader(response))
-                    {
-                        efRes = (MomkenService.Models.ChamberPayment.EFBPS)serializer.Deserialize(reader);
-                    }
+                    sb = new StringBuilder();
+                    sb.Append(Environment.NewLine + " Response Payment>>> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+                    efRes = new JavaScriptSerializer().Deserialize<MomkenService.Models.ChamberPayment.EFBPS>(response);
 
-                    L = new Logging(JsonConvert.SerializeObject(efRes), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                    L = new Logging(response, ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
                     L.Exeucte();
 
-                    if (insurance != null && insurance.BankSvcRs.Status != null && insurance.BankSvcRs.Status.StatusCode == 0)
+                    if (efRes != null && efRes.BankSvcRs.Status != null && efRes.BankSvcRs.Status.StatusCode == "0")
                     {
                         var customerName = insurance.BankSvcRs.BillInqRs.BillRec.Msg[0].Text;
                         payResponse = new SIPayRes()
@@ -10836,6 +10853,15 @@ namespace MomknServices.Controllers
                             TotalWithAddedMoney = (Model.Amount + decimal.Parse(fees)).ToString(),
                             Total_Amount = (Model.Amount + decimal.Parse(fees)).ToString(),
                             TransactionId = efRes.BankSvcRs.PmtAdviceRs.PmtRecAdviceStatus.PmtTransId.PmtId.ToString()
+                        };
+                    }
+                    else
+                    {
+                        payResponse = new SIPayRes()
+                        {
+                            Code = "-1",
+                            Message = "عمليه فاشلة"
+
                         };
                     }
                 }
@@ -10865,8 +10891,13 @@ namespace MomknServices.Controllers
                 //var billerid = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.AccountId.BillerId;
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8100/api/Efinance/PostPaidPayment?RequestID=" + request + "&EPayBillRecID=" + epayBillRec + "&Sequence=" + sequence + "&PmtID=" + requestId + "&BillNumber=" + billNumber + "&PmtRefInfo=" + pmtRefInfo + "&PayAmt=" + originalAmount + "&FeesAmt=" + fees + "&BillingAcct=" + billingAcct + "&BillerID=" + "50091", "&Sequence=" + sequence);
+                string BaseAddress = string.Format("http://localhost:8100/api/Efinance/PostPaidPayment?RequestID=" + request + "&EPayBillRecID=" + epayBillRec + "&Sequence=" + sequence + "&PmtID=" + requestId + "&BillNumber=" + billNumber + "&PmtRefInfo=" + pmtRefInfo + "&PayAmt=" + originalAmount + "&FeesAmt=" + fees + "&BillingAcct=" + billingAcct + "&BillerID=" + "50091", "&Sequence=" + sequence);
 
+                StringBuilder sb = new StringBuilder();
+                var filePath = @"C:\DB\sohola-cairochamb.txt";
+                sb.Append(Environment.NewLine + " Request Payment>>> " + BaseAddress);
+                File.AppendAllText(filePath, sb.ToString());
+                sb.Clear();
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -10880,18 +10911,19 @@ namespace MomknServices.Controllers
                 statusCode = httpResponse.StatusCode;
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
-                    string response = streamReader.ReadToEnd();//"<EFBPS> <SignonRq> <ClientDt>2022-11-16T15:49:24</ClientDt> <LanguagePref>ar-eg</LanguagePref> <SignonProfile> <Sender>EPAY</Sender> <Receiver>55554</Receiver> <MsgCode>RPADVRS</MsgCode> </SignonProfile> </SignonRq> <BankSvcRs> <Status> <StatusCode>0</StatusCode> <ShortDesc>Payment Advice Accepted</ShortDesc> </Status> <RqUID>2gbzu0-20024415-3292123311405059</RqUID> <PmtAdviceRs> <PmtRecAdviceStatus> <PmtTransId> <PmtId>202299002528871093</PmtId> <PmtIdType>EPTN</PmtIdType> </PmtTransId> <SettlDt>2022-11-17T00:00:00</SettlDt> </PmtRecAdviceStatus> </PmtAdviceRs> </BankSvcRs> </EFBPS>";// 
-                    var serializer = new XmlSerializer(typeof(Models.EfinancePay.EFBPS));
+                    string response = streamReader.ReadToEnd();//"{\"SignonRq\":{\"ClientDt\":\"2023-07-26T20:49:10.425\",\"LanguagePref\":\"ar-eg\",\"SignonProfile\":{\"Sender\":\"EPAY\",\"Receiver\":\"0057\",\"MsgCode\":\"RPADVRS\"}},\"BankSvcRs\":{\"Status\":{\"StatusCode\":\"0\",\"ShortDesc\":\"Payment Advice Accepted\"},\"RqUID\":\"19717165\",\"PmtAdviceRs\":{\"PmtRecAdviceStatus\":{\"PmtTransId\":{\"PmtId\":\"19717165704721-07262023-\",\"PmtIdType\":\"EPTN\"},\"SettlDt\":\"2023-07-26T20:49:10.425\"}}}}";// 
 
-                    using (TextReader reader = new StringReader(response))
-                    {
-                        efRes = (Models.EfinancePay.EFBPS)serializer.Deserialize(reader);
-                    }
+                    sb = new StringBuilder();
+                    sb.Append(Environment.NewLine + " Response Payment>>> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
 
-                    L = new Logging(JsonConvert.SerializeObject(efRes), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                    efRes = new JavaScriptSerializer().Deserialize<Models.EfinancePay.EFBPS>(response);
+
+                    L = new Logging(response, ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
                     L.Exeucte();
 
-                    if (insurance != null && insurance.BankSvcRs.Status != null && insurance.BankSvcRs.Status.StatusCode == 0)
+                    if (efRes != null && efRes.BankSvcRs.Status != null && efRes.BankSvcRs.Status.StatusCode == 0)
                     {
                         var customerName = insurance.BankSvcRs.BillInqRs.BillRec.Msg[0].Text;
                         payResponse = new SIPayRes()
@@ -10907,6 +10939,15 @@ namespace MomknServices.Controllers
                             TotalWithAddedMoney = (Model.Amount + decimal.Parse(fees)).ToString(),
                             Total_Amount = (Model.Amount + decimal.Parse(fees)).ToString(),
                             TransactionId = efRes.BankSvcRs.PmtAdviceRs.PmtRecAdviceStatus.PmtTransId.PmtId.ToString()
+                        };
+                    }
+                    else
+                    {
+                        payResponse = new SIPayRes()
+                        {
+                            Code = "-1",
+                            Message = "عمليه فاشلة"
+
                         };
                     }
                 }
@@ -11475,10 +11516,6 @@ namespace MomknServices.Controllers
 
                         string efinancerequestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss");
 
-                        string billingaccount = "";
-                        string mobile = model.BillingAccount.Split('-')[0];
-                        string billAcc = model.BillingAccount.Split('-')[1];
-
                         if (ServiceID == 915) // sohola service id db and android
                         {
                             log_in = EfinanceCommonInquiry_API(efinancerequestId, "50091", "pen", model.NationalId, LoginedUser, model);
@@ -11490,6 +11527,10 @@ namespace MomknServices.Controllers
 
                         else if (D.ServiceID == 115) //cairo chamber 
                         {
+                            string billingaccount = "";
+                            string mobile = model.BillingAccount.Split('-')[0];
+                            string billAcc = model.BillingAccount.Split('-')[1];
+
                             billingaccount = "1-" + D.NameAr + "-" + billAcc; // commerical number
 
                             log_in = EfinanceCommonInquiry_API(efinancerequestId, "12223", "pen", billingaccount, LoginedUser, model);
@@ -11531,7 +11572,13 @@ namespace MomknServices.Controllers
             string response = "";
             try
             {
-                string URLAddress = string.Format("http://45.240.88.121:8100/api/Efinance/PostEnquireBills?BillingAcct=" + billingAccount + "&ServiceType=" + serviceType + "&BillerID=" + billerId + "&RequestID=" + requestId);
+                string URLAddress = string.Format("http://localhost:8100/api/Efinance/PostEnquireBills?BillingAcct=" + billingAccount + "&ServiceType=" + serviceType + "&BillerID=" + billerId + "&RequestID=" + requestId);
+
+                StringBuilder sb = new StringBuilder();
+                var filePath = @"C:\DB\sohola-cairochamb.txt";
+                sb.Append(Environment.NewLine + " Request Inquiry>>> " + URLAddress);
+                File.AppendAllText(filePath, sb.ToString());
+                sb.Clear();
 
                 ServicePointManager.ServerCertificateValidationCallback = new
                 RemoteCertificateValidationCallback
@@ -11554,6 +11601,10 @@ namespace MomknServices.Controllers
                 {
                     response = streamReader.ReadToEnd();
 
+                    sb = new StringBuilder();
+                    sb.Append(Environment.NewLine + " Response Inquiry>>> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     L = new Logging(response, ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
                     L.Exeucte();
 
@@ -11646,7 +11697,7 @@ namespace MomknServices.Controllers
                 string requestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss");
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8100/api/Efinance/Fees?RequestID=" + requestId + "&EPayBillRecID=" + epayBillRec + "&Sequence=" + sequence + "&Amt=" + enteredamount);
+                string BaseAddress = string.Format("http://localhost:8100/api/Efinance/Fees?RequestID=" + requestId + "&EPayBillRecID=" + epayBillRec + "&Sequence=" + sequence + "&Amt=" + enteredamount);
 
                 ServicePointManager.ServerCertificateValidationCallback = new
                RemoteCertificateValidationCallback
