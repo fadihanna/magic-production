@@ -4548,8 +4548,8 @@ namespace MomknServices.Controllers
             }
             else
             {
-                Model.Data.Add(new data() { key = "fromDate", value = DateTime.Now.ToString("yyyyMMdd") });
-                Model.Data.Add(new data() { key = "toDate", value = DateTime.Now.AddYears(1).ToString("yyyyMMdd") });
+                Model.Data.Add(new data() { key = "fromDate", value = Convert.ToDateTime(Model.DateFrom).ToString("yyyyMMdd") });
+                Model.Data.Add(new data() { key = "toDate", value = Convert.ToDateTime(Model.DateTo).ToString("yyyyMMdd") });
             }
             int count = 1;
             Model.BillingAccount = Model.BillingAccount.Split('-')[0];
