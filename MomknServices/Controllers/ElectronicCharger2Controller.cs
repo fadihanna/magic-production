@@ -802,7 +802,31 @@ namespace MomknServices.Controllers
                                                     amount_bee = OriginalAmount.ToString();
 
                                                 if (network_id == "2" && isRenew == "1")
-                                                    Modeltopup = BeeRequest(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString(), D.ID, DPC.Value, service_id_beee.ToString(), network_id);
+                                                {
+                                                    //this was used until 17-7
+                                                    var provider = network_id == "4" ? "المصرية WE" : null;
+                                                    int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetNewBeeServiceID", serviceID, provider).ToString());
+
+                                                    if (newServiceID != 613599)//for vodafone flex topup
+                                                        Modeltopup = BeeRequest(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString(), D.ID, DPC.Value, service_id_beee.ToString(), network_id);
+                                                    else
+                                                    {
+                                                        var paymentResponse = Payment_Momkn(mobile_no, "781");
+                                                        var responseString = new JavaScriptSerializer().Serialize(paymentResponse);
+                                                        Modeltopup = new TopUpModel()
+                                                        {
+                                                            Code = paymentResponse.Code,
+                                                            Message = paymentResponse.Message,
+                                                            ProviderTransactionId = paymentResponse.TransactionId,
+                                                            TransactionId = paymentResponse.TransactionId,
+                                                            Success = paymentResponse.Code == "200",
+                                                            ServiceCharge = decimal.Parse(paymentResponse.AddedMoney),
+                                                            Response = responseString,
+                                                            msg = responseString,
+                                                            status_text = "ناجح"
+                                                        };
+                                                    }
+                                                }
                                                 else
                                                 {
                                                     if (isRenew == "1")
@@ -1359,6 +1383,121 @@ namespace MomknServices.Controllers
             }
             catch (Exception ex) { }
             return charge;
+        }
+        private InquiryResponse Inquiry_Momkn(int ServiceID, string mobile_no)
+        {
+            InquiryRequest inquiryRequest = new InquiryRequest()
+            {
+                BillingAccount = mobile_no,
+                Data = new List<data>(),
+                ServiceListVersion = "1",
+                Version = "1"
+            };
+            InquiryResponse inquiryResponse = new InquiryResponse();
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/WEBillInquiry?serviceID={0}", ServiceID);
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(inquiryRequest);
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    L = new Logging("VodafoneFlex Inquiry Response >> " + " " + ServiceID.ToString() + " " + response, ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
+                    L.Exeucte();
+                    inquiryResponse = new JavaScriptSerializer().Deserialize<InquiryResponse>(response);
+                    foreach (var item in inquiryResponse.Data)
+                    {
+                        item.name = item.value;
+                    }
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+            return inquiryResponse;
+        }
+        private SIPayRes Payment_Momkn(string mobile_no, string serviceId)
+        {
+            var inquireResponse = Inquiry_Momkn(781, mobile_no);
+            var invoices = inquireResponse.Invoices;
+            var selectedInvoice = invoices.Where(x => x.Data.Any(p => p.key == "Bundle")).FirstOrDefault();
+            var data = selectedInvoice.Data;
+            var amount = selectedInvoice.Amount;
+            var dataObjInq = new data()
+            {
+                key = "Sequence",
+                value = selectedInvoice.Sequence.ToString()
+            };
+            PaymentRequest paymentRequest = new PaymentRequest()
+            {
+                Amount = amount,
+                BillingAccount = mobile_no,
+                Brn = inquireResponse.Brn,
+                localDate = DateTime.Now,
+                ServiceListVersion = "1",
+                Version = "1"
+            };
+            paymentRequest.Data.Add(dataObjInq);
+            SIPayRes paymentResponse = new SIPayRes();
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/WEBillPayment?serviceId={0}", serviceId);
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+                if (serviceId == "786")
+                {
+                    var dataObj = new data()
+                    {
+                        key = "Sequence",
+                        value = "1"
+                    };
+                    paymentRequest.Data.Add(dataObj);
+                }
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(paymentRequest);
+                    L = new Logging("VodafoneFlex: Request Payment >>" + " " + serviceId + " " + json_new, ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
+                    L.Exeucte();
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    L = new Logging("VodafoneFlex: Response Payment >> " + serviceId + " " + response, ProviderServiceRequestID, ((int)LogTypeID.MyRequestPayment));
+                    L.Exeucte();
+                    paymentResponse = new JavaScriptSerializer().Deserialize<SIPayRes>(response);
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+            return paymentResponse;
         }
     }
 }

@@ -163,18 +163,7 @@ namespace MomknServices.Controllers
                 {
                     int serviceID = 613599;//vodafone flex topup renewal
                     var topupValue = InquiryBee(1, mobile, serviceID, 1);
-                    if (topupValue.amount < 42)
-                    {
-
-                        echarge_log = new TopupValue()
-                        {
-                            Code = "-1",
-                            Amount = string.Empty,
-                            Message = "باقة 35 ستكون متاحة بعد قليل",
-                            Value = string.Empty
-                        };
-                    }
-                    else
+                    if (topupValue.amount == 35 || topupValue.amount == 30)
                     {
                         echarge_log = new TopupValue()
                         {

@@ -345,7 +345,7 @@ namespace MomknServices.Controllers
 
                                         //string isBeeService = ConfigurationManager.AppSettings["IsBeeService"];
                                         //if (isBeeService == "1" && service_id != "99019")
-                                            Beesend_invoice(model);
+                                        Beesend_invoice(model);
                                         //else
                                         //    send_invoice(model);
 
@@ -626,11 +626,11 @@ namespace MomknServices.Controllers
             try
             {
                 //in momkn 99007 is the service id 
-                int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewBeeServiceID", paymentRequest.service_id).ToString());
+                int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewMasaryServiceID", paymentRequest.service_id).ToString());
 
                 paymentRequest.service_id = newServiceID.ToString();
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/Bee/ElectricityPaymentlast");
+                string BaseAddress = string.Format(@"http://localhost:8200/api/Bee/ElectricityPaymentlast");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

@@ -110,6 +110,7 @@ namespace MomknServices.Models
         public string Message { get; set; }
         public string request_id { get; set; }
         public string ProviderTransactionId { get; set; }
+        public string TransactionId { get; set; }
         public string msg { get; set; }
         public string Response { get; set; }
         public string status_text { get; set; }

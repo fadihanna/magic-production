@@ -67,9 +67,7 @@ namespace MomknServices.Controllers
                 string requestID = SN + "-" + DateTime.Now.ToString("yyyyMMddhhmmss");
 
                 var log_in = new ElectricityCardEfinance();
-                log_in.Code = "-1";
-                log_in.Message = "ستكون الخدمة متاحة بعد قليل";
-                return log_in;
+
                 int ProviderServiceRequestID = 0;
                 int brn = 0;
                 string response = "";
@@ -84,7 +82,7 @@ namespace MomknServices.Controllers
                 {
                     Denomination D = DB_Denomination.GetDenominationsDetails(ServiceID, 0, BillerID);
 
-                    if (false)
+                    if (D != null)
                     {
                         ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, model.BillingAccount, null, ServiceID, int.Parse(UserId.ToString()));
 
@@ -130,6 +128,12 @@ namespace MomknServices.Controllers
                             using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                             {
                                 response = streamReader.ReadToEnd();
+
+                                sb = new StringBuilder();
+                                sb.Append(Environment.NewLine + " WaterCArd Inquiry>>> " + URLAddress);
+                                sb.Append(Environment.NewLine + " WaterCArd Inquiry>>> " + response);
+                                File.AppendAllText(filePath, sb.ToString());
+                                sb.Clear();
 
                                 if (statusCode.ToString() == "OK")
                                 {
@@ -185,13 +189,6 @@ namespace MomknServices.Controllers
                             DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(UserId.ToString()));
                             DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.ServiceUnavailable, 0, model.Language);
                         }
-                    }
-                    else
-                    {
-                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.ServiceUnavailable, 0, "ar");
-                        log_in.Code = "-1";
-                        log_in.Message = "ستكون الخدمة متاحة بعد قليل";
-                        return log_in;
                     }
                 }
 
@@ -253,6 +250,12 @@ namespace MomknServices.Controllers
         [Tokenization]
         public ElectricityCardEfinanceFees WaterCardCalculateFees([FromBody] Efinance_Card_Calculate_Fees_model model)
         {
+
+            StringBuilder sb = new StringBuilder();
+            var filePath = @"C:\DB\Bein-bee.txt";
+            sb.Append(Environment.NewLine + " WaterCArd Fees>>> " + new JavaScriptSerializer().Serialize(model));
+            File.AppendAllText(filePath, sb.ToString());
+            sb.Clear();
 
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
@@ -327,6 +330,12 @@ namespace MomknServices.Controllers
                 {
                     result = streamReader.ReadToEnd();
 
+                    sb = new StringBuilder();
+                    sb.Append(Environment.NewLine + " WaterCArd Payment>>> " + URLAddress);
+                    sb.Append(Environment.NewLine + " WaterCArd>>> " + new JavaScriptSerializer().Serialize(model));
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+
                     L = new Logging(JsonConvert.SerializeObject(result) + ":" + "EfinanaceFees", ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
                     L.Exeucte();
 
@@ -392,6 +401,12 @@ namespace MomknServices.Controllers
         [Tokenization]
         public ElectricityCardEfinancePayment WaterCardPayment([FromBody] Efinance_Card_paymentlast model)
         {
+            StringBuilder sb = new StringBuilder();
+            var filePath = @"C:\DB\Bein-bee.txt";
+            sb.Append(Environment.NewLine + " WaterCArd Payment>>> " + new JavaScriptSerializer().Serialize(model));
+            File.AppendAllText(filePath, sb.ToString());
+            sb.Clear();
+
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
             int UserId = Convert.ToInt32(LoginedUser.UserId);
@@ -473,6 +488,12 @@ namespace MomknServices.Controllers
                             using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                             {
                                 result = streamReader.ReadToEnd();
+                                sb = new StringBuilder();
+                                sb.Append(Environment.NewLine + " WaterCArd Payment>>> " + PaymentURLAddress);
+                                sb.Append(Environment.NewLine + " WaterCArd Payment>>> " + new JavaScriptSerializer().Serialize(model));
+                                File.AppendAllText(filePath, sb.ToString());
+                                sb.Clear();
+
                                 if (statusCode.ToString() == "OK")
                                 {
                                     var payment = new JavaScriptSerializer().Deserialize<Models.MomknServices.Models.GasPay.Root>(result);
@@ -753,6 +774,7 @@ namespace MomknServices.Controllers
         public string BillingAcct { get; set; }
         public string cardData { get; set; }
         public string cardIdentifier { get; set; }
+        public string billerId { get; set; }
     }
 }
 
