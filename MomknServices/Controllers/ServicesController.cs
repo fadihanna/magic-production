@@ -1640,6 +1640,11 @@ namespace MomknServices.Controllers
                     inputParameter = Model.BillingAccount.Split('-')[1];
                 }
             }
+            if (ServiceID == 968)
+            {
+                inputParameter = Model.BillingAccount;
+                inputParameter2 = Model.NationalId;
+            }
             else if (ServiceID >= 902 && ServiceID <= 907)//contact
             {
                 Model.BillingAccount = Model.NationalId;
@@ -3651,6 +3656,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     responseString = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\Bein-bee.txt";
+                    sb.Append(Environment.NewLine + " Request Inquire >> " + new JavaScriptSerializer().Serialize(topupRequest));
+                    sb.Append(Environment.NewLine + " Response Inquire >> " + responseString);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     var response = new JavaScriptSerializer().Deserialize<TopUpResponse>(responseString);
 
                     var datalist = new List<data>();
@@ -3735,6 +3746,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     responseSerivce = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\Bein-bee.txt";
+                    sb.Append(Environment.NewLine + " Request Payment >> " + new JavaScriptSerializer().Serialize(directTopupPayment));
+                    sb.Append(Environment.NewLine + " Response Payment >> " + responseSerivce);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     //responseSerivce = "{\n \"success\": true,\n \"language\": \"en\",\n \"action\": \"TransactionPayment\",\n \"version\": 2,\n \"data\": {\n \"transaction_id\": \"310313827391\",\n \"status\": \"SUCCESS\",\n \"status_text\": \"ناجح\",\n \"date_time\": \"13/04/2022 13:11:52\",\n \"details_list\": [\n []\n ]\n }\n}";//streamReader.ReadToEnd();
                     DirectPaymnentResponse response = new JavaScriptSerializer().Deserialize<DirectPaymnentResponse>(responseSerivce);
                     if (response.success && (response.data?.status_text == "ناجح" || response.data?.status == "SUCCESS" || response.data?.status == "IN_PROGRESS"

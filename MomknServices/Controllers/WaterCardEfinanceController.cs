@@ -45,8 +45,8 @@ namespace MomknServices.Controllers
                 LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
 
                 StringBuilder sb = new StringBuilder();
-                var filePath = @"C:\DB\Bein-bee.txt";
-                sb.Append(Environment.NewLine + " WaterCArd>>> " + new JavaScriptSerializer().Serialize(model));
+                var filePath = @"C:\DB\watercard.txt";
+                sb.Append(Environment.NewLine + " WaterCArd Inquiry Init>>> " + new JavaScriptSerializer().Serialize(model));
                 File.AppendAllText(filePath, sb.ToString());
                 sb.Clear();
 
@@ -55,12 +55,12 @@ namespace MomknServices.Controllers
                 int NewRequestId = 0;
 
                 string serviceType = "";
-                string billingAccount = model.BillingAccount;
+                string billingAccount = model.BillerID == "2013" ? model.CardType + "-" + model.BillingAccount : model.BillingAccount;
                 string BillerID = model.BillerID;
                 string CardData = model.CardData;
                 string CardType = model.CardType;
                 CardData = CardData.Replace(" ", "+").Trim();
-                string IMIE = "352019336276542";
+                string IMIE = LoginedUser.ChannelIdentifier;
                 string SN = "1850418850";
                 string SuccessMessage = "";
 
@@ -71,7 +71,6 @@ namespace MomknServices.Controllers
                 int ProviderServiceRequestID = 0;
                 int brn = 0;
                 string response = "";
-                BillerID = "26063";
                 DataSet myDataSet = DB.ExecuteDataset(ConnectionString2, "GetServicesForm", ServiceID, CenterID);
 
                 if (!Convert.ToBoolean(myDataSet.Tables[0].Rows[0]["Active"]))
@@ -105,13 +104,13 @@ namespace MomknServices.Controllers
                             httpRequest.Timeout = 120000;
                             //httpRequest.ContentLength = 0;
                             httpRequest.SendChunked = true;
-                            //string URLAddress = string.Format("http://45.240.88.121:8100/api/Efinance/PreEnquireBillsWater?requestID=" + requestID + "&BillingAcct=" + billingAccount + "&cardBuffer=" + CardData + "&IMIE=" + IMIE + "&SN=" + SN + "&billerId=" + BillerID + "&billerType=" + serviceType);
                             WaterCardInqDto waterCardInqDto = new WaterCardInqDto()
                             {
                                 BillingAcct = billingAccount,
                                 RequestID = requestID,
                                 cardData = CardData,
-                                cardIdentifier = model.CardIdentifier
+                                cardIdentifier = model.CardIdentifier,
+                                billerId = model.BillerID
                             };
 
                             using (var streamWriter = new StreamWriter(httpRequest.GetRequestStream()))
@@ -130,7 +129,7 @@ namespace MomknServices.Controllers
                                 response = streamReader.ReadToEnd();
 
                                 sb = new StringBuilder();
-                                sb.Append(Environment.NewLine + " WaterCArd Inquiry>>> " + URLAddress);
+                                sb.Append(Environment.NewLine + " WaterCArd Inquiry>>> " + new JavaScriptSerializer().Serialize(waterCardInqDto));
                                 sb.Append(Environment.NewLine + " WaterCArd Inquiry>>> " + response);
                                 File.AppendAllText(filePath, sb.ToString());
                                 sb.Clear();
@@ -164,6 +163,11 @@ namespace MomknServices.Controllers
 
                                         // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
 
+                                    }
+                                    else if (waterCard != null && waterCard.BankSvcRs.Status.StatusCode != "0")
+                                    {
+                                        log_in.Code = "-1";
+                                        log_in.Message = waterCard.BankSvcRs.Status.ShortDesc;
                                     }
                                     else
                                     {
@@ -252,8 +256,8 @@ namespace MomknServices.Controllers
         {
 
             StringBuilder sb = new StringBuilder();
-            var filePath = @"C:\DB\Bein-bee.txt";
-            sb.Append(Environment.NewLine + " WaterCArd Fees>>> " + new JavaScriptSerializer().Serialize(model));
+            var filePath = @"C:\DB\watercard.txt";
+            sb.Append(Environment.NewLine + " WaterCArd Fees Init>>> " + new JavaScriptSerializer().Serialize(model));
             File.AppendAllText(filePath, sb.ToString());
             sb.Clear();
 
@@ -331,8 +335,8 @@ namespace MomknServices.Controllers
                     result = streamReader.ReadToEnd();
 
                     sb = new StringBuilder();
-                    sb.Append(Environment.NewLine + " WaterCArd Payment>>> " + URLAddress);
-                    sb.Append(Environment.NewLine + " WaterCArd>>> " + new JavaScriptSerializer().Serialize(model));
+                    sb.Append(Environment.NewLine + " WaterCArd Fees>>> " + URLAddress);
+                    sb.Append(Environment.NewLine + " WaterCArd Fees>>> " + result);
                     File.AppendAllText(filePath, sb.ToString());
                     sb.Clear();
 
@@ -402,8 +406,8 @@ namespace MomknServices.Controllers
         public ElectricityCardEfinancePayment WaterCardPayment([FromBody] Efinance_Card_paymentlast model)
         {
             StringBuilder sb = new StringBuilder();
-            var filePath = @"C:\DB\Bein-bee.txt";
-            sb.Append(Environment.NewLine + " WaterCArd Payment>>> " + new JavaScriptSerializer().Serialize(model));
+            var filePath = @"C:\DB\watercard.txt";
+            sb.Append(Environment.NewLine + " WaterCArd Payment Init>>> " + new JavaScriptSerializer().Serialize(model));
             File.AppendAllText(filePath, sb.ToString());
             sb.Clear();
 
@@ -490,7 +494,7 @@ namespace MomknServices.Controllers
                                 result = streamReader.ReadToEnd();
                                 sb = new StringBuilder();
                                 sb.Append(Environment.NewLine + " WaterCArd Payment>>> " + PaymentURLAddress);
-                                sb.Append(Environment.NewLine + " WaterCArd Payment>>> " + new JavaScriptSerializer().Serialize(model));
+                                sb.Append(Environment.NewLine + " WaterCArd Payment>>> " + result);
                                 File.AppendAllText(filePath, sb.ToString());
                                 sb.Clear();
 
@@ -630,6 +634,12 @@ namespace MomknServices.Controllers
 
             var PmtID = model.PmtID ?? model.Request_id_inquiry;
 
+            StringBuilder sb = new StringBuilder();
+            var filePath = @"C:\DB\watercard.txt";
+            sb.Append(Environment.NewLine + " WaterCArd Cancel Init>>> " + new JavaScriptSerializer().Serialize(model));
+            File.AppendAllText(filePath, sb.ToString());
+            sb.Clear();
+
             try
             {
                 var cancelResponse = CancelPayment(PmtID);
@@ -738,6 +748,14 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string result = streamReader.ReadToEnd();
+
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\watercard.txt";
+                    sb.Append(Environment.NewLine + " WaterCArd Cancel>>> " + cancelURL);
+                    sb.Append(Environment.NewLine + " WaterCArd Cancel>>> " + result);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+
                     var cancel = new JavaScriptSerializer().Deserialize<Models.MomkenService.Models.Cancel.EFBPSResponse>(result);
 
                     if (statusCode.ToString() == "OK" && cancel.BankSvcRs.Status.StatusCode == 0)
