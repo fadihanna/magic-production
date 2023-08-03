@@ -20,6 +20,7 @@ namespace MomknServices.Models
         public string Message { get; set; }
         public string Description { get; set; }
         public string BillingAccount { get; set; }
+        public string NationalId { get; set; }
         public decimal TotalAmount { get; set; }
         public decimal fees { get; set; }
         public decimal MaxAmount { get; set; } = 30000;

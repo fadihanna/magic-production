@@ -1674,6 +1674,7 @@ namespace MomknServices.Controllers
                         ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, Model.BillingAccount, IR.Brn, ServiceID, int.Parse(LoginedUser.UserId));
                         //Logging Provider Response
                         IR.BillingAccount = Model.BillingAccount;
+                        IR.NationalId = Model.NationalId;
                         L = new Logging(JsonConvert.SerializeObject(IR), IR.Brn, 4);
                         L.Exeucte();
 
@@ -2005,7 +2006,10 @@ namespace MomknServices.Controllers
                                     string inputParameter2 = string.Empty;
                                     if (inquiryResponse.BillingAccount.Contains("-"))
                                         inputParameter2 = inquiryResponse.BillingAccount.Split('-')[0].ToString();
-
+                                    else if (ServiceID == 968)
+                                    {
+                                        inputParameter2 = inquiryResponse.NationalId;
+                                    }
                                     paymentResponse = BeePayment(NewRequestId.ToString(), inquiryResponse.StringBrn, Model.BillingAccount, amount.ToString(), inquiryResponse.fees.ToString(), int.Parse(D.NameAr), inputParameter2);
                                     //Insert CallBack
                                     DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertCallBackWE", NewRequestId, D.ID, Model.BillingAccount);
