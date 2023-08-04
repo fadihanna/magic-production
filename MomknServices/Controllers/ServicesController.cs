@@ -1710,6 +1710,12 @@ namespace MomknServices.Controllers
         }
         private InquiryResponse MasaryInquiry(UserData LoginedUser, int ServiceID, InquiryRequest Model)
         {
+            StringBuilder sb = new StringBuilder();
+            var filePath = @"C:\DB\masary.txt";
+            sb.Append(Environment.NewLine + " Anonymous>>> " + ServiceID + " User>>> " + LoginedUser.AccountID + " Billing Account " + Model.BillingAccount + " " + Model.NationalId);
+            File.AppendAllText(filePath, sb.ToString());
+            sb.Clear();
+
             string inputParameter = Model.BillingAccount;
             string inputParameter2 = "0128" + GetData.GenerateRandomNumeric(7);
 
@@ -3890,6 +3896,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     responseString = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\masary.txt";
+                    sb.Append(Environment.NewLine + " Request Inquire >> " + new JavaScriptSerializer().Serialize(topupRequest));
+                    sb.Append(Environment.NewLine + " Response Inquire >> " + responseString);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     var response = new JavaScriptSerializer().Deserialize<TopUpResponse>(responseString);
 
                     string amount = "";
@@ -3982,6 +3994,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     responseSerivce = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\masary.txt";
+                    sb.Append(Environment.NewLine + " Request Payment >> " + new JavaScriptSerializer().Serialize(directTopupPayment));
+                    sb.Append(Environment.NewLine + " Response Payment >> " + responseSerivce);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     //responseSerivce = "{\n  \"success\": true,\n  \"language\": \"ar\",\n  \"action\": \"TransactionPayment\",\n  \"version\": 2,\n  \"error_code\": 0,\n  \"error_text\": null,\n  \"data\": {\n    \"transaction_id\": \"414720197577\",\n    \"status\": \"SUCCESS\",\n    \"status_text\": \"ناجح\",\n    \"date_time\": \"27/05/2023 23:40:26\",\n    \"details_list\": [\n      [\n        {\n          \"key\": \"client_id\",\n          \"value\": \"29502011211041\"\n        },\n        {\n          \"key\": \"client_name\",\n          \"value\": \"ايه يحي يحي محمد الشحات\"\n        },\n        {\n          \"key\": \"client_phone\",\n          \"value\": \"1286049692\"\n        },\n        {\n          \"key\": \"installment_number\",\n          \"value\": \"30180013663009028\"\n        },\n        {\n          \"key\": \"installment_amount\",\n          \"value\": \"777.25\"\n        },\n        {\n          \"key\": \"due_date\",\n          \"value\": \"6/7/2023 12:00:00 AM\"\n        },\n        {\n          \"key\": \"remaining_amount_of_loan\",\n          \"value\": \"17876.75\"\n        },\n        {\n          \"key\": \"remaining_no_installments\",\n          \"value\": \"23.0\"\n        },\n        {\n          \"key\": \"other_fees\",\n          \"value\": \"0.0\"\n        }\n      ]\n    ]\n  }\n}";//streamReader.ReadToEnd();
                     DirectPaymnentResponse response = new JavaScriptSerializer().Deserialize<DirectPaymnentResponse>(responseSerivce);
                     if (response.success && (response.data?.status_text == "ناجح" || response.data?.status == "SUCCESS" || response.data?.status == "IN_PROGRESS"

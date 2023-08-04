@@ -1,6 +1,7 @@
 ﻿using MomknServices.Classes;
 using MomknServices.Classes.DAO;
 using MomknServices.Models;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -23,9 +24,21 @@ namespace MomknServices.IntegerationLayer
     }
     public static class IL_Middleware
     {
-
-
-
+        public static decimal MagicCustomServiceFees(string code, decimal amount)
+        {
+            string serviceFeesFilePath = ConfigurationManager.AppSettings["ServiceFeesFilePath"];
+            var result = File.ReadAllText(serviceFeesFilePath);
+            List<ServiceFees> feesList = JsonConvert.DeserializeObject<List<ServiceFees>>(result);
+            var serviceFeesList = feesList.Where(x => x.Code == code).FirstOrDefault();
+            foreach (var range in serviceFeesList.Fees)
+            {
+                if (amount >= range.From && amount < range.To)
+                {
+                    return range.Charge;
+                }
+            }
+            return serviceFeesList.DefaultFees; // Or throw an exception if the number doesn't fall within any range.
+        }
         public static string Connect(object obj, string[] PSC, string BaseAddress, string TokenType)
         {
 

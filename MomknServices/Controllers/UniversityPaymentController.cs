@@ -19,6 +19,8 @@ using System.Text.RegularExpressions;
 using System.Xml.Serialization;
 using Newtonsoft.Json;
 using System.Text;
+using MomknServices.IntegerationLayer;
+using MomknServices.Constants;
 
 namespace MomknServices.Controllers
 {
@@ -91,6 +93,13 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();//"<EFBPS> <SignonRq> <ClientDt>2022-11-16T15:49:24</ClientDt> <LanguagePref>ar-eg</LanguagePref> <SignonProfile> <Sender>EPAY</Sender> <Receiver>55554</Receiver> <MsgCode>RPADVRS</MsgCode> </SignonProfile> </SignonRq> <BankSvcRs> <Status> <StatusCode>0</StatusCode> <ShortDesc>Payment Advice Accepted</ShortDesc> </Status> <RqUID>2gbzu0-20024415-3292123311405059</RqUID> <PmtAdviceRs> <PmtRecAdviceStatus> <PmtTransId> <PmtId>202299002528871093</PmtId> <PmtIdType>EPTN</PmtIdType> </PmtTransId> <SettlDt>2022-11-17T00:00:00</SettlDt> </PmtRecAdviceStatus> </PmtAdviceRs> </BankSvcRs> </EFBPS>";// 
+
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\LogUniv.txt";
+                    sb.Append(Environment.NewLine + " Request Inquire >> " + BaseAddress);
+                    sb.Append(Environment.NewLine + " Response Inquire >> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     var serializer = new XmlSerializer(typeof(Models.EfinancePay.EFBPS));
 
                     using (TextReader reader = new StringReader(response))
@@ -104,13 +113,6 @@ namespace MomknServices.Controllers
                     if (efRes != null && efRes.BankSvcRs.Status != null && efRes.BankSvcRs.Status.StatusCode == 0)
                     {
                         IsSuccess = true;
-                        StringBuilder sb = new StringBuilder();
-                        var filePath = @"C:\DB\LogUniv.txt";
-                        sb.Append(Environment.NewLine + "billingAcct >>" + billingAcct + "  UserID >>>" + UserId);
-
-                        // flush every 20 seconds as you do it
-                        File.AppendAllText(filePath, sb.ToString());
-                        sb.Clear();
                         universityEfinance = new universityEfinance()
                         {
                             AccountName = myResponse.AccountName,
@@ -158,7 +160,6 @@ namespace MomknServices.Controllers
             //string Password = model.Password;
             string CenterID = LoginedUser.AccountID;
             string account_number = model.account_number;
-            string Amount_val = model.Amount_val;
             string AccountName = model.AccountName;
             string Address = model.Address;
             string Due_Date = model.Due_Date;
@@ -200,11 +201,11 @@ namespace MomknServices.Controllers
                         log_in.CenterID = CenterID;
 
 
-                        decimal total_inv;
                         DataSet myDataSet_electricity = DB.ExecuteDataset(ConnectionString2, "get_electricity_details", int.Parse(requestId));
-                        Amount = decimal.Parse(myDataSet_electricity.Tables[0].Rows[0]["amount"].ToString());
-                        Amount_val = Amount.ToString();
-                        total_inv = Amount + added_money;
+                        var originalAmount = decimal.Parse(myDataSet_electricity.Tables[0].Rows[0]["paymentAmounts"].ToString());
+                        var originalFees = decimal.Parse(myDataSet_electricity.Tables[0].Rows[0]["feesAmounts"].ToString());
+                        var customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, originalAmount);
+                        Amount = originalAmount + customFees;
 
                         decimal cBalance = decimal.Parse(DB.ExecuteScalar(ConnectionString2, "GetCurrentBalance", int.Parse(CenterID)).ToString());
 
@@ -218,7 +219,7 @@ namespace MomknServices.Controllers
 
                         else
                         {
-                            if (total_inv <= cBalance)
+                            if (Amount <= cBalance)
                             {
                                 DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "valid_invoice",
                                                                140, account_number));
@@ -306,7 +307,7 @@ namespace MomknServices.Controllers
 
                         ExceptionError = sqlex.Message;
                         log_in.Account_number = account_number;
-                        
+
                     }
                 }
                 else

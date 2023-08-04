@@ -1,0 +1,43 @@
+[
+  {
+    "Code": "Uni",
+    "DefaultFees": 20,
+    "Fees": [
+      {
+        "from": 0,
+        "to": 200,
+        "charge": 3.42,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 200,
+        "to": 500,
+        "charge": 6.84,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 500,
+        "to": 1000,
+        "charge": 10.26,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 1000,
+        "to": 2000,
+        "charge": 13.68,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 2000,
+        "to": 1000000000,
+        "charge": 22.8,
+        "slap": 0.0,
+        "percentage": false
+      }
+    ]
+  }
+]

@@ -5,7 +5,21 @@ using System.Web;
 
 namespace MomknServices.Models
 {
- 
+
+    public class ServiceFees
+    {
+        public string Code { get; set; }
+        public decimal DefaultFees { get; set; }
+        public List<FeesDetail> Fees { get; set; }
+    }
+    public class FeesDetail
+    {
+        public int From { get; set; }
+        public int To { get; set; }
+        public decimal Charge { get; set; }
+        public decimal Slap { get; set; }
+        public bool Percentage { get; set; }
+    }
 
     public class Fee
     {

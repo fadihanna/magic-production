@@ -17,6 +17,8 @@ using System.Text.RegularExpressions;
 using System.Xml.Serialization;
 using System.Text;
 using System.Xml;
+using MomknServices.IntegerationLayer;
+using MomknServices.Constants;
 
 namespace MomknServices.Controllers
 {
@@ -202,6 +204,9 @@ namespace MomknServices.Controllers
                 log_in.Account_number = account_number;
 
             }
+            //set magic custom fees 
+            var customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, decimal.Parse(log_in.Amount));
+            log_in.AddedMoney = customFees.ToString();
             log_in.Message = !string.IsNullOrEmpty(log_in.Message) ? log_in.Message : DtMsg.Rows[0][1].ToString();
             log_in.Code = !string.IsNullOrEmpty(log_in.Code) ? log_in.Code : DtMsg.Rows[0][0].ToString();
             DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set Code='" + log_in.Code + "',Message='" + log_in.Message + "' where Id='" + request_id + "'");
@@ -241,6 +246,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\LogUniv.txt";
+                    sb.Append(Environment.NewLine + " Request Inquire >> " + BaseAddress);
+                    sb.Append(Environment.NewLine + " Response Inquire >> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     L = new Logging(JsonConvert.SerializeObject(response) + ":" + "EfinanaceFees", ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
                     L.Exeucte();
 
@@ -303,6 +314,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\LogUniv.txt";
+                    sb.Append(Environment.NewLine + " Request Inquire >> " + BaseAddress);
+                    sb.Append(Environment.NewLine + " Response Inquire >> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     Models.Efinance.EFBPS insurance = null;
                     var serializer = new XmlSerializer(typeof(Models.Efinance.EFBPS));
 
