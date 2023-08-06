@@ -360,12 +360,7 @@ namespace MomknServices.Controllers
                                                 var serviceId = ds.Tables[0].Rows[0]["Name_en"].ToString();
                                                 var serviceType = ds.Tables[0].Rows[0]["ServiceType"].ToString();
 
-                                                if (provider.Contains("57357"))
-                                                {
-                                                    log_in = BeePayment(Mobile, Name_person, NewRequestId.ToString(), Amount.ToString(), int.Parse(Service_ID));
-                                                    added_money = decimal.Parse(log_in.AddedMoney);
-                                                }
-                                                else if (string.IsNullOrEmpty(serviceId))
+                                                if (string.IsNullOrEmpty(serviceId))
                                                 {
                                                     log_in = DonationMomkn(provider, Service_ID, value, Name_person, Mobile);
                                                 }
