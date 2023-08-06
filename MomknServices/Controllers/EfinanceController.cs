@@ -332,11 +332,11 @@ namespace MomknServices.Controllers
             try
             {
                 //in momkn 99007 is the service id 
-                int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewMasaryServiceID", serviceID).ToString());
+                int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewBeeServiceID", serviceID).ToString());
 
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8200/api/Bee/ElectricityInquiry?AccountNumber={0}&ServiceId={1}", accountNumber, newServiceID);
+                string BaseAddress = string.Format("http://localhost:8100/api/Bee/ElectricityInquiry?AccountNumber={0}&ServiceId={1}", accountNumber, newServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
