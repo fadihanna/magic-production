@@ -176,7 +176,7 @@ namespace MomknServices.Controllers
                             string js_file = new JavaScriptSerializer().Serialize(_khadamatyInquiryResponse).ToString();
                             if (Validates.CheckJSON(js_file))
                             {
-                                if (_khadamatyInquiryResponse.BillerStatus == "Succeded" && (_khadamatyInquiryResponse.StatusDescription == "عملية ناجحة"))
+                                if ((_khadamatyInquiryResponse.BillerStatus == "عملية ناجحة" || _khadamatyInquiryResponse.BillerStatus == "Succeded") && (_khadamatyInquiryResponse.StatusDescription == "عملية ناجحة"))
                                 {
                                     //DB_Fee.GetFees(DenominationId, decimal.Parse(o["amount"].ToString()), int.Parse(LoginedUser.AccountID), out added_money);
                                     added_money = _khadamatyInquiryResponse.Fees;// GetServiceCharge("0", 50524,)
