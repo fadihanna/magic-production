@@ -167,7 +167,7 @@ namespace MomknServices.Controllers
             else if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
                 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
                 || ServiceID == 910 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968 
-                || ServiceID == 969 || ServiceID == 970)
+                || ServiceID == 969 || ServiceID == 970 || ServiceID == 976)
                 return I = ABAInquiry(LoginedUser, ServiceID, Model);
             else if (isCenterAClassInsrance && (ServiceID == 786 || ServiceID == 644))
                 return I = CustomInsuranceInquiryMomkn(LoginedUser, ServiceID, Model);
@@ -184,7 +184,7 @@ namespace MomknServices.Controllers
             if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
                 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
                 || ServiceID == 910 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968 
-                || ServiceID == 969 || ServiceID == 970)
+                || ServiceID == 969 || ServiceID == 970 || ServiceID == 976)
             {
                 I.MaxAmount = 30000M;
             }
@@ -229,7 +229,7 @@ namespace MomknServices.Controllers
                 F = EfinanaceFees_Common(Model, D.ServiceID, int.Parse(LoginedUser.UserId));
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
             }
-            else if (ServiceID == 777 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968 || ServiceID == 969 || ServiceID == 970)
+            else if (ServiceID == 777 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968 || ServiceID == 969 || ServiceID == 970 || ServiceID == 976)
             {
                 var addedMoney = GetServiceCharge(int.Parse(D.NameAr), double.Parse(Model.Amount.ToString()));
                 F = new FeesResponse()
@@ -410,7 +410,7 @@ namespace MomknServices.Controllers
             else if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
                 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
                 || ServiceID == 910 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968 
-                || ServiceID == 969 || ServiceID == 970)
+                || ServiceID == 969 || ServiceID == 970 || ServiceID == 976)
                 return Response = BeePaymentResponse(LoginedUser, ServiceID, Model);
             else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767)
                 return Response = CustomInstallmentsPayment(LoginedUser, ServiceID, Model);
