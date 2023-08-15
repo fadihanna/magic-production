@@ -21,9 +21,11 @@ namespace MomknServices.Models
         public string Description { get; set; }
         public string BillingAccount { get; set; }
         public string NationalId { get; set; }
+        public string DateFrom { get; set; }
+        public string DateTo { get; set; }
         public decimal TotalAmount { get; set; }
         public decimal fees { get; set; }
-        public decimal MaxAmount { get; set; } = 30000;
+        public decimal MaxAmount { get; set; } = 100000;
         public int Brn { get; set; }
         public string StringBrn { get; set; }
         public List<data> Data { get; set; }
