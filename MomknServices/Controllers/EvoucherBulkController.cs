@@ -461,7 +461,7 @@ namespace MomknServices.Controllers
                         {
                             customValidation = isStock;
                         }
-                        if (D.ID != 0 && customValidation && D.ID != 39)
+                        if (D.ID != 0 && D.ID != 39)//&& customValidation
                         {
                             try
                             {
