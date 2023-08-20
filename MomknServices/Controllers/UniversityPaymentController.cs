@@ -250,6 +250,9 @@ namespace MomknServices.Controllers
                                                                          service_id, account_number, AccountName,
                                                                          Address, Due_Date, Amount, added_money, 1,
                                                                          UserId, log_in.Message, log_in.Message, null, request_id.ToString(), log_in.TransactionId));
+                                        log_in.AddedMoney = customFees.ToString();
+                                        log_in.Total_Amount = originalAmount.ToString();
+                                        log_in.totalWithAddedMoney = Amount.ToString();
 
                                         RequestStatus = 2;
                                         DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);

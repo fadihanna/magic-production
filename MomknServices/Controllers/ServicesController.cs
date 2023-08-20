@@ -164,7 +164,7 @@ namespace MomknServices.Controllers
                 return I = ZahaInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 638)
                 return I = WEMobileInquiry(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 985)
+            else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 985 || ServiceID == 508)
                 return I = MasaryInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
                 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
@@ -273,7 +273,7 @@ namespace MomknServices.Controllers
                 };
 
             }
-            else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 985)
+            else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 985 || ServiceID == 508)
             {
                 var addedMoney = MasaryGetServiceCharge(int.Parse(D.NameAr), double.Parse(Model.Amount.ToString()));
 
@@ -422,7 +422,7 @@ namespace MomknServices.Controllers
                 return Response = WEMobilePayment(LoginedUser, ServiceID, Model);
             else if (ServiceID == 513 || ServiceID == 514)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
                 return Response = KhalesPayment(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 985)
+            else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 985 || ServiceID == 508)
                 return Response = MasaryPaymentResponse(LoginedUser, ServiceID, Model);
             else if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
                 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
@@ -2064,7 +2064,7 @@ namespace MomknServices.Controllers
             sb.Clear();
 
             string inputParameter = Model.BillingAccount;
-            string inputParameter2 = "0128" + GetData.GenerateRandomNumeric(7);
+            string inputParameter2 = ServiceID == 508 ? string.Empty : "0128" + GetData.GenerateRandomNumeric(7);
 
             InquiryResponse IR = new InquiryResponse();
             DataSet myDataSet = DB.ExecuteDataset(ConnectionString2, "GetServicesForm", 217, LoginedUser.AccountID);
@@ -4924,6 +4924,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\masary.txt";
+                    sb.Append(Environment.NewLine + " Request Fees >> " + new JavaScriptSerializer().Serialize(topupRequest));
+                    sb.Append(Environment.NewLine + " Response Fees >> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     result = decimal.Parse(response);
                 }
             }
