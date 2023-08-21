@@ -169,7 +169,7 @@ namespace MomknServices.Controllers
             else if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
                 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
                 || ServiceID == 910 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968
-                || ServiceID == 969 || ServiceID == 970 || ServiceID == 976)
+                || ServiceID == 969 || ServiceID == 970)
                 return I = ABAInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 644)
                 return I = InsuranceInquiryMomkn(LoginedUser, ServiceID, Model);
@@ -177,7 +177,7 @@ namespace MomknServices.Controllers
                 return I = CustomInsuranceInquiryMomkn(LoginedUser, ServiceID, Model);
             else if (D.ServiceID == 72 || ServiceID == 651 || ServiceID == 775 || ServiceID == 778 || ServiceID == 646 || ServiceID == 909)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
                 return I = CustomInsuranceInquiry(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767)
+            else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767 || ServiceID == 976)
                 return I = CustomInstallmentsInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 450 || ServiceID == 651)
                 return I = CustomOnLineInquiry(LoginedUser, ServiceID, Model);
@@ -221,6 +221,11 @@ namespace MomknServices.Controllers
                 F = InquireFeesById(Model, ServiceID);
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
             }
+            else if (ServiceID == 976)
+            {
+                F = InquireFeesById(Model, ServiceID);
+                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
+            }
             else if (ServiceID == 513 || ServiceID == 514)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
             {
                 //F = GetFees(Model, ServiceID);
@@ -244,7 +249,7 @@ namespace MomknServices.Controllers
                 F = EfinanaceFees_Common(Model, D.ServiceID, int.Parse(LoginedUser.UserId));
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
             }
-            else if (ServiceID == 777 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968 || ServiceID == 969 || ServiceID == 970 || ServiceID == 976)
+            else if (ServiceID == 777 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968 || ServiceID == 969 || ServiceID == 970)
             {
                 var addedMoney = GetServiceCharge(int.Parse(D.NameAr), double.Parse(Model.Amount.ToString()));
                 F = new FeesResponse()
@@ -429,7 +434,7 @@ namespace MomknServices.Controllers
                 || ServiceID == 910 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968
                 || ServiceID == 969 || ServiceID == 970 || ServiceID == 976)
                 return Response = BeePaymentResponse(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767)
+            else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767 || ServiceID == 976)
                 return Response = CustomInstallmentsPayment(LoginedUser, ServiceID, Model);
             else if (ServiceID == 915)
                 return Response = EfinanceCommonPayment(LoginedUser, ServiceID, Model);
@@ -3508,8 +3513,18 @@ namespace MomknServices.Controllers
             SIPayRes paymentResponse = new SIPayRes();
             try
             {
+                //set serviceId form momkn
+                string newServiceId = serviceId;
+                switch (serviceId)
+                {
+                    case "976":
+                        newServiceId = "1260";
+                        break;
+                    default:
+                        break;
+                }
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/WEBillPayment?serviceId={0}", serviceId);
+                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/WEBillPayment?serviceId={0}", newServiceId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -3552,11 +3567,21 @@ namespace MomknServices.Controllers
         }
         private InquiryResponse Taqa_NatGas_Inquiry_Result(int ServiceID, InquiryRequest Model)
         {
+            //set serviceId form momkn
+            int newServiceId = ServiceID;
+            switch (ServiceID)
+            {
+                case 976:
+                    newServiceId = 1260;
+                    break;
+                default:
+                    break;
+            }
             InquiryResponse inquiryResponse = new InquiryResponse();
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/WEBillInquiry?serviceID={0}", ServiceID);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/WEBillInquiry?serviceID={0}", newServiceId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -3662,8 +3687,18 @@ namespace MomknServices.Controllers
             FeesResponse feesModel = new FeesResponse();
             try
             {
+                //set serviceId form momkn
+                int newServiceId = ServiceID;
+                switch (ServiceID)
+                {
+                    case 976:
+                        newServiceId = 1260;
+                        break;
+                    default:
+                        break;
+                }
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEfinance/Fees?serviceId={0}", ServiceID);
+                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEfinance/Fees?serviceId={0}", newServiceId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
