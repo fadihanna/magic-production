@@ -641,6 +641,10 @@ namespace MomknServices.Controllers
                     {
                         if (unitsArray.Contains(int.Parse(serviceID)) || megaArray.Contains(int.Parse(serviceID)))
                             Fees = 0;
+                        else if (serviceID == "270" || serviceID == "271" || serviceID == "272")
+                        {
+                            Fees = 0.5M;
+                        }
                         else
                             Fees = decimal.Parse(value) * .4286m;
                     }
