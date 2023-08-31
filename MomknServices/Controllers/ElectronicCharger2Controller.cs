@@ -625,7 +625,7 @@ namespace MomknServices.Controllers
             D = DB_Denomination.GetDenominationsDetails(ServiceId, decimal.Parse(value), service_id_beee.ToString());
             bool valid3 = ValidateSales(int.Parse(LoginedUser.AccountID));
             //this is to remove 9,7 charge
-            if (D != null && valid3 && D.ID != 170 && D.ID != 167 && D.ID != 156 && D.ID != 161)
+            if (D != null && valid3 && D.ID != 156 && D.ID != 161)
             {
                 DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                 DPC = DB_DenominationProviderConfiguration.GetDenominationProviderConfigurationDetails(D.ID);

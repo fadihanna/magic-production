@@ -158,7 +158,8 @@ namespace MomknServices.Controllers
                 return I = WEMobileInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 513 || ServiceID == 514)
                 return I = KhalesInquiry(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 915 || ServiceID == 916 || ServiceID == 918 || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514)
+            else if (ServiceID == 915 || ServiceID == 916 || ServiceID == 918 
+                || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514 || ServiceID == 921)
                 return I = Efinance_CommonInquiry(LoginedUser, Model, ServiceID);
             else if (ServiceID == 593 || ServiceID == 919 || ServiceID == 915 || ServiceID == 916 || ServiceID == 918 || D.ServiceID == 120 || D.ServiceID == 87 || ServiceID == 596 || ServiceID == 597 || ServiceID == 598 || ServiceID == 599)
                 return I = ZahaInquiry(LoginedUser, ServiceID, Model);
@@ -169,7 +170,7 @@ namespace MomknServices.Controllers
             else if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
                 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
                 || ServiceID == 910 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968
-                || ServiceID == 969 || ServiceID == 970)
+                || ServiceID == 969 || ServiceID == 970 || ServiceID == 385)
                 return I = ABAInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 644)
                 return I = InsuranceInquiryMomkn(LoginedUser, ServiceID, Model);
@@ -188,7 +189,7 @@ namespace MomknServices.Controllers
             if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
                 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
                 || ServiceID == 910 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968
-                || ServiceID == 969 || ServiceID == 970 || ServiceID == 976)
+                || ServiceID == 969 || ServiceID == 970 || ServiceID == 976 || ServiceID == 385)
             {
                 I.MaxAmount = 30000M;
             }
@@ -244,12 +245,12 @@ namespace MomknServices.Controllers
                 F = EfinanaceFees_IN(Model, D.ServiceID, int.Parse(LoginedUser.UserId));
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
             }
-            else if (ServiceID == 915 || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514)
+            else if (ServiceID == 915 || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514 || ServiceID == 921)
             {
                 F = EfinanaceFees_Common(Model, D.ServiceID, int.Parse(LoginedUser.UserId));
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
             }
-            else if (ServiceID == 777 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968 || ServiceID == 969 || ServiceID == 970)
+            else if (ServiceID == 777 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968 || ServiceID == 969 || ServiceID == 970 || ServiceID == 385)
             {
                 var addedMoney = GetServiceCharge(int.Parse(D.NameAr), double.Parse(Model.Amount.ToString()));
                 F = new FeesResponse()
@@ -432,11 +433,11 @@ namespace MomknServices.Controllers
             else if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
                 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
                 || ServiceID == 910 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968
-                || ServiceID == 969 || ServiceID == 970 || ServiceID == 976)
+                || ServiceID == 969 || ServiceID == 970 || ServiceID == 976 || ServiceID == 385)
                 return Response = BeePaymentResponse(LoginedUser, ServiceID, Model);
             else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767 || ServiceID == 976)
                 return Response = CustomInstallmentsPayment(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 915)
+            else if (ServiceID == 915 || ServiceID == 921)
                 return Response = EfinanceCommonPayment(LoginedUser, ServiceID, Model);
             else if (D.ServiceID == 115)
                 return Response = CairoChamberPayment(LoginedUser, ServiceID, Model);
@@ -2968,7 +2969,7 @@ namespace MomknServices.Controllers
 
                                 NewRequestId = DB_Request.AddRequest(Model.HostTransactionId, Convert.ToInt32(LoginedUser.AccountID), ServiceID, float.Parse(Model.Amount.ToString()), Model.BillingAccount, LoginedUser.ChannelIdentifier);
 
-                                string requestId = NewRequestId + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy") + "-" + Model.BillingAccount;
+                                string requestId = NewRequestId + DateTime.Now.ToString("MMddyyyy");
 
                                 paymentResponse = EfinanceCommonPayment_API(int.Parse(D.OldDenominationID), Model, requestId, Fees.ToString(), NewRequestId);//new JavaScriptSerializer().Deserialize<SIPayRes>("{\n    \"TransactionId\": \"11509361\",\n    \"Invoice_num\": \"13799861\",\n    \"Code\": \"200\",\n    \"عمليه ناجحه\": \"Message \",\n    \"AddedTime\": \"03/07/2022 06:03:34 PM\",\n    \"BalanceNow\": \"122716.085\",\n    \"TotalWithAddedMoney\": \"1333\",\n    \"Total_Amount\": \"13\",\n    \"AddedMoney\": \"10\",\n    \"ProviderTransactionID\": \"12120574\",\n    \"Data\": []\n  }");// 
 
@@ -4369,7 +4370,7 @@ namespace MomknServices.Controllers
                 //var billerid = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.AccountId.BillerId;
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Efinance/PostPaidPayment?RequestID=" + request + "&EPayBillRecID=" + epayBillRec + "&Sequence=" + sequence + "&PmtID=" + requestId + "&BillNumber=" + billNumber + "&PmtRefInfo=" + pmtRefInfo + "&PayAmt=" + originalAmount + "&FeesAmt=" + fees + "&BillingAcct=" + billingAcct + "&BillerID=" + "50091", "&Sequence=" + sequence);
+                string BaseAddress = string.Format("http://localhost:8100/api/Efinance/PostPaidPayment?RequestID=" + request + "&EPayBillRecID=" + epayBillRec + "&Sequence=" + sequence + "&PmtID=" + requestId + "&BillNumber=" + billNumber + "&PmtRefInfo=" + pmtRefInfo + "&PayAmt=" + originalAmount + "&FeesAmt=" + fees + "&BillingAcct=" + billingAcct + "&BillerID=" + ServiceID, "&Sequence=" + sequence);
 
                 StringBuilder sb = new StringBuilder();
                 var filePath = @"C:\DB\sohola-cairochamb.txt";
@@ -5023,6 +5024,10 @@ namespace MomknServices.Controllers
                         {
                             log_in = EfinanceCommonInquiry_API(efinancerequestId, "50091", "pen", model.NationalId, LoginedUser, model);
                         }
+                        else if (ServiceID == 921) // bluebus 
+                        {
+                            log_in = EfinanceCommonInquiry_API(efinancerequestId, "22055", "pen", model.BillingAccount, LoginedUser, model);
+                        }
                         else if (ServiceID == 254) // masr pay 
                         {
                             log_in = EfinanceCommonInquiry_API(efinancerequestId, "13334", "pen", model.BillingAccount, LoginedUser, model);
@@ -5121,6 +5126,19 @@ namespace MomknServices.Controllers
                         {
 
                             var customerName = souholaRes.bankSvcRs.billInqRs.billRec.msg[0].text;
+                            if (billerId == "22055")//bluebus
+                            {
+                                customerName = souholaRes.bankSvcRs.billInqRs.billRec.msg[1].text;
+                                customerName = customerName.Replace("|", "\n");
+                                customerName = customerName.Replace("ChargeAmount", "القيمة")
+                                                            .Replace("CustomerCode", "كود الدفع")
+                                                            .Replace("Order Id", "كود الطلب")
+                                                            .Replace("Customer Id", "كود العميل")
+                                                            .Replace("Customer Phone", "تليفون العميل")
+                                                            .Replace("order_number", "رقم الطلب")
+                                                            .Replace("StatusMessage", "حالة الدفع")
+                                                            .Replace("StatusCode", "كود حالة الدفع");
+                            }
                             var sequence = souholaRes.bankSvcRs.billInqRs.billRec.billInfo.curAmt.FirstOrDefault().sequence;
                             var originalAmount = souholaRes.bankSvcRs.billInqRs.billRec.billInfo.curAmt.FirstOrDefault().originalAmt;
                             var epaybillrec = souholaRes.bankSvcRs.billInqRs.billRec.ePayBillRecID;

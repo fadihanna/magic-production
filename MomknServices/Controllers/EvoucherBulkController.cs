@@ -290,11 +290,20 @@ namespace MomknServices.Controllers
                                                     //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, transactionIds));
 
 
+                                                    string extraMobile = string.Empty;
+                                                    if (Amount == 10 && network_id == "2")
+                                                    {
+                                                        extraMobile = "\n" + @"لشحن 450 دقيقة اطلب *858*1*كود الشحن#
+                                                                        لشحن 450 فليكس اطلب *858*2*كود الشحن#
+                                                                        رصيد عادي اطلب *858*1*كود الشحن#";
+                                                    }
+                                                    string fakka = Amount < 10 && network_id == "2" ? " فكه " : string.Empty;
                                                     echarge_log.Value = Amount.ToString();
 
-                                                    echarge_log.Service_name = "كارت" + " " + get_network_name(network_id, 1);
-                                                    echarge_log.Mobile = GetData.ChargeMethod("Voucher", get_network_name(network_id, 0), value).Replace("\r", "");
+                                                    echarge_log.Service_name = "كارت" + " " + get_network_name(network_id, 1) + fakka;
+                                                    echarge_log.Mobile = GetData.ChargeMethod("Voucher", get_network_name(network_id, 0), value).Replace("\r", "") + extraMobile;
                                                     echarge_log.AddedTime = DateTime.Now.ToString();
+
 
 
                                                 }
@@ -658,11 +667,18 @@ namespace MomknServices.Controllers
 
                                                     //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, transactionIds));
 
-
+                                                    string extraMobile = string.Empty;
+                                                    if (Amount == 10 && network_id == "2")
+                                                    {
+                                                        extraMobile = "\n" + @"لشحن 450 دقيقة اطلب *858*1*كود الشحن#
+                                                                        لشحن 450 فليكس اطلب *858*2*كود الشحن#
+                                                                        رصيد عادي اطلب *858*1*كود الشحن#";
+                                                    }
+                                                    string fakka = Amount < 10 && network_id == "2" ? " فكه " : string.Empty;
                                                     echarge_log.Value = Amount.ToString();
 
-                                                    echarge_log.Service_name = "كارت" + " " + get_network_name(network_id, 1);
-                                                    echarge_log.Mobile = GetData.ChargeMethod("Voucher", get_network_name(network_id, 0), value).Replace("\r", "");
+                                                    echarge_log.Service_name = "كارت" + " " + get_network_name(network_id, 1) + fakka;
+                                                    echarge_log.Mobile = GetData.ChargeMethod("Voucher", get_network_name(network_id, 0), value).Replace("\r", "") + extraMobile;
                                                     echarge_log.AddedTime = DateTime.Now.ToString();
 
 
