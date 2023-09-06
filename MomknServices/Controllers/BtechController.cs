@@ -17,12 +17,25 @@ using System.Configuration;
 using System.Threading.Tasks;
 using System.IO;
 using Newtonsoft.Json;
+using System.Linq;
+using System.Net.Security;
+using System.Globalization;
+using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO;
+using MomknServices.Models.FawryDTO.Calcel;
+using FawryAPI.ElectricityCancellResDTO;
+using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO;
+using MomknServices.Client;
+using System.Reflection;
+using MomknServices.Classes.DAO;
+using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryRequestDTO;
+using System.Text;
 
 namespace MomknServices.Controllers
 {
     public class BtechController : ApiController
     {
         Denomination D;
+        Logging L = new Logging(); // added by george 
         DenominationServiceProvider DS;
         int ServId = 180, DenominationId = 0, UserId = 0;
         string ConnectionString2 = System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString;
@@ -30,6 +43,9 @@ namespace MomknServices.Controllers
         BtechInquiryRes BtechInquiry = new BtechInquiryRes();
         BtechPaymentRes BtechPayment = new BtechPaymentRes();
         IAccountsApi api;
+        int ProviderServiceRequestID = 0; // added by george
+        CultureInfo CI = new CultureInfo("ar-EG"); // added by george
+
         public BtechController()
         {
             string url = ConfigurationManager.AppSettings["SourceOFFundApiUrl"];
@@ -71,7 +87,7 @@ namespace MomknServices.Controllers
             return Req_Id;
         }
 
-        private string send_invoice_direct(string PaymentCode, int RequestID, int BillsCount = 0)
+        private string send_invoice_direct(out string providerResponse, string requestID, string billerTypeCode, string PaymentCode, int RequestID, int BillsCount = 0)
         {
             string action_result = "";
 
@@ -84,57 +100,118 @@ namespace MomknServices.Controllers
             dr = dt.Select("Name= 'password'");
             IB.password = (dr[0][1].ToString());
             //PSC[0] = "http://164.160.104.66:7001/btech/rest/service/";
+            providerResponse = "";
 
-            //khadamatyIntegration BTechIntegration = new khadamatyIntegration();
-            //InqFields BTechPaymentCode = new InqFields();
-            //InqFields BTechBillsCount = new InqFields();
-            //List<InqFields> InqFields = new List<InqFields>();
-            //if (BillsCount == 0)
-            //{
-            //    BTechIntegration.denominationId = DenominationId;
-            //    BTechPaymentCode.SFId = 1448;
-            //    BTechPaymentCode.Value = PaymentCode;
-            //    InqFields.Add(BTechPaymentCode);
-
-            //    BTechIntegration.serviceId = 308;
-            //    BTechIntegration.inqFields = InqFields;
-
-            //    action_result = BTechIntegration.Inquiry();
-
-            //}
-            //else
-            //{
-
-            //    BTechPaymentCode.SFId = 1453;
-            //    BTechPaymentCode.Value = PaymentCode;
-            //    BTechBillsCount.SFId = 1454;
-            //    BTechBillsCount.Value = BillsCount.ToString();
-            //    BTechIntegration.denominationId = DenominationId;
-            //    InqFields.Add(BTechPaymentCode);
-            //    InqFields.Add(BTechBillsCount);
-
-            //    BTechIntegration.serviceId = 309;
-            //    BTechIntegration.inqFields = InqFields;
-
-            //    action_result = BTechIntegration.Inquiry();
-
-            //}
 
             IB.transactionId = RequestID.ToString();
             IB.billsCount = BillsCount.ToString();
             IB.paymentCode = PaymentCode;
 
 
-            //Connect Switch
-            //PSC[2] = "momknKhadamatyServiceAdmin";
-            //PSC[3] = "momknKhadamatyServiceAdminPass";
-            action_result = IL_Middleware.Connect(IB, PSC, "inquiry", "Basic ");
 
+            string extraBillingAcct = BillsCount.ToString();
+
+            BtechInquiryRes inquiryRes = new BtechInquiryRes();
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://localhost:8200/api/Fawry/FawryCSPInquiry");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+
+                var fawryCSPInquiryRequestInput = new FawryCSPInquiryRequestInput()
+                {
+                    requestId = requestID,
+                    billingAcct = PaymentCode.ToString(),
+                    billertypeCode = billerTypeCode,
+                    extraBillingAcct = extraBillingAcct
+                };
+
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryCSPInquiryRequestInput);
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\btech.txt";
+                    sb.Append(Environment.NewLine + " Request Inquiry>>> " + new JavaScriptSerializer().Serialize(fawryCSPInquiryRequestInput));
+                    sb.Append(Environment.NewLine + " Response Inquiry>>> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+                    providerResponse = response;
+
+                    if (statusCode.ToString() == "OK")
+                    {
+                        MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root fawryRes = null;
+                        fawryRes = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root>(response);
+
+                        if (fawryRes != null && fawryRes.Response.PresSvcRs.Status.StatusCode == 200)
+                        {
+
+                            var customerName = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.ToString();
+                            var asyncRequestId = fawryRes.Response.PresSvcRs.AsyncRqUID.ToString();
+                            var originalAmount = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
+                            var fees = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt.FirstOrDefault(x => x.BillSummAmtCode == "Fees").CurAmt.Amt.ToString();                                  // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
+                            var billref = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillRefNumber.ToString();
+
+                            inquiryRes = new BtechInquiryRes()
+                            {
+                                Code = "200",
+                                Message = "عمليه ناجحه",
+                                Amount = originalAmount,
+                                BillInfo = customerName,
+                                AddedMoney = fees.ToString(),
+                                TotalAmount = Convert.ToString(decimal.Parse(fees) + decimal.Parse(originalAmount))
+
+
+                            };
+                        }
+                        else
+                        {
+                            inquiryRes = new BtechInquiryRes()
+                            {
+                                Code = "-1",
+                                Message = "عمليه فاشلة"
+
+                            };
+
+                        }
+
+
+                    }
+
+                    L = new Logging(JsonConvert.SerializeObject(inquiryRes), ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
+                    L.Exeucte();
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+
+
+
+
+
+
+            action_result = IL_Middleware.Connect(IB, PSC, "inquiry", "Basic ");
             return action_result;
 
         }
 
-        private string send_Payment_direct(string RequestId, string PaymentCode, decimal Amount, string BillRefNumber, decimal Fees, string AsyncRqUID, string ExtraBillInfo, int BillsCount = 0)
+        private string send_Payment_direct(out string providerResponse, string RequestId, string PaymentCode, decimal Amount, string BillRefNumber, decimal Fees, string totalAmount, string serial, string paymentId, string billTypeCode, string requestID, string AsyncRqUID, string ExtraBillInfo, int BillsCount = 0)
         {
 
             string action_result = "";
@@ -152,23 +229,100 @@ namespace MomknServices.Controllers
             PB.asyncRqUID = AsyncRqUID;
             PB.extraBillInfo = ExtraBillInfo;
             PB.fees = Fees.ToString();
+            BtechPaymentRes paymentRes = null;
 
             //Connect Switch
             //PSC[2] = "momknKhadamatyServiceAdmin";
             //PSC[3] = "momknKhadamatyServiceAdminPass";
-            action_result = IL_Middleware.Connect(PB, PSC, "payment", "Basic ");
 
+            providerResponse = "";
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format(@"http://localhost:8200/api/Fawry/FawryCSPPayment");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+
+
+                var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                {
+                    requestId = requestID,
+                    billerRefInfo = BillRefNumber,
+                    asyncRequestId = AsyncRqUID,
+                    billTypeCode = billTypeCode,
+                    posSerial = serial,
+                    amount = Amount.ToString(),
+                    billingAcct = PaymentCode,
+                    extraBillingAcct = BillsCount.ToString(),
+                    paymentId = paymentId
+                };
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd(); 
+                    var filePath = @"C:\DB\btech.txt";
+                    StringBuilder sb = new StringBuilder();
+                    sb.Append(Environment.NewLine + " Request Payment>>> " + new JavaScriptSerializer().Serialize(fawryPaymentInputDTO));
+                    sb.Append(Environment.NewLine + " Response Payment>>> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+                    providerResponse = response;
+
+                    var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
+                    fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
+
+                    if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                    {
+
+                        paymentRes = new BtechPaymentRes()
+                        {
+                            AddedMoney = Fees.ToString(),
+                            AddedTime = DateTime.Now.ToString(),
+                            PaymentCode = PaymentCode,
+                            Code = "200",
+                            CustomerData = ExtraBillInfo,
+                            Message = "عمليه ناجحه",
+                            TransactionId = paymentId,
+                            TotalAmount = totalAmount.ToString(),
+                            Amount = Amount.ToString()
+
+                        };
+                    }
+
+
+                }
+
+                L = new Logging(JsonConvert.SerializeObject(paymentRes), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                L.Exeucte();
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+
+
+            action_result = IL_Middleware.Connect(PB, PSC, "payment", "Basic ");
             return action_result;
 
         }
 
 
-
-
-
         [HttpPost]
         [Tokenization]
-        public BtechInquiryRes OneByOneInquiry([FromBody] BTechOneInquiryReq model)
+        public BtechInquiryRes OneByOneInquiry([FromBody] BTechOneInquiryReq model) // android
         {
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
@@ -176,12 +330,18 @@ namespace MomknServices.Controllers
             string UserName = LoginedUser.UserName;
             //string Password = model.Password;
             string CenterID = LoginedUser.AccountID;
+
+
             string PaymentCode = model.PaymentCode;
 
             int RequestID = 0;
             string BillRefNumber = "";
             string AsyncRqUID = "";
 
+            Guid newGuid = Guid.NewGuid();
+            string requestID = newGuid.ToString();
+
+            string billertypecode = "768";
 
             try
             {
@@ -207,8 +367,10 @@ namespace MomknServices.Controllers
                         RequestID = Return_Request_Id(UserId, ServId, PaymentCode, 19);
                         string msg = "";
                         //msg = send_invoice_direct(PaymentCode, RequestID);
-                        BtechInquiry = OneInquiry(model);
-                        DB.ExecuteNonQuery(ConnectionString2, "[UpdateBtech_log]", RequestID, msg);
+                        string providerResponse = "";
+                        BtechInquiry = OneInquiry(model, requestID, billertypecode, out providerResponse); // api
+                        BtechInquiry.InquiryId = RequestID.ToString();
+                        DB.ExecuteNonQuery(ConnectionString2, "[UpdateBtech_log]", RequestID, providerResponse);
                         if (BtechInquiry.Code != "200")
                         {
                             DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, model.Language);
@@ -244,23 +406,219 @@ namespace MomknServices.Controllers
             return BtechInquiry;
         }
 
+
+        private BtechInquiryRes OneInquiry(BTechOneInquiryReq model, string requestID, string billertypecode, out string providerResponse) // api
+        {
+            string extraBillingAcct = "";
+            providerResponse = "";
+            BtechInquiryRes inquiryRes = new BtechInquiryRes();
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://localhost:8200/api/Fawry/FawryCSPInquiry");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+
+                var fawryCSPInquiryRequestInput = new FawryCSPInquiryRequestInput()
+                {
+                    requestId = requestID,
+                    billingAcct = model.PaymentCode.ToString(),
+                    billertypeCode = billertypecode,
+                    extraBillingAcct = extraBillingAcct
+                };
+
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryCSPInquiryRequestInput);
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\btech.txt";
+                    sb.Append(Environment.NewLine + " Request Inquiry>>> " + new JavaScriptSerializer().Serialize(fawryCSPInquiryRequestInput));
+                    sb.Append(Environment.NewLine + " Response Inquiry>>> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+                    providerResponse = response;
+
+                    if (statusCode.ToString() == "OK")
+                    {
+                        MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root fawryRes = null;
+                        fawryRes = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root>(response);
+
+                        if (fawryRes != null && fawryRes.Response.PresSvcRs.Status.StatusCode == 200)
+                        {
+
+                            var customerName = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.ToString();
+                            var asyncRequestId = fawryRes.Response.PresSvcRs.AsyncRqUID.ToString();
+                            var originalAmount = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
+                            var fees = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt.FirstOrDefault(x => x.BillSummAmtCode == "Fees").CurAmt.Amt.ToString();                                  // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
+                            var billref = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillRefNumber.ToString();
+
+                            inquiryRes = new BtechInquiryRes()
+                            {
+                                Code = "200",
+                                Message = "عمليه ناجحه",
+                                Amount = originalAmount,
+                                BillInfo = customerName,
+                                AddedMoney = fees.ToString(),
+                                TotalAmount = Convert.ToString(decimal.Parse(fees) + decimal.Parse(originalAmount))
+                            };
+                        }
+                        else
+                        {
+                            inquiryRes = new BtechInquiryRes()
+                            {
+                                Code = "-1",
+                                Message = "عمليه فاشلة"
+
+                            };
+
+                        }
+
+
+                    }
+
+                    L = new Logging(JsonConvert.SerializeObject(inquiryRes), ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
+                    L.Exeucte();
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+            return inquiryRes;
+
+        }
+
+        private BtechPaymentRes OnePayment(BTechOnePaymentReq model, string BillRefNumber, string AsyncRqUID, string Fees, string Amount, string serial, string paymentId, decimal totalAmount, string ExtraBillInfo, out string providerResponse, string extrabillingacctkey, string paymentRequestId) // api
+        {
+            string billTypeCode = "768";
+            providerResponse = "";
+
+
+            BtechPaymentRes paymentRes = new BtechPaymentRes();
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format(@"http://localhost:8200/api/Fawry/FawryCSPPayment");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+
+
+                var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                {
+                    requestId = paymentRequestId,
+                    billerRefInfo = BillRefNumber,
+                    asyncRequestId = AsyncRqUID,
+                    billTypeCode = billTypeCode,
+                    posSerial = serial,
+                    amount = Amount.ToString(),
+                    billingAcct = model.PaymentCode,
+                    extraBillingAcct = extrabillingacctkey,
+                    paymentId = paymentId
+                };
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+                    
+                    StringBuilder sb = new StringBuilder();
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    //string response = "{\n  \"Response\": {\n    \"SignonRs\": {\n      \"ServerDt\": \"2023-09-05T18:49:56.236\",\n      \"Language\": \"ar-eg\",\n      \"SignonProfile\": {\n        \"Sender\": \"MAGICPAY\",\n        \"Receiver\": \"MAGICPAY_INT\",\n        \"MsgCode\": \"PmtAddRs\",\n        \"Version\": \"MAGICPAY\"\n      }\n    },\n    \"PaySvcRs\": {\n      \"RqUID\": \"9b2a2ccc-b121-4e25-8242-7886c6c9b36f\",\n      \"AsyncRqUID\": \"9edb8e1b-74af-4595-9f19-d674bf4983f1\",\n      \"MsgRqHdr\": {\n        \"NetworkTrnInfo\": {\n          \"OriginatorCode\": \"MAGICPAY\",\n          \"TerminalId\": \"14055434\"\n        },\n        \"ClientTerminalSeqId\": \"24160050154556-09052023\",\n        \"CustomProperties\": {\n          \"CustomProperty\": [\n            {\n              \"Key\": \"CustRefNum\",\n              \"Value\": \"100004593495\"\n            },\n            {\n              \"Key\": \"TrxDate\",\n              \"Value\": \"Tue Sep 05 18:49:54.882 EEST 2023\"\n            }\n          ]\n        }\n      },\n      \"Status\": {\n        \"StatusCode\": 200,\n        \"Severity\": \"Info\",\n        \"StatusDesc\": \"Success.\"\n      },\n      \"PmtAddRs\": {\n        \"PmtInfoVal\": [\n          {\n            \"status\": {\n              \"StatusCode\": 200,\n              \"Severity\": \"Info\",\n              \"StatusDesc\": \"Success.\"\n            },\n            \"PmtTransId\": [\n              {\n                \"PmtId\": \"8034de15-b3fa-4993-8b79-65c2d14a69ca\",\n                \"PmtIdType\": \"FPTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:56.196\"\n              },\n              {\n                \"PmtId\": \"5ade73ee-eff6-412d-a404-267c3b42b69b\",\n                \"PmtIdType\": \"BNKPTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:54.882\"\n              },\n              {\n                \"PmtId\": \"8967759741\",\n                \"PmtIdType\": \"BNKDTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:55.166\"\n              },\n              {\n                \"PmtId\": \"100004593495\",\n                \"PmtIdType\": \"FCRN\",\n                \"CreatedDt\": \"2023-09-05T18:49:54.882\"\n              }\n            ],\n            \"PmtInfo\": {\n              \"CorrelationUID\": \"5ade73ee-eff6-412d-a404-267c3b42b69b\",\n              \"BillingAcct\": \"5167584\",\n              \"BillRefNumber\": \"89f1ff49-01d0-4b01-807a-ec1a9d11ec52\",\n              \"BillTypeCode\": 768,\n              \"BankId\": \"MAGICPAY\",\n              \"DeliveryMethod\": \"INT\",\n              \"CurAmt\": {\n                \"Amt\": 233.00,\n                \"CurCode\": \"EGP\"\n              },\n              \"FeesAmt\": {\n                \"Amt\": 9.50,\n                \"CurCode\": \"EGP\"\n              },\n              \"DepAccIdFrom\": {\n                \"AcctId\": \"14055434\",\n                \"AcctType\": \"Default\",\n                \"AcctCur\": \"EGP\",\n                \"Balance\": {\n                  \"Balance\": 50756.61,\n                  \"CurCode\": \"EGP\"\n                }\n              },\n              \"PmtMethod\": \"Cash\",\n              \"PrcDt\": \"2016-07-24\",\n              \"MerchantName\": \"MAGICPAY\"\n            }\n          }\n        ]\n      }\n    }\n  }\n}";// streamReader.ReadToEnd();
+                    var filePath = @"C:\DB\btech.txt";
+                    StringBuilder sb = new StringBuilder();
+                    sb.Append(Environment.NewLine + " Request Payment>>> " + new JavaScriptSerializer().Serialize(fawryPaymentInputDTO));
+                    sb.Append(Environment.NewLine + " Response Payment>>> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+                    providerResponse = response;
+
+                    var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
+                    fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
+
+                    if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                    {
+
+                        paymentRes = new BtechPaymentRes()
+                        {
+                            AddedMoney = Fees,
+                            AddedTime = DateTime.Now.ToString(),
+                            PaymentCode = model.PaymentCode,
+                            Code = "200",
+                            CustomerData = ExtraBillInfo,
+                            Message = "عمليه ناجحه",
+                            TransactionId = paymentId,
+                            TotalAmount = totalAmount.ToString(),
+                            Amount = Amount.ToString()
+
+                        };
+                    }
+
+
+                }
+
+                L = new Logging(JsonConvert.SerializeObject(paymentRes), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                L.Exeucte();
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+            return paymentRes;
+        }
+
+
+
+
         [HttpPost]
         [Tokenization]
-        public BtechPaymentRes OneByOnePayment([FromBody] BTechOnePaymentReq model)
+        public BtechPaymentRes OneByOnePayment([FromBody] BTechOnePaymentReq model) // android
         {
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
             UserId = Convert.ToInt32(LoginedUser.UserId);
+
+            StringBuilder sb = new StringBuilder();
+            var filePath = @"C:\DB\btech.txt";
+            sb.Append(Environment.NewLine + " Request >>> " + UserId );
+            File.AppendAllText(filePath, sb.ToString());
+            sb.Clear();
             string UserName = LoginedUser.UserName;
             //string Password = model.Password;
             string CenterID = LoginedUser.AccountID;
             string PaymentCode = model.PaymentCode;
             string RequestId = model.RequestId;
 
+            Guid newGuid = Guid.NewGuid();
+            string PaymentrequestID = newGuid.ToString();
 
             string count_trans = "0";
             int PaymentRequestID = 0;
-            string ProviderResponse = "", BillRefNumber = "", AsyncRqUID = "", Fees = "", Amount = "", ExtraBillInfo = "", PaymentBillInfo = "";
+            string ProviderResponse = "", BillRefNumber = "", AsyncRqUID = "", Fees = "", Amount = "", ExtraBillInfo = "", PaymentBillInfo = "", billTypeCode = "", extraBillingAcctKey = "";
 
             int NewRequestId = 0;
             string TransactionId = "";
@@ -296,12 +654,17 @@ namespace MomknServices.Controllers
                                 ProviderResponse = DB.ExecuteScalar(ConnectionString2, CommandType.Text, "select ProviderResponse from Btech_Log where Id='" + Int32.Parse(RequestId) + "'and PaymentCode='" + PaymentCode + "'and CenterId='" + CenterID + "'").ToString();
                                 if (!string.IsNullOrEmpty(ProviderResponse))
                                 {
-                                    JObject o = JObject.Parse(ProviderResponse);
-                                    BillRefNumber = o["billRefNumber"].ToString();
-                                    AsyncRqUID = o["asyncRqUID"].ToString();
-                                    Fees = o["fees"].ToString();
-                                    Amount = o["amount"].ToString();
-                                    ExtraBillInfo = o["extraBillInfo"].ToString();
+
+                                    var fawryInquiryResponse = JsonConvert.DeserializeObject<MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root>(ProviderResponse);
+                                    model.PaymentCode = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillingAcct.ToString();
+                                    BillRefNumber = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillRefNumber.ToString();
+                                    billTypeCode = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillTypeCode.ToString();
+                                    AsyncRqUID = fawryInquiryResponse.Response.PresSvcRs.AsyncRqUID.ToString();
+                                    extraBillingAcctKey = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0]?.ExtraBillingAcctKeys?.ExtraBillingAcctKey[0]?.Value?.ToString() ?? "";
+                                    ExtraBillInfo = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillInfo.ExtraBillInfo.ToString();
+                                    Amount = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
+                                    Fees = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillInfo.BillSummAmt[1].CurAmt.Amt.ToString();
+
                                 }
                                 PaymentRequestID = Return_Request_Id(UserId, ServId, PaymentCode, 1, Single.Parse(Amount), Int32.Parse(RequestId));
 
@@ -322,17 +685,19 @@ namespace MomknServices.Controllers
                                         string msg = "";
                                         //msg = send_Payment_direct(PaymentRequestID.ToString() + "b", PaymentCode, decimal.Parse(Amount), BillRefNumber, decimal.Parse(Fees), AsyncRqUID, ExtraBillInfo);
                                         //msg = " {\"ServiceId\":308,\"KHDTransId\":30110961,\"SenderTransId\":null,\"Consumer\":null,\"PaymentStatus\":\"Success.\",\"Amount\":736.0,\"NetAmount\":736.0,\"Fields\":[{\"SFId\":1448,\"Label\":null,\"Value\":\"3739790\"},{\"SFId\":1451,\"Label\":\"Status\",\"Value\":\"200:Success.\"},{\"SFId\":1450,\"Label\":\"FPTN\",\"Value\":\"b47abb16-dfd6-499b-b29c-889e0575b37f\"},{\"SFId\":1449,\"Label\":\"FCRN\",\"Value\":\"4582817171\"},{\"SFId\":1452,\"Label\":\"ExtraBillInfo\",\"Value\":\"اسم العميل:مارينا تيموثاوس فايق عدلى ;قيمة القسط: 699.00ج  تاريخ الإستحقاق: 2020/8/28;قيمة الغرامه: 30ج عدد الأقساط المتبقيه: 8;كود الطلب:6544-461508\"}],\"Fees\":0.0,\"ServiceCount\":0,\"Balance\":9769.396,\"Reciept\":{\"InvoiceId\":30110961,\"ServiceId\":308,\"PmtType\":null,\"ServiceName\":\"دفع فاتورة\",\"ProviderId\":136,\"ProviderName\":\"بي تك                                             \",\"Categoryid\":0,\"AgentCode\":8364,\"AgentName\":null,\"Totalprice\":736.0,\"Fees\":0.00,\"AddedTime\":\"2020-09-10T12:45:03.233\",\"ServiceCount\":1,\"Status\":3,\"Header\":null,\"InvoiceDescription\":null,\"Footer\":\"عند البطئ فى الشبكات قد يستغرق تنفيذ العملية 24 ساعة\",\"TotalAmount\":736.00,\"Date\":\"2020/9/10\",\"Time\":\"12:45\",\"Fields\":[{\"SFId\":1448,\"FieldName\":\"رقم الفاتورة\",\"Value\":\"3739790\",\"Rank\":0,\"FieldType\":3},{\"SFId\":1449,\"FieldName\":\"FCRN\",\"Value\":\"4582817171\",\"Rank\":0,\"FieldType\":1},{\"SFId\":1452,\"FieldName\":\"ExtraBillInfo\",\"Value\":\"اسم العميل:مارينا تيموثاوس فايق عدلى ;قيمة القسط: 699.00ج  تاريخ الإستحقاق: 2020/8/28;قيمة الغرامه: 30ج عدد الأقساط المتبقيه: 8;كود الطلب:6544-461508\",\"Rank\":0,\"FieldType\":1}]},\"StatusCode\":1,\"StatusDescription\":\"عملية ناجحة\"}";
-                                        BtechPayment = OnePayment(model);
-                                        DB.ExecuteNonQuery(ConnectionString2, "[UpdateBtech_log]", PaymentRequestID, msg);
+                                        string paymentId = NewRequestId + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy");
+                                        string paymentResponse = "";
+                                        BtechPayment = OnePayment(model, BillRefNumber, AsyncRqUID, Fees, Amount, LoginedUser.ChannelIdentifier, paymentId, total_inv, ExtraBillInfo, out paymentResponse, extraBillingAcctKey, PaymentrequestID);
+                                        DB.ExecuteNonQuery(ConnectionString2, "[UpdateBtech_log]", RequestId, paymentResponse);
                                         if (BtechPayment.Code == "200")
                                         {
                                             //JObject o = JObject.Parse(msg);
                                             if (true)
                                             {
-                                                //PaymentBillInfo = ExtraBillInfo;
+                                                PaymentBillInfo = ExtraBillInfo;
                                                 RequestStatus = 2;
                                                 DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-                                                //BtechPayment.CustomerDataList = GetData.GetListOfCustomerData(PaymentBillInfo);
+                                                BtechPayment.CustomerDataList = GetData.GetListOfCustomerData(PaymentBillInfo);
                                                 //BtechPayment.PaymentCode = PaymentCode;
                                                 //BtechPayment.CustomerData = PaymentBillInfo;
                                                 //BtechPayment.AddedMoney = Fees;
@@ -343,7 +708,7 @@ namespace MomknServices.Controllers
                                                 BtechPayment.UserId = UserId.ToString();
                                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
 
-                                                BtechPayment.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[BTech_send]", PaymentRequestID, Amount, UserId, PaymentCode, Fees, BtechPayment.CustomerData)).ToString();
+                                                BtechPayment.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[BTech_sendMagic]", PaymentRequestID, Amount, UserId, PaymentCode, Fees, BtechPayment.CustomerData, paymentId)).ToString();
                                                 TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
                                                                  decimal.Parse(Fees)), Convert.ToDecimal(Amount), Convert.ToDecimal(Fees), 0, DenominationId.ToString(), Convert.ToInt32(BtechPayment.InvoiceNum), "", false, NewRequestId);
 
@@ -378,7 +743,7 @@ namespace MomknServices.Controllers
                                                 BtechPayment.UserId = UserId.ToString();
                                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, model.Language);
 
-                                                BtechPayment.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[BTech_send]", PaymentRequestID, Amount, UserId, PaymentCode, Fees, BtechPayment.CustomerData)).ToString();
+                                                BtechPayment.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[BTech_sendMagic]", PaymentRequestID, Amount, UserId, PaymentCode, Fees, BtechPayment.CustomerData, paymentId)).ToString();
                                                 TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
                                                                  decimal.Parse(Fees)), Convert.ToDecimal(Amount), Convert.ToDecimal(Fees), 0, DenominationId.ToString(), Convert.ToInt32(BtechPayment.InvoiceNum), "", false, NewRequestId);
                                                 DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
@@ -470,7 +835,7 @@ namespace MomknServices.Controllers
 
         [HttpPost]
         [Tokenization]
-        public BtechInquiryRes BTechInquiry([FromBody] BTechInquiryReq model)
+        public BtechInquiryRes BTechInquiry([FromBody] BTechInquiryReq model) // many installements
         {
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
@@ -480,6 +845,7 @@ namespace MomknServices.Controllers
             string CenterID = LoginedUser.AccountID;
             string PaymentCode = model.PaymentCode;
             string BillsCount = model.BillsCount;
+            string providerResponse = "";
 
 
             //string added_money;
@@ -490,6 +856,11 @@ namespace MomknServices.Controllers
             int RequestID = 0;
             string BillRefNumber = "";
             string AsyncRqUID = "";
+
+            Guid newGuid = Guid.NewGuid();
+            string requestID = newGuid.ToString();
+
+            string billertypecode = "769";
 
 
             try
@@ -515,12 +886,11 @@ namespace MomknServices.Controllers
                     {
 
 
-
                         RequestID = Return_Request_Id(UserId, ServId, PaymentCode, 19, 0, 0, int.Parse(BillsCount));
 
 
                         string msg = "";
-                        msg = send_invoice_direct(PaymentCode, RequestID, int.Parse(BillsCount));
+                        msg = send_invoice_direct(out providerResponse, requestID, billertypecode, PaymentCode, RequestID, int.Parse(BillsCount));
                         //msg = "{\"ServiceId\":308,\"BillerStatus\":\"BillUnpaid\",\"Amount\":729.00,\"BillRefNumber\":\"ac2b1e73-97eb-4d84-a6fe-343ce58f6808\",\"AsyncRqUID\":\"6ec09e8b-5cb1-40dd-8189-10bf78e84d31\",\"ExtraBillInfo\":\"اسم العميل:مارينا تيموثاوس فايق عدلى ;قيمة القسط: 699,00ج  تاريخ الإستحقاق: 2020/8/28;قيمة الغرامه: 30ج عدد الأقساط المتبقيه: 8;كود الطلب:6544-461508\",\"Fees\":7.00,\"BillInfo\":[],\"StatusCode\":1,\"StatusDescription\":\"عملية ناجحة\"}";
 
 
@@ -615,7 +985,7 @@ namespace MomknServices.Controllers
 
             string count_trans = "0";
             int PaymentRequestID = 0;
-            string ProviderResponse = "", BillRefNumber = "", AsyncRqUID = "", Fees = "", Amount = "", ExtraBillInfo = "", PaymentBillInfo = "";
+            string ProviderResponse = "", BillRefNumber = "", AsyncRqUID = "", Fees = "", Amount = "", ExtraBillInfo = "", PaymentBillInfo = "", billTypeCode = "769", extraBillingAcctKey = model.BillsCount;
 
 
             int NewRequestId = 0;
@@ -624,6 +994,8 @@ namespace MomknServices.Controllers
             int RequestStatus = 1;
 
 
+            Guid newGuid = Guid.NewGuid();
+            string requestID = newGuid.ToString();
 
             try
             {
@@ -643,12 +1015,18 @@ namespace MomknServices.Controllers
                         ProviderResponse = DB.ExecuteScalar(ConnectionString2, CommandType.Text, "select ProviderResponse from Btech_Log where Id='" + Int32.Parse(RequestId) + "' and PaymentCode='" + PaymentCode + "' and CenterId='" + CenterID + "' and BillsCount='" + BillsCount + "'").ToString();
                         if (!string.IsNullOrEmpty(ProviderResponse))
                         {
-                            JObject o = JObject.Parse(ProviderResponse);
-                            BillRefNumber = o["billRefNumber"].ToString();
-                            AsyncRqUID = o["asyncRqUID"].ToString();
-                            Fees = o["fees"].ToString();
-                            Amount = o["amount"].ToString();
-                            ExtraBillInfo = o["extraBillInfo"].ToString();
+
+                            var fawryInquiryResponse = JsonConvert.DeserializeObject<MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root>(ProviderResponse);
+                            model.PaymentCode = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillingAcct.ToString();
+                            BillRefNumber = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillRefNumber.ToString();
+                            billTypeCode = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillTypeCode.ToString();
+                            AsyncRqUID = fawryInquiryResponse.Response.PresSvcRs.AsyncRqUID.ToString();
+                            extraBillingAcctKey = BillsCount.ToString();
+                            ExtraBillInfo = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillInfo.ExtraBillInfo.ToString();
+                            Amount = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
+                            Fees = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillInfo.BillSummAmt[1].CurAmt.Amt.ToString();
+
+
                             D = DB_Denomination.GetDenominationsDetails(ServId, 0, "0");
                             DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                             DenominationId = D.ID;
@@ -678,9 +1056,12 @@ namespace MomknServices.Controllers
 
                                         api.ApiAccountsAccountIdBalancesBalanceTypeIdRequestsRequestIdPost(Convert.ToInt32(CenterID), NewRequestId, 1, new Models.SwaggerModels.HoldBalanceModel(amount: (double)total_inv));
 
-                                        msg = send_Payment_direct(PaymentRequestID.ToString() + "b", PaymentCode, decimal.Parse(Amount), BillRefNumber, decimal.Parse(Fees), AsyncRqUID, ExtraBillInfo, int.Parse(BillsCount));
+                                        string paymentId = NewRequestId + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy");
+
+                                        string providerResponse = "";
+                                        msg = send_Payment_direct(out providerResponse, PaymentRequestID.ToString() + "b", PaymentCode, decimal.Parse(Amount), BillRefNumber, decimal.Parse(Fees), total_inv.ToString(), LoginedUser.ChannelIdentifier, paymentId, billTypeCode, requestID, AsyncRqUID, ExtraBillInfo, int.Parse(BillsCount));
                                         //msg = " {\"ServiceId\":308,\"KHDTransId\":30110961,\"SenderTransId\":null,\"Consumer\":null,\"PaymentStatus\":\"Success.\",\"Amount\":736.0,\"NetAmount\":736.0,\"Fields\":[{\"SFId\":1448,\"Label\":null,\"Value\":\"3739790\"},{\"SFId\":1451,\"Label\":\"Status\",\"Value\":\"200:Success.\"},{\"SFId\":1450,\"Label\":\"FPTN\",\"Value\":\"b47abb16-dfd6-499b-b29c-889e0575b37f\"},{\"SFId\":1449,\"Label\":\"FCRN\",\"Value\":\"4582817171\"},{\"SFId\":1452,\"Label\":\"ExtraBillInfo\",\"Value\":\"اسم العميل:مارينا تيموثاوس فايق عدلى ;قيمة القسط: 699.00ج  تاريخ الإستحقاق: 2020/8/28;قيمة الغرامه: 30ج عدد الأقساط المتبقيه: 8;كود الطلب:6544-461508\"}],\"Fees\":0.0,\"ServiceCount\":0,\"Balance\":9769.396,\"Reciept\":{\"InvoiceId\":30110961,\"ServiceId\":308,\"PmtType\":null,\"ServiceName\":\"دفع فاتورة\",\"ProviderId\":136,\"ProviderName\":\"بي تك                                             \",\"Categoryid\":0,\"AgentCode\":8364,\"AgentName\":null,\"Totalprice\":736.0,\"Fees\":0.00,\"AddedTime\":\"2020-09-10T12:45:03.233\",\"ServiceCount\":1,\"Status\":3,\"Header\":null,\"InvoiceDescription\":null,\"Footer\":\"عند البطئ فى الشبكات قد يستغرق تنفيذ العملية 24 ساعة\",\"TotalAmount\":736.00,\"Date\":\"2020/9/10\",\"Time\":\"12:45\",\"Fields\":[{\"SFId\":1448,\"FieldName\":\"رقم الفاتورة\",\"Value\":\"3739790\",\"Rank\":0,\"FieldType\":3},{\"SFId\":1449,\"FieldName\":\"FCRN\",\"Value\":\"4582817171\",\"Rank\":0,\"FieldType\":1},{\"SFId\":1452,\"FieldName\":\"ExtraBillInfo\",\"Value\":\"اسم العميل:مارينا تيموثاوس فايق عدلى ;قيمة القسط: 699.00ج  تاريخ الإستحقاق: 2020/8/28;قيمة الغرامه: 30ج عدد الأقساط المتبقيه: 8;كود الطلب:6544-461508\",\"Rank\":0,\"FieldType\":1}]},\"StatusCode\":1,\"StatusDescription\":\"عملية ناجحة\"}";
-                                        DB.ExecuteNonQuery(ConnectionString2, "[UpdateBtech_log]", PaymentRequestID, msg);
+                                        DB.ExecuteNonQuery(ConnectionString2, "[UpdateBtech_log]", PaymentRequestID, providerResponse);
                                         if (Validates.CheckJSON(msg))
                                         {
                                             JObject o = JObject.Parse(msg);
@@ -699,7 +1080,7 @@ namespace MomknServices.Controllers
                                                 BtechPayment.CenterID = CenterID;
                                                 BtechPayment.UserId = LoginedUser.UserId.ToString();
                                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
-                                                BtechPayment.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[BTech_send]", PaymentRequestID, Amount, LoginedUser.UserId, PaymentCode, Fees, BtechPayment.CustomerData)).ToString();
+                                                BtechPayment.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[BTech_sendMagic]", PaymentRequestID, Amount, LoginedUser.UserId, PaymentCode, Fees, BtechPayment.CustomerData, paymentId)).ToString();
                                                 TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
                                                                 Convert.ToDecimal(Fees)), Convert.ToDecimal(Amount), Convert.ToDecimal(Fees), 0, DenominationId.ToString(), Convert.ToInt32(BtechPayment.InvoiceNum), "", false, NewRequestId).ToString();
 
@@ -732,7 +1113,7 @@ namespace MomknServices.Controllers
                                                 BtechPayment.CenterID = CenterID;
                                                 BtechPayment.UserId = UserId.ToString();
                                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, model.Language);
-                                                BtechPayment.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[BTech_send]", PaymentRequestID, Amount, UserId, PaymentCode, Fees, BtechPayment.CustomerData)).ToString();
+                                                BtechPayment.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[BTech_sendMagic]", PaymentRequestID, Amount, UserId, PaymentCode, Fees, BtechPayment.CustomerData, paymentId)).ToString();
                                                 TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
                                                                 Convert.ToDecimal(Fees)), Convert.ToDecimal(Amount), Convert.ToDecimal(Fees), 0, DenominationId.ToString(), Convert.ToInt32(BtechPayment.InvoiceNum), "", false, NewRequestId).ToString();
                                                 DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
@@ -810,80 +1191,6 @@ namespace MomknServices.Controllers
             BtechPayment.TransactionId = TransactionId;
             DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update [Btech_Log] set Code='" + BtechPayment.Code + "',Message='" + BtechPayment.Message + "',InvId='" + BtechPayment.InvoiceNum + "' where Id='" + PaymentRequestID + "'");
             return BtechPayment;
-
         }
-
-        private BtechInquiryRes OneInquiry(BTechOneInquiryReq model)
-        {
-            BtechInquiryRes inquiryRes = new BtechInquiryRes();
-            try
-            {
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/BTechOneByOneInquiry");
-                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
-
-                httpWebRequest.ContentType = "application/json";
-                httpWebRequest.Method = "POST";
-                httpWebRequest.Timeout = 120000;
-
-                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
-                {
-                    string json_new = new JavaScriptSerializer().Serialize(model);
-                    streamWriter.Write(json_new);
-                }
-
-                HttpStatusCode statusCode;
-
-                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
-                statusCode = httpResponse.StatusCode;
-                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
-                {
-                    string response = streamReader.ReadToEnd();
-                    inquiryRes = new JavaScriptSerializer().Deserialize<BtechInquiryRes>(response);
-                }
-            }
-
-            catch (System.Exception ex)
-            {
-            }
-            return inquiryRes;
-        }
-
-        private BtechPaymentRes OnePayment(BTechOnePaymentReq model)
-        {
-            BtechPaymentRes paymentRes = new BtechPaymentRes();
-            try
-            {
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/BTechOneByOneInquiry");
-                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
-
-                httpWebRequest.ContentType = "application/json";
-                httpWebRequest.Method = "POST";
-                httpWebRequest.Timeout = 120000;
-
-                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
-                {
-                    string json_new = new JavaScriptSerializer().Serialize(model);
-                    streamWriter.Write(json_new);
-                }
-
-                HttpStatusCode statusCode;
-
-                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
-                statusCode = httpResponse.StatusCode;
-                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
-                {
-                    string response = streamReader.ReadToEnd();
-                    paymentRes = new JavaScriptSerializer().Deserialize<BtechPaymentRes>(response);
-                }
-            }
-
-            catch (System.Exception ex)
-            {
-            }
-            return paymentRes;
-        }
-
     }
 }

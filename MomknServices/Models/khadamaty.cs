@@ -417,8 +417,8 @@ namespace MomknServices.Models
         public string PaymentCode { get; set; }
         public string Language = "ar";
         public string RequestId { get; set; }
-        public string HostTransactionId="0";
-    
+        public string HostTransactionId = "0";
+
     }
 
     public class BTechPaymentReq
@@ -570,20 +570,1675 @@ namespace MomknServices.Models
     {
         public List<EducationService> ServiceList = new List<EducationService>();
         public string Code { get; set; }
-        public string Message{ get;set; }
+        public string Message { get; set; }
     }
 
 
     public class EducationService
+    {
+        public string ServiceName { get; set; }
+        public string ServiceId { get; set; }
+
+
+    }
+
+
+
+
+}
+
+
+
+namespace MomknServices.Models.FawryDTO.Calcel
+{
+    public class ElectricityCancelInputDTO
+    {
+        public string BillerId { get; set; }
+
+        public string billingAcct { get; set; }
+
+        public string PosSerialNumber { get; set; }
+
+        public string RequestId { get; set; }
+
+        public string mobile { get; set; }
+
+        public string billRefInfo { get; set; }
+
+        public string vendorIdentifier { get; set; }
+
+        public string sectorIdentifier { get; set; }
+
+        public string meterIdentifier { get; set; }
+
+        public string amount { get; set; }
+    }
+
+
+    public class CurAmt
+    {
+        public string Amt { get; set; }
+        public string CurCode { get; set; }
+    }
+
+    public class CustomProperties
+    {
+        public CustomProperty CustomProperty { get; set; }
+    }
+
+    public class CustomProperty
+    {
+        public string Key { get; set; }
+        public string Value { get; set; }
+    }
+
+    public class DepAccIdFrom
+    {
+        public string AcctId { get; set; }
+        public string AcctType { get; set; }
+        public string SecureAcctKey { get; set; }
+        public string AcctCur { get; set; }
+    }
+
+    public class ExtraBillingAcctKey
+    {
+        public string Key { get; set; }
+        public string Value { get; set; }
+    }
+
+    public class ExtraBillingAcctKeys
+    {
+        public List<ExtraBillingAcctKey> ExtraBillingAcctKey { get; set; }
+    }
+
+    public class MsgRqHdr
+    {
+        public NetworkTrnInfo NetworkTrnInfo { get; set; }
+        public string ClientTerminalSeqId { get; set; }
+        public CustomProperties CustomProperties { get; set; }
+    }
+
+    public class NetworkTrnInfo
+    {
+        public string OriginatorCode { get; set; }
+        public string TerminalId { get; set; }
+    }
+
+    public class PaySvcRq
+    {
+        public string RqUID { get; set; }
+        public MsgRqHdr MsgRqHdr { get; set; }
+        public PmtAddRq PmtAddRq { get; set; }
+    }
+
+    public class PmtAddRq
+    {
+        public PmtInfo PmtInfo { get; set; }
+    }
+
+    public class PmtInfo
+    {
+        public string NotifyMobile { get; set; }
+        public string BillingAcct { get; set; }
+        public string BillRefNumber { get; set; }
+        public ExtraBillingAcctKeys ExtraBillingAcctKeys { get; set; }
+        public string BillerId { get; set; }
+        public string BillTypeCode { get; set; }
+        public string BankId { get; set; }
+        public string PmtType { get; set; }
+        public string DeliveryMethod { get; set; }
+        public CurAmt CurAmt { get; set; }
+        public DepAccIdFrom DepAccIdFrom { get; set; }
+        public string PmtMethod { get; set; }
+        public string PrcDt { get; set; }
+        public string ProfileCode { get; set; }
+        public PmtRevInfo PmtRevInfo { get; set; }
+    }
+
+    public class PmtRevInfo
+    {
+        public PmtStatus PmtStatus { get; set; }
+    }
+
+    public class PmtStatus
+    {
+        public string PmtStatusCode { get; set; }
+    }
+
+    public class Request
+    {
+        public SignonRq SignonRq { get; set; }
+        public PaySvcRq PaySvcRq { get; set; }
+    }
+
+    public class CancelReqRoot
+    {
+        public Request Request { get; set; }
+    }
+
+    public class SignonProfile
+    {
+        public string Sender { get; set; }
+        public string MsgCode { get; set; }
+        public string Version { get; set; }
+    }
+
+    public class SignonRq
+    {
+        public DateTime ClientDt { get; set; }
+        public string CustLangPref { get; set; }
+        public SignonProfile SignonProfile { get; set; }
+    }
+
+
+}
+
+namespace FawryAPI.ElectricityCancellResDTO
+{
+    public class Balance
+    {
+        [JsonProperty("Balance")]
+        public string balance { get; set; }
+
+        public string CurCode { get; set; }
+    }
+
+    public class CurAmt
+    {
+        public string Amt { get; set; }
+        public string CurCode { get; set; }
+    }
+
+    public class CustomProperties
+    {
+        public List<CustomProperty> CustomProperty { get; set; }
+    }
+
+    public class CustomProperty
+    {
+        public string Key { get; set; }
+        public string Value { get; set; }
+    }
+
+    public class DepAccIdFrom
+    {
+        public string AcctId { get; set; }
+        public string AcctType { get; set; }
+        public string AcctCur { get; set; }
+        public Balance Balance { get; set; }
+    }
+
+    public class ExtraBillingAcctKey
+    {
+        public string Key { get; set; }
+        public string Value { get; set; }
+    }
+
+    public class ExtraBillingAcctKeys
+    {
+        public List<ExtraBillingAcctKey> ExtraBillingAcctKey { get; set; }
+    }
+
+    public class FeesAmt
+    {
+        public string Amt { get; set; }
+        public string CurCode { get; set; }
+    }
+
+    public class MsgRqHdr
+    {
+        public NetworkTrnInfo NetworkTrnInfo { get; set; }
+        public string ClientTerminalSeqId { get; set; }
+        public CustomProperties CustomProperties { get; set; }
+    }
+
+    public class NetworkTrnInfo
+    {
+        public string OriginatorCode { get; set; }
+        public string TerminalId { get; set; }
+    }
+
+    public class PaySvcRs
+    {
+        public string RqUID { get; set; }
+        public string AsyncRqUID { get; set; }
+        public MsgRqHdr MsgRqHdr { get; set; }
+        public Status Status { get; set; }
+        public PmtAddRs PmtAddRs { get; set; }
+    }
+
+    public class PmtAddRs
+    {
+        public PmtInfoVal PmtInfoVal { get; set; }
+    }
+
+    public class PmtInfo
+    {
+        public string CorrelationUID { get; set; }
+        public string BillingAcct { get; set; }
+        public ExtraBillingAcctKeys ExtraBillingAcctKeys { get; set; }
+        public string BillRefNumber { get; set; }
+        public string NotifyMobile { get; set; }
+        public string BillerId { get; set; }
+        public string BillTypeCode { get; set; }
+        public string BankId { get; set; }
+        public string PmtType { get; set; }
+        public string DeliveryMethod { get; set; }
+        public CurAmt CurAmt { get; set; }
+        public FeesAmt FeesAmt { get; set; }
+        public DepAccIdFrom DepAccIdFrom { get; set; }
+        public string PmtMethod { get; set; }
+        public string PrcDt { get; set; }
+        public PmtRevInfo PmtRevInfo { get; set; }
+        public string ProfileCode { get; set; }
+    }
+
+    public class PmtInfoVal
+    {
+        public Status status { get; set; }
+        public List<PmtTransId> PmtTransId { get; set; }
+        public PmtInfo PmtInfo { get; set; }
+    }
+
+    public class PmtRevInfo
+    {
+        public PmtStatus PmtStatus { get; set; }
+    }
+
+    public class PmtStatus
+    {
+        public string PmtStatusCode { get; set; }
+    }
+
+    public class PmtTransId
+    {
+        public string PmtId { get; set; }
+        public string PmtIdType { get; set; }
+        public DateTime CreatedDt { get; set; }
+    }
+
+    public class Response
+    {
+        public SignonRs SignonRs { get; set; }
+        public PaySvcRs PaySvcRs { get; set; }
+    }
+
+    public class ElectricityCancelResRoot
+    {
+        public Response Response { get; set; }
+    }
+
+    public class SignonProfile
+    {
+        public string Sender { get; set; }
+        public string Receiver { get; set; }
+        public string MsgCode { get; set; }
+        public string Version { get; set; }
+    }
+
+    public class SignonRs
+    {
+        public DateTime ClientDt { get; set; }
+        public string CustLangPref { get; set; }
+        public DateTime ServerDt { get; set; }
+        public string Language { get; set; }
+        public SignonProfile SignonProfile { get; set; }
+    }
+
+    public class Status
+    {
+        public string StatusCode { get; set; }
+        public string Severity { get; set; }
+        public string StatusDesc { get; set; }
+    }
+
+    public class Status2
+    {
+        public string StatusCode { get; set; }
+        public string Severity { get; set; }
+        public string StatusDesc { get; set; }
+    }
+
+
+}
+
+namespace MomknServices.Models.FawryDTO.ElectricityInquiryReqDTO
+{
+
+    public class ElectricityInquiryInputDTO
+    {
+
+        public string billTypeCode { get; set; }
+
+        public string ClientIdentifier { get; set; }
+
+        public string cardBuffer { get; set; }
+
+        public string billingAcct { get; set; }
+
+        public string ElectricityCompany { get; set; }
+
+        public string vendorIdentifier { get; set; }
+
+        public string sectorIdentifier { get; set; }
+
+        public string meterIdentifier { get; set; }
+
+        public string requestId { get; set; }
+
+
+
+
+    }
+
+
+
+    ///////
+
+    public class BillInqRq
+    {
+        public RecCtrlIn RecCtrlIn { get; set; }
+        public string IncOpenAmt { get; set; }
+        public string BillingAcct { get; set; }
+        public ExtraBillingAcctKeys ExtraBillingAcctKeys { get; set; }
+        public string BankId { get; set; }
+        public string BillTypeCode { get; set; }
+        public string DeliveryMethod { get; set; }
+        public string ProfileCode { get; set; }
+    }
+
+    public class CustomProperties
+    {
+        public List<CustomProperty> CustomProperty { get; set; }
+    }
+
+    public class CustomProperty
+    {
+        public string Key { get; set; }
+        public string Value { get; set; }
+    }
+
+    public class ExtraBillingAcctKey
+    {
+        public string Key { get; set; }
+        public string Value { get; set; }
+    }
+
+    public class ExtraBillingAcctKeys
+    {
+        public List<ExtraBillingAcctKey> ExtraBillingAcctKey { get; set; }
+    }
+
+    public class MsgRqHdr
+    {
+        public NetworkTrnInfo NetworkTrnInfo { get; set; }
+        public CustomProperties CustomProperties { get; set; }
+    }
+
+    public class NetworkTrnInfo
+    {
+        public string OriginatorCode { get; set; }
+        public string TerminalId { get; set; }
+    }
+
+    public class PresSvcRq
+    {
+        public string RqUID { get; set; }
+        public MsgRqHdr MsgRqHdr { get; set; }
+        public BillInqRq BillInqRq { get; set; }
+    }
+
+    public class RecCtrlIn
+    {
+        public string MaxRec { get; set; }
+    }
+
+    public class Request
+    {
+        public SignonRq SignonRq { get; set; }
+        public string IsRetry { get; set; }
+        public PresSvcRq PresSvcRq { get; set; }
+    }
+
+    public class InquiryReqRoot
+    {
+        public Request Request { get; set; }
+    }
+
+    public class SignonProfile
+    {
+        public string Sender { get; set; }
+        public string Receiver { get; set; }
+        public string MsgCode { get; set; }
+        public string Version { get; set; }
+    }
+
+    public class SignonRq
+    {
+        public DateTime ClientDt { get; set; }
+        public string CustLangPref { get; set; }
+        public string SuppressEcho { get; set; }
+        public SignonProfile SignonProfile { get; set; }
+    }
+
+
+
+    namespace FawryAPI.ElectricityInquiryResDTO
+    {
+
+        public class BillInfo
         {
+            public List<BillSummAmt> BillSummAmt { get; set; }
+            public List<PaymentRange> PaymentRange { get; set; }
+            public string RulesAwareness { get; set; }
+            public string ExtraBillInfo { get; set; }
+        }
+
+        public class BillInqRs
+        {
+            public List<object> CustId { get; set; }
+            public bool IncOpenAmt { get; set; }
+            public string DeliveryMethod { get; set; }
+            public List<BillRec> BillRec { get; set; }
+            public string ProfileCode { get; set; }
+        }
+
+        public class BillRec
+        {
+            public string BillingAcct { get; set; }
+            public ExtraBillingAcctKeys ExtraBillingAcctKeys { get; set; }
+            public string BillerId { get; set; }
+            public int BillTypeCode { get; set; }
+            public string BillRefNumber { get; set; }
+            public BillInfo BillInfo { get; set; }
+            public string BillStatus { get; set; }
+        }
+
+        public class BillSummAmt
+        {
+            public string BillSummAmtCode { get; set; }
+            public CurAmt CurAmt { get; set; }
+        }
+
+        public class CurAmt
+        {
+            public double Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class CustomProperties
+        {
+            public List<CustomProperty> CustomProperty { get; set; }
+        }
+
+        public class CustomProperty
+        {
+            public string Key { get; set; }
+            public string Value { get; set; }
+        }
+
+        public class ExtraBillingAcctKey
+        {
+            public string Key { get; set; }
+            public string Value { get; set; }
+        }
+
+        public class ExtraBillingAcctKeys
+        {
+            public List<ExtraBillingAcctKey> ExtraBillingAcctKey { get; set; }
+        }
+
+        public class Lower
+        {
+            public double Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class MsgRqHdr
+        {
+            public NetworkTrnInfo NetworkTrnInfo { get; set; }
+            public CustomProperties CustomProperties { get; set; }
+        }
+
+        public class NetworkTrnInfo
+        {
+            public string OriginatorCode { get; set; }
+            public string TerminalId { get; set; }
+        }
+
+        public class PaymentRange
+        {
+            public Lower Lower { get; set; }
+            public Upper Upper { get; set; }
+        }
+
+        public class PresSvcRs
+        {
+            public string RqUID { get; set; }
+            public string AsyncRqUID { get; set; }
+            public MsgRqHdr MsgRqHdr { get; set; }
+            public Status Status { get; set; }
+            public BillInqRs BillInqRs { get; set; }
+        }
+
+        public class Response
+        {
+            public SignonRs SignonRs { get; set; }
+            public PresSvcRs PresSvcRs { get; set; }
+        }
+
+        public class ElectricityInquiryResRoot
+        {
+            public Response Response { get; set; }
+        }
+
+
+        public class SignonProfile
+        {
+            public string Sender { get; set; }
+            public string Receiver { get; set; }
+            public string MsgCode { get; set; }
+            public string Version { get; set; }
+        }
+
+        public class SignonRs
+        {
+            public DateTime ClientDt { get; set; }
+            public string CustLangPref { get; set; }
+            public DateTime ServerDt { get; set; }
+            public string Language { get; set; }
+            public SignonProfile SignonProfile { get; set; }
+        }
+
+        public class Status
+        {
+            public int StatusCode { get; set; }
+            public string Severity { get; set; }
+            public string StatusDesc { get; set; }
+        }
+
+        public class Upper
+        {
+            public double Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+
+
+
+    }
+
+
+}
+
+
+
+
+
+namespace MomknServices.Models.FawryDTO.FawryCSPInquiryDTO
+{
+
+    namespace FawryAPI.CSPBillerInquiryReqDTO
+    {
+        public class CSPBillerInquiryInputDTO
+        {
+
+            public string billTypeCode { get; set; }
+
+            public string serviceType { get; set; }
+
+            public string billingAcct { get; set; }
+
+
+            public string requestId { get; set; }
+
+
+            public string AsyncrequestId { get; set; }
+
+
+
+
+
+        }
+
+
+        public class BillerInqRq
+        {
+            public string BillTypeCode { get; set; }
+            public string ServiceType { get; set; }
+            public string PmtType { get; set; }
+            public string ReturnPaymentRanges { get; set; }
+            public string DeliveryMethod { get; set; }
+            public string ReturnRegEX { get; set; }
+        }
+
+        public class MsgRqHdr
+        {
+            public NetworkTrnInfo NetworkTrnInfo { get; set; }
+        }
+
+        public class NetworkTrnInfo
+        {
+            public string OriginatorCode { get; set; }
+        }
+
+        public class PresSvcRq
+        {
+            public string RqUID { get; set; }
+            public string AsyncRqUID { get; set; }
+            public MsgRqHdr MsgRqHdr { get; set; }
+            public BillerInqRq BillerInqRq { get; set; }
+        }
+
+        public class Request
+        {
+            public SignonRq SignonRq { get; set; }
+            public string IsRetry { get; set; }
+            public PresSvcRq PresSvcRq { get; set; }
+        }
+
+        public class CSPBillerInquiryReqRoot
+        {
+            public Request Request { get; set; }
+        }
+
+        public class SignonProfile
+        {
+            public string Sender { get; set; }
+            public string Receiver { get; set; }
+            public string MsgCode { get; set; }
+            public string Version { get; set; }
+        }
+
+        public class SignonRq
+        {
+            public DateTime ClientDt { get; set; }
+            public string CustLangPref { get; set; }
+            public string SuppressEcho { get; set; }
+            public SignonProfile SignonProfile { get; set; }
+        }
+
+
+    }
+
+
+    namespace FawryAPI.CSPBillerInquiryResDTO
+    {
+        public class BillerInfo
+        {
+            public int BillTypeCode { get; set; }
+            public string Name { get; set; }
+            public string PmtType { get; set; }
+            public string ServiceType { get; set; }
             public string ServiceName { get; set; }
-            public string ServiceId { get; set; }
+            public string BillTypeAcctLabel { get; set; }
+            public BillTypeExtraRefKeys BillTypeExtraRefKeys { get; set; }
+            public bool BillRefType { get; set; }
+            public string ReceiptHeaderLang { get; set; }
+            public string ReceiptHeader { get; set; }
+            public string ReceiptFooterLang { get; set; }
+            public string ReceiptFooter { get; set; }
+            public PaymentRules PaymentRules { get; set; }
+            public List<Fee> Fees { get; set; }
+            public string BillTypeStatus { get; set; }
+            public PaymentRanges PaymentRanges { get; set; }
+            public string BillTypeDescription { get; set; }
+            public bool AllowRctRePrint { get; set; }
+            public bool OTPEnabled { get; set; }
+            public bool? IsHidden { get; set; }
+            public string ExtraInfo { get; set; }
+            public RelatedProducts RelatedProducts { get; set; }
+        }
+
+        public class BillerInqRs
+        {
+            public RecCtrlOut RecCtrlOut { get; set; }
+            public string DeliveryMethod { get; set; }
+            public List<BillerRec> BillerRec { get; set; }
+        }
+
+        public class BillerRec
+        {
+            public string BillerId { get; set; }
+            public string BillerName { get; set; }
+            public List<BillerInfo> BillerInfo { get; set; }
+            public string BillerStatus { get; set; }
+        }
+
+        public class BillTypeExtraRefKeys
+        {
+            public List<BillTypeRefKey> BillTypeRefKey { get; set; }
+        }
+
+        public class BillTypeRefKey
+        {
+            public string Key { get; set; }
+            public string Label { get; set; }
+            public bool Required { get; set; }
+            public bool IsCnfrmRequired { get; set; }
+            public bool IsPrintKeyPart { get; set; }
+            public string InputMethod { get; set; }
+        }
+
+        public class Fee
+        {
+            public List<Tier> Tier { get; set; }
+            public bool IsEmbeddedFees { get; set; }
+        }
+
+        public class FixedAmt
+        {
+            public int Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class Lower
+        {
+            public double Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class PaymentRanges
+        {
+            public List<PaymentRangeType> PaymentRangeType { get; set; }
+        }
+
+        public class PaymentRangeType
+        {
+            public Lower Lower { get; set; }
+            public Upper Upper { get; set; }
+        }
+
+        public class PaymentRules
+        {
+            public bool IsInqRqr { get; set; }
+            public bool IsMobNtfy { get; set; }
+            public bool IsFracAcpt { get; set; }
+            public bool IsPrtAcpt { get; set; }
+            public bool IsOvrAcpt { get; set; }
+            public bool IsAdvAcpt { get; set; }
+            public bool IsAcptCardPmt { get; set; }
+        }
+
+        public class PresSvcRs
+        {
+            public string RqUID { get; set; }
+            public Status Status { get; set; }
+            public BillerInqRs BillerInqRs { get; set; }
+        }
+
+        public class Product
+        {
+            public string ProductCode { get; set; }
+            public string ProductName { get; set; }
+            public string ProductDescription { get; set; }
+            public string ProductType { get; set; }
+            public int ProductCost { get; set; }
+            public int ProductTax { get; set; }
+            public int Quantity { get; set; }
+            public bool IsAxIntegrated { get; set; }
+        }
+
+        public class RecCtrlOut
+        {
+            public int MatchedRec { get; set; }
+            public int SentRec { get; set; }
+            public int Cursor { get; set; }
+        }
+
+        public class RelatedProducts
+        {
+            public List<Product> Product { get; set; }
+        }
+
+        public class Response
+        {
+            public SignonRs SignonRs { get; set; }
+            public PresSvcRs PresSvcRs { get; set; }
+        }
+
+        public class CSPBillerInquiryResRoot
+        {
+            public Response Response { get; set; }
+        }
+
+        public class SignonProfile
+        {
+            public string Sender { get; set; }
+            public string Receiver { get; set; }
+            public string MsgCode { get; set; }
+            public string Version { get; set; }
+        }
+
+        public class SignonRs
+        {
+            public DateTime ServerDt { get; set; }
+            public string Language { get; set; }
+            public SignonProfile SignonProfile { get; set; }
+        }
+
+        public class Status
+        {
+            public int StatusCode { get; set; }
+            public string Severity { get; set; }
+            public string StatusDesc { get; set; }
+        }
+
+        public class Tier
+        {
+            public int LowerAmt { get; set; }
+            public int UpperAmt { get; set; }
+            public FixedAmt FixedAmt { get; set; }
+        }
+
+        public class Upper
+        {
+            public double Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+
+    }
+
+
+
+    namespace FawryAPI.FawryCSPInquiryRequestDTO
+    {
+        public class FawryCSPInquiryRequestInput
+        {
+            public string billingAcct { get; set; }
+            public string requestId { get; set; }
+
+            public string billertypeCode { get; set; }
+
+            public string extraBillingAcct { get; set; } = null;
+
+            public string pmtType { get; set; }
+        }
+
+
+
+        public class BillInqRq
+        {
+            public bool IncOpenAmt { get; set; }
+            public string BillingAcct { get; set; }
+
+
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+
+            public ExtraBillingAcctKeys ExtraBillingAcctKeys { get; set; }
+
+
+
+            public string BankId { get; set; }
+            public int BillTypeCode { get; set; }
+            public string DeliveryMethod { get; set; }
+            public string PmtType { get; set; }
+        }
+
+
+        public class ExtraBillingAcctKey
+        {
+            public string Key { get; set; }
+            public string Value { get; set; }
+        }
+
+        public class ExtraBillingAcctKeys
+        {
+            public List<ExtraBillingAcctKey> ExtraBillingAcctKey { get; set; }
+        }
+
+        public class PresSvcRq
+        {
+            public string RqUID { get; set; }
+            public BillInqRq BillInqRq { get; set; }
+        }
+
+        public class Request
+        {
+            public SignonRq SignonRq { get; set; }
+            public PresSvcRq PresSvcRq { get; set; }
+        }
+
+        public class Root
+        {
+            public Request Request { get; set; }
+        }
+
+        public class SignonProfile
+        {
+            public string Sender { get; set; }
+            public string Receiver { get; set; }
+            public string MsgCode { get; set; }
+            public string Version { get; set; }
+        }
+
+        public class SignonRq
+        {
+            public string CustLangPref { get; set; }
+            public DateTime ClientDt { get; set; }
+            public SignonProfile SignonProfile { get; set; }
+        }
+
+
+
+
+    }
+
+
+
+
+    namespace FawryAPI.FawryCSPInquiryResponseDTO
+    {
+        public class BillInfo
+        {
+            public List<BillSummAmt> BillSummAmt { get; set; }
+            public List<PaymentRange> PaymentRange { get; set; }
+            public string RulesAwareness { get; set; }
+            public string ExtraBillInfo { get; set; }
+        }
+
+        public class BillInqRs
+        {
+            public List<object> CustId { get; set; }
+            public bool IncOpenAmt { get; set; }
+            public string PmtType { get; set; }
+            public string DeliveryMethod { get; set; }
+            public List<BillRec> BillRec { get; set; }
+        }
+
+        public class BillRec
+        {
+            public string BillingAcct { get; set; }
+            public ExtraBillingAcctKeys ExtraBillingAcctKeys { get; set; }
+            public string BillerId { get; set; }
+            public int BillTypeCode { get; set; }
+            public string BillRefNumber { get; set; }
+            public BillInfo BillInfo { get; set; }
+            public string BillStatus { get; set; }
+        }
+
+        public class BillSummAmt
+        {
+            public string BillSummAmtCode { get; set; }
+            public CurAmt CurAmt { get; set; }
+        }
+
+        public class CurAmt
+        {
+            public double Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class CustomProperties
+        {
+            public List<CustomProperty> CustomProperty { get; set; }
+        }
+
+        public class CustomProperty
+        {
+            public string Key { get; set; }
+            public string Value { get; set; }
+        }
+
+        public class ExtraBillingAcctKey
+        {
+            public string Key { get; set; }
+            public string Value { get; set; }
+        }
+
+        public class ExtraBillingAcctKeys
+        {
+            public List<ExtraBillingAcctKey> ExtraBillingAcctKey { get; set; }
+        }
+
+        public class Lower
+        {
+            public double Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class MsgRqHdr
+        {
+            public CustomProperties CustomProperties { get; set; }
+        }
+
+        public class PaymentRange
+        {
+            public Lower Lower { get; set; }
+            public Upper Upper { get; set; }
+        }
+
+        public class PresSvcRs
+        {
+            public string RqUID { get; set; }
+            public string AsyncRqUID { get; set; }
+            public MsgRqHdr MsgRqHdr { get; set; }
+            public Status Status { get; set; }
+            public BillInqRs BillInqRs { get; set; }
+        }
+
+        public class Response
+        {
+            public SignonRs SignonRs { get; set; }
+            public PresSvcRs PresSvcRs { get; set; }
+        }
+
+        public class Root
+        {
+            public Response Response { get; set; }
+        }
+
+        public class SignonProfile
+        {
+            public string Sender { get; set; }
+            public string Receiver { get; set; }
+            public string MsgCode { get; set; }
+            public string Version { get; set; }
+        }
+
+        public class SignonRs
+        {
+            public DateTime ClientDt { get; set; }
+            public string CustLangPref { get; set; }
+            public DateTime ServerDt { get; set; }
+            public string Language { get; set; }
+            public SignonProfile SignonProfile { get; set; }
+        }
+
+        public class Status
+        {
+            public int StatusCode { get; set; }
+            public string Severity { get; set; }
+            public string StatusDesc { get; set; }
+        }
+
+        public class Upper
+        {
+            public double Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+
+
+    }
+
+}
+
+
+
+
+namespace MomknServices.Models.FawryDTO.FawryPaymentDTO
+{
+    public class ElectricityPaymentInputDTO
+    {
+
+        public string serial { get; set; }
+
+        public string mobile { get; set; }
+
+        public string billrefinfo { get; set; }
+
+        public string billerId { get; set; }
+
+        public string amount { get; set; }
+
+        public string requestId { get; set; }
+
+        public string asyncRequestId { get; set; }
+
+        public string billingAcct { get; set; }
+
+        public string vendorIdentifier { get; set; }
+
+        public string sectorIdentifier { get; set; }
+
+        public string meterIdentifier { get; set; }
+
+
+
+    }
+
+    public class CurAmt
+    {
+        public string Amt { get; set; }
+        public string CurCode { get; set; }
+    }
+
+    public class CustomProperties
+    {
+        public List<CustomProperty> CustomProperty { get; set; }
+    }
+
+    public class CustomProperty
+    {
+        public string Key { get; set; }
+        public string Value { get; set; }
+    }
+
+    public class DepAccIdFrom
+    {
+        public string AcctId { get; set; }
+        public string AcctType { get; set; }
+        public string SecureAcctKey { get; set; }
+        public string AcctCur { get; set; }
+    }
+
+    public class ExtraBillingAcctKey
+    {
+        public string Key { get; set; }
+        public string Value { get; set; }
+    }
+
+    public class ExtraBillingAcctKeys
+    {
+        public List<ExtraBillingAcctKey> ExtraBillingAcctKey { get; set; }
+    }
+
+    public class MsgRqHdr
+    {
+        public NetworkTrnInfo NetworkTrnInfo { get; set; }
+        public string ClientTerminalSeqId { get; set; }
+        public CustomProperties CustomProperties { get; set; }
+    }
+
+    public class NetworkTrnInfo
+    {
+        public string OriginatorCode { get; set; }
+        public string TerminalId { get; set; }
+    }
+
+    public class PaySvcRq
+    {
+        public string RqUID { get; set; }
+        public string AsyncRqUID { get; set; }
+        public MsgRqHdr MsgRqHdr { get; set; }
+        public PmtAddRq PmtAddRq { get; set; }
+    }
+
+    public class PmtAddRq
+    {
+        public PmtInfo PmtInfo { get; set; }
+    }
+
+    public class PmtInfo
+    {
+        //public string NotifyMobile { get; set; }
+        public string BillingAcct { get; set; }
+        public string BillRefNumber { get; set; }
+        public ExtraBillingAcctKeys ExtraBillingAcctKeys { get; set; }
+        public string BillerId { get; set; }
+        public string BillTypeCode { get; set; }
+        public string BankId { get; set; }
+        public string PmtType { get; set; }
+        public string DeliveryMethod { get; set; }
+        public CurAmt CurAmt { get; set; }
+        public DepAccIdFrom DepAccIdFrom { get; set; }
+        public string PmtMethod { get; set; }
+        public string PrcDt { get; set; }
+        public string ProfileCode { get; set; }
+    }
+
+    public class Request
+    {
+        public SignonRq SignonRq { get; set; }
+        public PaySvcRq PaySvcRq { get; set; }
+    }
+
+    public class PaymentReqRoot
+    {
+        public Request Request { get; set; }
+    }
+
+    public class SignonProfile
+    {
+        public string Sender { get; set; }
+        public string MsgCode { get; set; }
+        public string Version { get; set; }
+    }
+
+    public class SignonRq
+    {
+        public DateTime ClientDt { get; set; }
+        public string CustLangPref { get; set; }
+        public SignonProfile SignonProfile { get; set; }
+    }
+
+
+
+
+
+
+    namespace FawryAPI.ElectricityPaymentResDTO
+    {
+
+
+        public class Balance
+        {
+            [JsonProperty("Balance")]
+            public string balance { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class CurAmt
+        {
+            public string Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class CustomProperties
+        {
+            public List<CustomProperty> CustomProperty { get; set; }
+        }
+
+        public class CustomProperty
+        {
+            public string Key { get; set; }
+            public string Value { get; set; }
+        }
+
+        public class DepAccIdFrom
+        {
+            public string AcctId { get; set; }
+            public string AcctType { get; set; }
+            public string AcctCur { get; set; }
+            public Balance Balance { get; set; }
+        }
+
+        public class ExtraBillingAcctKey
+        {
+            public string Key { get; set; }
+            public string Value { get; set; }
+        }
+
+        public class ExtraBillingAcctKeys
+        {
+            public List<ExtraBillingAcctKey> ExtraBillingAcctKey { get; set; }
+        }
+
+        public class FeesAmt
+        {
+            public string Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class MsgRqHdr
+        {
+            public NetworkTrnInfo NetworkTrnInfo { get; set; }
+            public string ClientTerminalSeqId { get; set; }
+            public CustomProperties CustomProperties { get; set; }
+        }
+
+        public class NetworkTrnInfo
+        {
+            public string OriginatorCode { get; set; }
+            public string TerminalId { get; set; }
+        }
+
+        public class PaySvcRs
+        {
+            public string RqUID { get; set; }
+            public string AsyncRqUID { get; set; }
+            public MsgRqHdr MsgRqHdr { get; set; }
+            public Status Status { get; set; }
+            public PmtAddRs PmtAddRs { get; set; }
+        }
+
+        public class PmtAddRs
+        {
+            public PmtInfoVal PmtInfoVal { get; set; }
+        }
+
+        public class PmtInfo
+        {
+            public string CorrelationUID { get; set; }
+            public string BillingAcct { get; set; }
+            public ExtraBillingAcctKeys ExtraBillingAcctKeys { get; set; }
+            public string BillRefNumber { get; set; }
+            public string NotifyMobile { get; set; }
+            public string BillerId { get; set; }
+            public string BillTypeCode { get; set; }
+            public string BankId { get; set; }
+            public string PmtType { get; set; }
+            public string DeliveryMethod { get; set; }
+            public CurAmt CurAmt { get; set; }
+            public FeesAmt FeesAmt { get; set; }
+            public DepAccIdFrom DepAccIdFrom { get; set; }
+            public string PmtMethod { get; set; }
+            public string PrcDt { get; set; }
+            public string ProfileCode { get; set; }
+            public string ExtraBillInfo { get; set; }
+            public string BillEncryptInfo { get; set; }
+        }
+
+        public class PmtInfoVal
+        {
+            public Status status { get; set; }
+            public List<PmtTransId> PmtTransId { get; set; }
+            public PmtInfo PmtInfo { get; set; }
+        }
+
+        public class PmtTransId
+        {
+            public string PmtId { get; set; }
+            public string PmtIdType { get; set; }
+            public DateTime CreatedDt { get; set; }
+        }
+
+        public class Response
+        {
+            public SignonRs SignonRs { get; set; }
+            public PaySvcRs PaySvcRs { get; set; }
+        }
+
+        public class ElectricityPaymentResRoot
+        {
+            public Response Response { get; set; }
+        }
+
+        public class SignonProfile
+        {
+            public string Sender { get; set; }
+            public string Receiver { get; set; }
+            public string MsgCode { get; set; }
+            public string Version { get; set; }
+        }
+
+        public class SignonRs
+        {
+            public DateTime ClientDt { get; set; }
+            public string CustLangPref { get; set; }
+            public DateTime ServerDt { get; set; }
+            public string Language { get; set; }
+            public SignonProfile SignonProfile { get; set; }
+        }
+
+        public class Status
+        {
+            public string StatusCode { get; set; }
+            public string Severity { get; set; }
+            public string StatusDesc { get; set; }
+        }
+
+        public class Status2
+        {
+            public string StatusCode { get; set; }
+            public string Severity { get; set; }
+            public string StatusDesc { get; set; }
+        }
+
+
+    }
+
+
+
+
+    namespace FawryAPI.FawryCSPPaymentReqDTO
+    {
+        public class CSPPaymentInputDTO
+        {
+            public string billingAcct { get; set; }
+
+            public string extraBillingAcct { get; set; }
+
+            public string billerRefInfo { get; set; }
+
+            //  public string notifyMobile { get; set; }
+
+            public string requestId { get; set; }
+
+            public string asyncRequestId { get; set; }
+
+            public string posSerial { get; set; }
+
+            public string billTypeCode { get; set; }
+
+            public string amount { get; set; }
+
+            public string paymentId { get; set; }
+
+
 
 
         }
 
 
 
+        public class CurAmt
+        {
+            public string Amt { get; set; }
+            public string CurCode { get; set; }
+        }
 
- }
+        public class CustomProperties
+        {
+            public List<CustomProperty> CustomProperty { get; set; }
+        }
+
+        public class CustomProperty
+        {
+            public string Key { get; set; }
+            public string Value { get; set; }
+        }
+
+        public class DepAccIdFrom
+        {
+            public string AcctId { get; set; }
+            public string SecureAcctKey { get; set; }
+            public string AcctType { get; set; }
+            public string AcctCur { get; set; }
+        }
+
+        public class MsgRqHdr
+        {
+            public NetworkTrnInfo NetworkTrnInfo { get; set; }
+            public string ClientTerminalSeqId { get; set; }
+            public CustomProperties CustomProperties { get; set; }
+        }
+
+        public class NetworkTrnInfo
+        {
+            public string OriginatorCode { get; set; }
+            public string TerminalId { get; set; }
+        }
+
+        public class PaySvcRq
+        {
+            public string RqUID { get; set; }
+            public MsgRqHdr MsgRqHdr { get; set; }
+            public PmtAddRq PmtAddRq { get; set; }
+        }
+
+        public class PmtAddRq
+        {
+            public List<PmtInfo> PmtInfo { get; set; }
+        }
+
+        public class PmtInfo
+        {
+            public string BillingAcct { get; set; }
+            public string BillRefNumber { get; set; }
+            //  public string NotifyMobile { get; set; }
+            public string BillTypeCode { get; set; }
+            public string BankId { get; set; }
+            public string PmtType { get; set; }
+            public string DeliveryMethod { get; set; }
+            public CurAmt CurAmt { get; set; }
+            public DepAccIdFrom DepAccIdFrom { get; set; }
+            public string PmtMethod { get; set; }
+            public string PrcDt { get; set; }
+        }
+
+        public class Request
+        {
+            public SignonRq SignonRq { get; set; }
+            public string IsRetry { get; set; }
+            public PaySvcRq PaySvcRq { get; set; }
+        }
+
+        public class CSPPaymentRootReq
+        {
+            public Request Request { get; set; }
+        }
+
+        public class SignonProfile
+        {
+            public string Sender { get; set; }
+            public string Receiver { get; set; }
+            public string MsgCode { get; set; }
+            public string Version { get; set; }
+        }
+
+        public class SignonRq
+        {
+            public DateTime ClientDt { get; set; }
+            public string CustLangPref { get; set; }
+            public string SuppressEcho { get; set; }
+            public SignonProfile SignonProfile { get; set; }
+        }
+
+
+
+
+    }
+
+
+
+    namespace FawryAPI.FawryCSPPaymentResDTO
+    {
+        public class Balance
+        {
+            [JsonProperty("Balance")]
+            public double balance { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class CurAmt
+        {
+            public decimal Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class CustomProperties
+        {
+            public List<CustomProperty> CustomProperty { get; set; }
+        }
+
+        public class CustomProperty
+        {
+            public string Key { get; set; }
+            public string Value { get; set; }
+        }
+
+        public class DepAccIdFrom
+        {
+            public string AcctId { get; set; }
+            public string AcctType { get; set; }
+            public string AcctCur { get; set; }
+            public Balance Balance { get; set; }
+        }
+
+        public class FeesAmt
+        {
+            public decimal Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class MsgRqHdr
+        {
+            public NetworkTrnInfo NetworkTrnInfo { get; set; }
+            public string ClientTerminalSeqId { get; set; }
+            public CustomProperties CustomProperties { get; set; }
+        }
+
+        public class NetworkTrnInfo
+        {
+            public string OriginatorCode { get; set; }
+            public string TerminalId { get; set; }
+        }
+
+        public class PaySvcRs
+        {
+            public string RqUID { get; set; }
+            public string AsyncRqUID { get; set; }
+            public MsgRqHdr MsgRqHdr { get; set; }
+            public Status Status { get; set; }
+            public PmtAddRs PmtAddRs { get; set; }
+        }
+
+        public class PmtAddRs
+        {
+            public List<PmtInfoVal> PmtInfoVal { get; set; }
+        }
+
+        public class PmtInfo
+        {
+            public string CorrelationUID { get; set; }
+            public string BillingAcct { get; set; }
+            public int BillTypeCode { get; set; }
+            public string BankId { get; set; }
+            public string PmtType { get; set; }
+            public string DeliveryMethod { get; set; }
+            public CurAmt CurAmt { get; set; }
+            public FeesAmt FeesAmt { get; set; }
+            public DepAccIdFrom DepAccIdFrom { get; set; }
+            public string PmtMethod { get; set; }
+            public string PrcDt { get; set; }
+        }
+
+        public class PmtInfoVal
+        {
+            public Status status { get; set; }
+            public List<PmtTransId> PmtTransId { get; set; }
+            public PmtInfo PmtInfo { get; set; }
+        }
+
+        public class PmtTransId
+        {
+            public string PmtId { get; set; }
+            public string PmtIdType { get; set; }
+            public DateTime CreatedDt { get; set; }
+        }
+
+        public class Response
+        {
+            public SignonRs SignonRs { get; set; }
+            public PaySvcRs PaySvcRs { get; set; }
+        }
+
+        public class CSPPaymentResRoot
+        {
+            public Response Response { get; set; }
+        }
+
+        public class SignonProfile
+        {
+            public string Sender { get; set; }
+            public string Receiver { get; set; }
+            public string MsgCode { get; set; }
+            public string Version { get; set; }
+        }
+
+        public class SignonRs
+        {
+            public DateTime ServerDt { get; set; }
+            public string Language { get; set; }
+            public SignonProfile SignonProfile { get; set; }
+        }
+
+        public class Status
+        {
+            public int StatusCode { get; set; }
+            public string Severity { get; set; }
+            public string StatusDesc { get; set; }
+        }
+
+        public class Status2
+        {
+            public int StatusCode { get; set; }
+            public string Severity { get; set; }
+            public string StatusDesc { get; set; }
+        }
+    }
+}
 
