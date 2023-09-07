@@ -780,6 +780,9 @@ namespace MomknServices.Controllers
                     catch (WebException ex)
                     {
 
+                        sb.Append(Environment.NewLine + " exception >>> " + ex.Message);
+                        File.AppendAllText(filePath, sb.ToString());
+                        sb.Clear();
                         RequestStatus = 3;
                         DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
                         TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
@@ -804,6 +807,9 @@ namespace MomknServices.Controllers
                 }
                 catch (SqlException sqlex)
                 {
+                    sb.Append(Environment.NewLine + " exception >>> " + sqlex.Message);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     RequestStatus = 3;
                     DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
                     if (sqlex.Message.Contains("Cannot insert duplicate key"))

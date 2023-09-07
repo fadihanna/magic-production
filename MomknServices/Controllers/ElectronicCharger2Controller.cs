@@ -488,7 +488,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                baseAddress = string.Format("http://localhost:8100/api/Momken/ElectronicCharger?MobileNo={0}&Amount={1}&NetworkId={2}&serviceID={3}&requestId={4}&originalAmount={5}", mobile, amount, networkId, serviceID, request_id, originalAmount);
+                baseAddress = string.Format("http://localhost:8200/api/Momken/ElectronicCharger?MobileNo={0}&Amount={1}&NetworkId={2}&serviceID={3}&requestId={4}&originalAmount={5}", mobile, amount, networkId, serviceID, request_id, originalAmount);
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
