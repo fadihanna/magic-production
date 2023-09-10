@@ -7,7 +7,7 @@ using System.Web;
 
 namespace MomknServices.Models
 {
-  
+
     public class InquiryResponse
     {
         public InquiryResponse()
@@ -15,7 +15,7 @@ namespace MomknServices.Models
             Data = new List<data>();
         }
 
-       
+
         public int Code { get; set; }
         public string Message { get; set; }
         public string Description { get; set; }
@@ -31,6 +31,12 @@ namespace MomknServices.Models
         public List<data> Data { get; set; }
 
         public List<Invoices> Invoices { get; set; }
+        public string epaybillrec { get; set; }
+        //  public string MobileNumber { get; set; } // added by george for fawry
+        public string asyncReqyestId { get; set; } // added by george for fawry
+        public string extraBillingAcctKey { get; set; } // added by george for fawry
+        public string pmtrefInfo { get; set; } // added by george for fawry
+        public string billerTypeCode { get; set; } // added by george for fawry
 
     }
 
