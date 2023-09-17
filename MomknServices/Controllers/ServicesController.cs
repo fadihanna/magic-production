@@ -696,7 +696,7 @@ namespace MomknServices.Controllers
 
                             var feesRequest = new FeesRequest()
                             {
-
+                                Amount = model.Amount,
                                 Brn = model.Brn,
                                 ServiceListVersion = "1",
                                 Version = "1"
@@ -1910,6 +1910,7 @@ namespace MomknServices.Controllers
             SPR.Description = customerName;
             SPR.ProviderTransactionID = paymentResponse.ProviderTransactionID;
             SPR.BillingAccount = paymentResponse.BillingAccount;
+            SPR.AddedTime = !string.IsNullOrEmpty(SPR.AddedTime) ? Convert.ToDateTime(SPR.AddedTime).ToString("dd/MM/yyyy hh:mm tt") : SPR.AddedTime;
             if (ProviderServiceRequestID != 0)
             {
                 //Logging Client Response
@@ -3785,6 +3786,7 @@ namespace MomknServices.Controllers
             SPR.Description = customerName;
             SPR.ProviderTransactionID = paymentResponse.ProviderTransactionID;
             SPR.BillingAccount = paymentResponse.BillingAccount;
+            SPR.AddedTime = !string.IsNullOrEmpty(SPR.AddedTime) ? Convert.ToDateTime(SPR.AddedTime).ToString("dd/MM/yyyy hh:mm tt") : SPR.AddedTime;
             if (ProviderServiceRequestID != 0)
             {
                 //Logging Client Response
@@ -6063,8 +6065,8 @@ namespace MomknServices.Controllers
                     {
                         Code = 200,
                         Message = "عمليه ناجحه",
-                        TotalAmount = decimal.Parse(originalAmount.ToString()) + decimal.Parse(fees.ToString()),
-                        Amount = decimal.Parse(originalAmount.ToString()),
+                        TotalAmount = Model.Amount + decimal.Parse(fees.ToString()),
+                        Amount = decimal.Parse(Model.Amount.ToString()),
                         Data = datalist,
                         Fees = decimal.Parse(fees.ToString()),
                         Brn = Model.Brn
@@ -6164,10 +6166,19 @@ namespace MomknServices.Controllers
                     }
                     else
                     {
+                        var errorMessage = "عمليه فاشلة";
+                        if (!string.IsNullOrEmpty(fawryPaymentres.Response.PaySvcRs.Status.StatusDesc))
+                        {
+                            if (fawryPaymentres.Response.PaySvcRs.Status.StatusDesc.Contains("Payment Amount is less than allowed Payment amount"))
+                            {
+                                errorMessage = "المبلغ المدفوع اقل من الحد الادني";
+                            }
+                        }
+
                         payResponse = new SIPayRes()
                         {
                             Code = "-1",
-                            Message = "عمليه فاشلة"
+                            Message = errorMessage
 
                         };
                     }
