@@ -59,7 +59,7 @@ namespace MomknServices.Controllers
         public VoucherRes EvoucherBulk([FromBody] Voucher model)
         {
             //voucher 10 and voucher fakka 10 from bee
-            if (model.Service_ID == "221" || model.Service_ID == "4740")
+            if (model.Service_ID == "221" || model.Service_ID == "4740" || model.Service_ID == "7202")
             {
                 UserData LoginedUser = new Models.UserData();
                 LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);

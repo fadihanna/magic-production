@@ -408,14 +408,29 @@ namespace MomknServices.Controllers
                     }
                     else
                     {
-                        inquiryResponse = new universityEfinance()
+                        if (!string.IsNullOrEmpty(response) && response.Contains("No bill found for the mentioned customer"))
                         {
-                            Code = "-1",
-                            Message = "خطا عام",
-                            Total_Amount = "0",
-                            Request_id_inquiry = ProviderServiceRequestID.ToString(),
-                            Invoices = null
-                        };
+
+                            inquiryResponse = new universityEfinance()
+                            {
+                                Code = "-1",
+                                Message = "لا توجد فواتير مستحقة على العميل",
+                                Total_Amount = "0",
+                                Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                                Invoices = null
+                            };
+                        }
+                        else
+                        {
+                            inquiryResponse = new universityEfinance()
+                            {
+                                Code = "-1",
+                                Message = "خطا عام",
+                                Total_Amount = "0",
+                                Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                                Invoices = null
+                            };
+                        }
                     }
                 }
             }

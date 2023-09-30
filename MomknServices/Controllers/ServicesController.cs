@@ -156,7 +156,7 @@ namespace MomknServices.Controllers
 
             if (ServiceID == 579)
                 return I = WEMobileInquiry(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 513 || ServiceID == 514)
+            else if (ServiceID == 513 || ServiceID == 514 || ServiceID == 990 || ServiceID == 646)
                 return I = KhalesInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 915 || ServiceID == 916 || ServiceID == 918
                 || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514 || ServiceID == 921)
@@ -165,7 +165,7 @@ namespace MomknServices.Controllers
                 return I = ZahaInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 638)
                 return I = WEMobileInquiry(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987)
+            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 || ServiceID == 988 || ServiceID == 989 || ServiceID == 970)
                 return I = Fawry_CommonInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 508)
                 return I = MasaryInquiry(LoginedUser, ServiceID, Model);
@@ -180,7 +180,7 @@ namespace MomknServices.Controllers
                 return I = CustomInsuranceInquiryMomkn(LoginedUser, ServiceID, Model);
             else if (D.ServiceID == 72 || ServiceID == 651 || ServiceID == 775 || ServiceID == 778 || ServiceID == 646 || ServiceID == 909)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
                 return I = CustomInsuranceInquiry(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767 || ServiceID == 976)
+            else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767)
                 return I = CustomInstallmentsInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 450 || ServiceID == 651)
                 return I = CustomOnLineInquiry(LoginedUser, ServiceID, Model);
@@ -224,12 +224,7 @@ namespace MomknServices.Controllers
                 F = InquireFeesById(Model, ServiceID);
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
             }
-            else if (ServiceID == 976)
-            {
-                F = InquireFeesById(Model, ServiceID);
-                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
-            }
-            else if (ServiceID == 513 || ServiceID == 514)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
+            else if (ServiceID == 513 || ServiceID == 514 || ServiceID == 990 || ServiceID == 646)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
             {
                 //F = GetFees(Model, ServiceID);
                 F = KhalesFees_IN(Model, D.ServiceID, int.Parse(LoginedUser.UserId));
@@ -247,7 +242,7 @@ namespace MomknServices.Controllers
                 F = EfinanaceFees_IN(Model, D.ServiceID, int.Parse(LoginedUser.UserId));
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
             }
-            else if (ServiceID == 915 || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514 || ServiceID == 921)
+            else if (ServiceID == 915 || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514 || ServiceID == 921 || ServiceID == 646)
             {
                 F = EfinanaceFees_Common(Model, D.ServiceID, int.Parse(LoginedUser.UserId));
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
@@ -281,7 +276,7 @@ namespace MomknServices.Controllers
                 };
 
             }
-            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987)
+            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 || ServiceID == 988 || ServiceID == 989 || ServiceID == 970)
             {
                 F = FawryFees_Common(Model, ServiceID, UserId);
             }
@@ -432,18 +427,18 @@ namespace MomknServices.Controllers
 
             if (ServiceID == 638)
                 return Response = WEMobilePayment(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 513 || ServiceID == 514)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
+            else if (ServiceID == 513 || ServiceID == 514 || ServiceID == 990 || ServiceID == 646)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
                 return Response = KhalesPayment(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987)
+            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 || ServiceID == 988 || ServiceID == 989 || ServiceID == 970)
                 return Response = FawryPayment_Common(LoginedUser, ServiceID, Model);
             else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 508)
                 return Response = MasaryPaymentResponse(LoginedUser, ServiceID, Model);
             else if (ServiceID == 777 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904
                 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907 || ServiceID == 908
                 || ServiceID == 910 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968
-                || ServiceID == 969 || ServiceID == 970 || ServiceID == 976 || ServiceID == 385)
+                || ServiceID == 969 || ServiceID == 970 || ServiceID == 385)
                 return Response = BeePaymentResponse(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767 || ServiceID == 976)
+            else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767)
                 return Response = CustomInstallmentsPayment(LoginedUser, ServiceID, Model);
             else if (ServiceID == 915 || ServiceID == 921)
                 return Response = EfinanceCommonPayment(LoginedUser, ServiceID, Model);
@@ -716,7 +711,7 @@ namespace MomknServices.Controllers
 
                                 string paymentId = NewRequestId + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy");
 
-                                paymentResponse = FawryCommonPayment_API(int.Parse(D.OldDenominationID), model, PaymentrequestID, Fees.ToString(), TotalAmount.ToString(), NewRequestId, LoginedUser.ChannelIdentifier, /*mobile,*/paymentId);
+                                paymentResponse = FawryCommonPayment_API(int.Parse(D.OldDenominationID), model, PaymentrequestID, Fees.ToString(), model.Amount.ToString(), NewRequestId, LoginedUser.ChannelIdentifier, /*mobile,*/paymentId);
 
                                 DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertCallBackWE", NewRequestId, D.ID, model.BillingAccount);
 
@@ -1516,7 +1511,7 @@ namespace MomknServices.Controllers
             {
                 Denomination D = DB_Denomination.GetDenominationsDetails(ServiceID);
 
-                if (D != null && ServiceID != 778)
+                if (D != null)
                 {
                     DenominationServiceProvider DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(ServiceID);
                     try
@@ -1586,7 +1581,7 @@ namespace MomknServices.Controllers
             {
                 Denomination D = DB_Denomination.GetDenominationsDetails(ServiceID);
 
-                if (D != null && ServiceID != 778)
+                if (D != null)
                 {
                     DenominationServiceProvider DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(ServiceID);
                     try
@@ -3427,11 +3422,21 @@ namespace MomknServices.Controllers
                                 ServiceListVersion = "1",
                                 Version = "1"
                             };
-                            //var feesModel = GetFees(feesRequest, ServiceID);// GetServicesFees(ServiceID, Model.Amount.ToString());
-                            var feesModel = EfinanaceFees_IN(feesRequest, ServiceID, UserId);// GetServicesFees(ServiceID, Model.Amount.ToString());
-                            Fees = feesModel.Fees;
-                            TotalAmount = Model.Amount + Fees;
-
+                            FeesResponse feesModel = null;
+                            if (ServiceID == 990)
+                            {
+                                //var feesModel = GetFees(feesRequest, ServiceID);// GetServicesFees(ServiceID, Model.Amount.ToString());
+                                feesModel = KhalesFees_IN(feesRequest, ServiceID, UserId);// GetServicesFees(ServiceID, Model.Amount.ToString());
+                                Fees = feesModel.Fees;
+                                TotalAmount = Model.Amount + Fees;
+                            }
+                            else
+                            {
+                                //var feesModel = GetFees(feesRequest, ServiceID);// GetServicesFees(ServiceID, Model.Amount.ToString());
+                                feesModel = EfinanaceFees_IN(feesRequest, ServiceID, UserId);// GetServicesFees(ServiceID, Model.Amount.ToString());
+                                Fees = feesModel.Fees;
+                                TotalAmount = Model.Amount + Fees;
+                            }
                             if (TotalAmount <= cBalance)
                             {
                                 ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(3, 1, Model.BillingAccount, Model.Brn, D.ID, int.Parse(LoginedUser.UserId));
@@ -3440,7 +3445,7 @@ namespace MomknServices.Controllers
 
                                 NewRequestId = DB_Request.AddRequest(Model.HostTransactionId, Convert.ToInt32(LoginedUser.AccountID), ServiceID, float.Parse(Model.Amount.ToString()), Model.BillingAccount, LoginedUser.ChannelIdentifier);
 
-                                string requestId = NewRequestId + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy") + "-" + Model.BillingAccount;
+                                string requestId = NewRequestId + "-" + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy");
 
                                 paymentResponse = KhalesPayment_IN(int.Parse(D.OldDenominationID), Model, requestId, Fees.ToString(), NewRequestId, inquiryResponse.DateFrom, inquiryResponse.DateTo);//new JavaScriptSerializer().Deserialize<SIPayRes>("{\n    \"TransactionId\": \"11509361\",\n    \"Invoice_num\": \"13799861\",\n    \"Code\": \"200\",\n    \"عمليه ناجحه\": \"Message \",\n    \"AddedTime\": \"03/07/2022 06:03:34 PM\",\n    \"BalanceNow\": \"122716.085\",\n    \"TotalWithAddedMoney\": \"1333\",\n    \"Total_Amount\": \"13\",\n    \"AddedMoney\": \"10\",\n    \"ProviderTransactionID\": \"12120574\",\n    \"Data\": []\n  }");// 
 
@@ -3801,18 +3806,8 @@ namespace MomknServices.Controllers
             SIPayRes paymentResponse = new SIPayRes();
             try
             {
-                //set serviceId form momkn
-                string newServiceId = serviceId;
-                switch (serviceId)
-                {
-                    case "976":
-                        newServiceId = "1260";
-                        break;
-                    default:
-                        break;
-                }
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/WEBillPayment?serviceId={0}", newServiceId);
+                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/WEBillPayment?serviceId={0}", serviceId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -3855,21 +3850,11 @@ namespace MomknServices.Controllers
         }
         private InquiryResponse Taqa_NatGas_Inquiry_Result(int ServiceID, InquiryRequest Model)
         {
-            //set serviceId form momkn
-            int newServiceId = ServiceID;
-            switch (ServiceID)
-            {
-                case 976:
-                    newServiceId = 1260;
-                    break;
-                default:
-                    break;
-            }
             InquiryResponse inquiryResponse = new InquiryResponse();
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/WEBillInquiry?serviceID={0}", newServiceId);
+                string BaseAddress = string.Format("http://localhost:8100/api/Momken/WEBillInquiry?serviceID={0}", ServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -3975,18 +3960,8 @@ namespace MomknServices.Controllers
             FeesResponse feesModel = new FeesResponse();
             try
             {
-                //set serviceId form momkn
-                int newServiceId = ServiceID;
-                switch (ServiceID)
-                {
-                    case 976:
-                        newServiceId = 1260;
-                        break;
-                    default:
-                        break;
-                }
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEfinance/Fees?serviceId={0}", newServiceId);
+                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEfinance/Fees?serviceId={0}", ServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -4357,7 +4332,10 @@ namespace MomknServices.Controllers
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";
                 httpWebRequest.Timeout = 120000;
-                string additionInfo = @"<AdditionInfo>"
+                string additionInfo = string.Empty;
+                if (!string.IsNullOrEmpty(dateFrom) && !string.IsNullOrEmpty(dateTo))
+                {
+                    additionInfo = @"<AdditionInfo>"
                                     + "<Values>"
                                       + "<Key>DateFrom</Key>"
                                       + "<Value>" + Convert.ToDateTime(dateFrom).ToString("MM-yyyy") + "</Value>"
@@ -4367,6 +4345,7 @@ namespace MomknServices.Controllers
                                       + "<Value>" + Convert.ToDateTime(dateTo).ToString("MM-yyyy") + "</Value>"
                                     + "</Values>"
                                   + "</AdditionInfo>";
+                }
                 string body = @"<EFBPS><SignonRq><ClientDt>2023-08-13T15:17:02.862</ClientDt><LanguagePref>ar-eg</LanguagePref><SignonProfile><Sender>0057</Sender>
                                 <Receiver>EPAY</Receiver><MsgCode>RPADVRQ</MsgCode></SignonProfile></SignonRq><BankSvcRq><RqUID>" + requestId +
                                 "</RqUID><PmtAdviceRq><EPayBillRecID>" + epayBillRec + "</EPayBillRecID><PmtRec><PmtTransId><PmtId>" + request +
@@ -5946,7 +5925,7 @@ namespace MomknServices.Controllers
 
                             var customerName = string.Empty;
                             if (!string.IsNullOrEmpty(fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo))
-                                customerName = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.ToString();
+                                customerName = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.Replace(";", Environment.NewLine);
                             else if (fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties?.CustomProperty != null
                                 && fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties.CustomProperty.Count > 0)
                             {
@@ -6172,6 +6151,10 @@ namespace MomknServices.Controllers
                             if (fawryPaymentres.Response.PaySvcRs.Status.StatusDesc.Contains("Payment Amount is less than allowed Payment amount"))
                             {
                                 errorMessage = "المبلغ المدفوع اقل من الحد الادني";
+                            }
+                            else if (fawryPaymentres.Response.PaySvcRs.Status.StatusDesc.Contains("Payment Amount validation Error"))
+                            {
+                                errorMessage = "لا يمكن تجزئة عملية الدفع";
                             }
                         }
 

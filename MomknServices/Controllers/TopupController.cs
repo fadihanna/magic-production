@@ -92,11 +92,11 @@ namespace MomknServices.Controllers
             // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
             return result;
         }
-        public static decimal GetServiceCharge(int NetworkId, string amount)
+        public static TopupValue GetServiceCharge(int NetworkId, string amount)
         {
             string response = string.Empty;
             decimal charge = 0;
-            FeesOutputDTO feesOutputDTO = null;
+            TopupValue feesOutputDTO = null;
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
@@ -114,13 +114,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     response = streamReader.ReadToEnd();
-                    feesOutputDTO = new JavaScriptSerializer().Deserialize<FeesOutputDTO>(response);
-                    charge = decimal.Parse(feesOutputDTO.value);
+                    feesOutputDTO = new JavaScriptSerializer().Deserialize<TopupValue>(response);
                 }
             }
             catch (Exception ex) { }
             // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
-            return charge;
+            return feesOutputDTO;
         }
         [HttpGet]
         [Tokenization]
@@ -206,7 +205,16 @@ namespace MomknServices.Controllers
                         }
                         else
                         {
-                            Fees = GetServiceCharge(int.Parse(network_id), value);
+                            var feeResponse = GetServiceCharge(int.Parse(network_id), value);
+                            var oldDenominationID = dt.Rows[0][0].ToString();
+                            if (network_id == "3" && int.Parse(oldDenominationID) >= 139)
+                            {
+                                return feeResponse;
+                            }
+                            else
+                            {
+                                Fees = decimal.Parse(feeResponse.Value);
+                            }
                         }
                     }
 
