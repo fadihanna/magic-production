@@ -336,48 +336,6 @@ namespace MomknServices.Controllers
                                                             }
 
                                                         }
-                                                        else if (responseString.Contains("timed out") || PR.StatusCode == 720)
-                                                        {
-
-                                                            Message_code = "200";
-
-
-                                                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_test]",
-                                                                                            Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
-                                                                                             (added_money)
-                                                                                             , 1,
-                                                                                             UserId, customer_name, "", 0, Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId));
-
-
-                                                            RequestStatus = 4;
-                                                            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-
-                                                            log_in.invoice_num = DepositeId.ToString();
-
-                                                            TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
-                                                                             (added_money)), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
-
-                                                            log_in.Request_id = D.ID + "-" + NewRequestId;
-
-                                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
-
-                                                            //if(PR.StatusCode==720)
-                                                            //    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
-
-
-                                                            log_in.accountName = customer_name;
-                                                            log_in.phoneNumber = Tele_code + Tele_number;
-                                                            log_in.Tele_code = Tele_code;
-                                                            log_in.Tele_number = Tele_number;
-                                                            log_in.addedmoney = added_money.ToString();
-                                                            log_in.AddedTime = DateTime.Now.ToString();
-                                                            log_in.brn = "0";
-
-                                                            log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
-                                                            Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
-                                                            commission.Exeucte();
-                                                        }
-
                                                         else
                                                         {
                                                             DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
@@ -404,12 +362,11 @@ namespace MomknServices.Controllers
 
                                                             Message_code = "200";
 
-
-                                                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_test]",
+                                                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
                                                                                             Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
                                                                                              (added_money)
                                                                                              , 1,
-                                                                                             UserId, customer_name, "", CheckTrxnO["providerPaymentId"].ToString(), Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId));
+                                                                                             UserId, customer_name, "", ProviderServiceRequestID, Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.KHDTransId));
 
 
                                                             RequestStatus = 2;
@@ -418,8 +375,6 @@ namespace MomknServices.Controllers
 
                                                             TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
                                                                             (added_money)), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
-
-                                                            Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
 
                                                             log_in.Request_id = D.ID + "-" + NewRequestId;
 
@@ -449,48 +404,6 @@ namespace MomknServices.Controllers
                                                         }
 
                                                     }
-                                                    else if (responseString.Contains("timed out") || PR.StatusCode == 720)
-                                                    {
-
-                                                        Message_code = "200";
-
-
-                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_test]",
-                                                                                        Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
-                                                                                         (added_money)
-                                                                                         , 1,
-                                                                                         UserId, customer_name, "", 0, Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId));
-
-
-                                                        RequestStatus = 4;
-                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-
-                                                        log_in.invoice_num = DepositeId.ToString();
-
-                                                        TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
-                                                                         (added_money)), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
-
-                                                        //if(PR.StatusCode==720)
-                                                        //    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
-
-                                                        log_in.Request_id = D.ID + "-" + NewRequestId;
-
-                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
-
-
-                                                        log_in.accountName = customer_name;
-                                                        log_in.phoneNumber = Tele_code + Tele_number;
-                                                        log_in.Tele_code = Tele_code;
-                                                        log_in.Tele_number = Tele_number;
-                                                        log_in.addedmoney = added_money.ToString();
-                                                        log_in.AddedTime = DateTime.Now.ToString();
-                                                        log_in.brn = "0";
-
-                                                        log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
-                                                        Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
-                                                        commission.Exeucte();
-                                                    }
-
                                                     else
                                                     {
                                                         DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
@@ -563,46 +476,6 @@ namespace MomknServices.Controllers
                                                     }
 
                                                 }
-                                                else if (responseString.Contains("timed out") || PR.StatusCode == 720)
-                                                {
-
-                                                    Message_code = "200";
-
-
-                                                    DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_test]",
-                                                                                    Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
-                                                                                     (added_money)
-                                                                                     , 1,
-                                                                                     UserId, customer_name, "", 0, Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId));
-
-
-                                                    RequestStatus = 4;
-                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-
-                                                    log_in.invoice_num = DepositeId.ToString();
-
-                                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
-                                                                     (added_money)), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
-
-                                                    //if(PR.StatusCode==720)
-                                                    //    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
-
-                                                    log_in.Request_id = D.ID + "-" + NewRequestId;
-
-                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
-
-
-                                                    log_in.accountName = customer_name;
-                                                    log_in.phoneNumber = Tele_code + Tele_number;
-                                                    log_in.Tele_code = Tele_code;
-                                                    log_in.Tele_number = Tele_number;
-                                                    log_in.addedmoney = added_money.ToString();
-                                                    log_in.AddedTime = DateTime.Now.ToString();
-                                                    log_in.brn = "0";
-
-                                                    log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
-                                                }
-
                                                 else
                                                 {
                                                     DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
@@ -620,47 +493,6 @@ namespace MomknServices.Controllers
                                             DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
                                             Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
                                         }
-
-                                    }
-                                    else if (responseString.Contains("timed out") || String.IsNullOrEmpty(responseString))
-                                    {
-                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, UserId);
-                                        Message_code = "200";
-
-
-                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_test]",
-                                                                        Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
-                                                                        added_money
-                                                                         , 1,
-                                                                         UserId, customer_name, "", "0", Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId));
-
-
-                                        RequestStatus = 2;
-                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-
-                                        log_in.invoice_num = DepositeId.ToString();
-                                        TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
-                                                                       (added_money)), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
-
-
-                                        //if(PR.StatusCode==720)
-                                        //    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
-
-
-                                        log_in.Request_id = D.ID + "-" + NewRequestId;
-
-                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
-
-
-                                        log_in.accountName = customer_name;
-                                        log_in.phoneNumber = Tele_code + Tele_number;
-                                        log_in.Tele_code = Tele_code;
-                                        log_in.Tele_number = Tele_number;
-                                        log_in.addedmoney = added_money.ToString();
-                                        log_in.AddedTime = DateTime.Now.ToString();
-                                        log_in.brn = "0";
-
-                                        log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
 
                                     }
                                     else

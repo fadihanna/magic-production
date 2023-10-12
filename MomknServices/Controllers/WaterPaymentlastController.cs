@@ -16,6 +16,7 @@ using System.Configuration;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using System.Linq;
+using System.Text;
 
 namespace MomknServices.Controllers
 {
@@ -38,178 +39,6 @@ namespace MomknServices.Controllers
 
         }
 
-
-
-
-        private string get_invoice_message(string mobile_number, string tot_added)
-        {
-            string msg = DB.ExecuteScalar(ConnectionString2, CommandType.Text, "select msg from messages where servid=140").ToString();
-            return msg + " " + mobile_number + " بقيمة " + (decimal.Parse(tot_added.ToString())).ToString();
-
-
-
-        }
-
-
-        private MessageInfoDetails checkEligibility_valid(string request_id_inquiry, string account_number, int service_id, int userid, string Bill_Number, string ePay_Bill_Record_ID, string billRecId, string paymentRefInfo, string billingAccount)
-        {
-
-
-            MessageInfoDetails cls = new MessageInfoDetails();
-            string feesAmounts_ = "";
-            string paymentAmounts_ = "";
-            string amount_ = "";
-
-            var result = "";
-            request_id = get_request_id(account_number, service_id, userid);
-
-            try
-            {
-                DataSet myDataSet = DB.ExecuteDataset(ConnectionString2, "get_electricity_details", int.Parse(request_id_inquiry));
-
-
-                feesAmounts_ = Convert.ToString(myDataSet.Tables[0].Rows[0]["feesAmounts"]);
-                paymentAmounts_ = Convert.ToString(myDataSet.Tables[0].Rows[0]["paymentAmounts"]);
-                amount_ = Convert.ToString(myDataSet.Tables[0].Rows[0]["amount"]);
-
-
-                if (!string.IsNullOrEmpty(amount_) && Single.Parse(amount_) > 0)
-                {
-
-                    //Integeration.Instance.DenominationID = DenominationId;
-                    Integeration.Instance.GetPSC(PSC, DenominationId);
-                    var baseAddress = PSC[0] + "paymentBills";
-
-                    var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
-                    http.Headers.Add(HttpRequestHeader.Authorization, "Basic " + Convert.ToBase64String(System.Text.ASCIIEncoding.ASCII.GetBytes(PSC[2] + ":" + PSC[3])));
-
-                    http.ContentType = "application/json";
-                    http.Method = "POST";
-                    http.Timeout = int.Parse(PSC[1]);
-
-
-
-                    List<feesAmounts> feesAmounts = new JavaScriptSerializer().Deserialize<List<feesAmounts>>(Convert.ToString(feesAmounts_));
-                    List<paymentAmounts> paymentAmounts = new JavaScriptSerializer().Deserialize<List<paymentAmounts>>(Convert.ToString(paymentAmounts_));
-
-                    using (var streamWriter = new StreamWriter(http.GetRequestStream()))
-                    {
-
-
-
-
-
-
-
-
-                        string json_new = new JavaScriptSerializer().Serialize(new
-                        {
-
-
-                            billingAccount = billingAccount,
-                            transactionId = request_id,
-                            billerId = service_id,
-                            billNumber = Bill_Number,
-                            billRecId = ePay_Bill_Record_ID,
-                            paymentRefInfo = paymentRefInfo,
-                            feesAmounts,
-                            paymentAmounts
-
-                        });
-
-
-                        streamWriter.Write(json_new);
-                    }
-
-                    HttpStatusCode statusCode;
-
-                    var httpResponse = (HttpWebResponse)http.GetResponse();
-                    statusCode = httpResponse.StatusCode;
-
-                    using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
-                    {
-                        result = streamReader.ReadToEnd();
-                        DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set Provider_Response='" + result + "' where Id='" + request_id + "'");
-
-                        if (Convert.ToString(statusCode) == "OK")
-                        {
-                            cls.StateCode = 200;
-                            cls.MessageDetails = result;
-                            cls.StateMessage = "sucsseed";
-                            cls.request_id = request_id.ToString();
-                            cls.Amount = Convert.ToString(amount_);
-                            DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + account_number + "',Address='" + account_number + "',amount='" + decimal.Parse(amount_) + "',Code='" + cls.StateCode + "',paymentAmounts='" + paymentAmounts_.ToString() + "',feesAmounts='" + feesAmounts_.ToString() + "' where Id='" + request_id + "'");
-
-
-
-
-
-                        }
-                        else
-                        {
-                            cls.StateCode = -1;
-                            cls.MessageDetails = result;
-                            cls.StateMessage = result;
-                            cls.request_id = request_id.ToString();
-                            cls.Amount = Convert.ToString(amount_);
-                            DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + account_number + "',Address='" + account_number + "',amount='" + decimal.Parse(amount_) + "',Code='" + cls.StateCode + "',paymentAmounts='" + paymentAmounts_.ToString() + "',feesAmounts='" + feesAmounts_.ToString() + "' where Id='" + request_id + "'");
-
-
-
-                        }
-
-
-
-
-
-
-
-                    }
-                }
-                else
-                {
-                    cls.StateCode = -1;
-                    cls.MessageDetails = "القيمة فارغة";
-                    cls.StateMessage = "القيمة فارغة";
-                    cls.request_id = request_id.ToString();
-
-                    DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + account_number + "',Address='" + account_number + "',amount='" + decimal.Parse(amount_) + "',Code='" + cls.StateCode + "',paymentAmounts='" + paymentAmounts_.ToString() + "',feesAmounts='" + feesAmounts_.ToString() + "' where Id='" + request_id + "'");
-
-
-                }
-
-
-
-
-            }
-            catch (System.Exception ex)
-            {
-
-                cls.StateCode = -1;
-                cls.MessageDetails = ex.Message;
-                cls.request_id = request_id.ToString();
-                DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + account_number + "',Address='" + account_number + "',amount='" + decimal.Parse(amount_) + "',Code='" + cls.StateCode + "',paymentAmounts='" + paymentAmounts_.ToString() + "',feesAmounts='" + feesAmounts_.ToString() + "' where Id='" + request_id + "'");
-
-
-            }
-
-            return cls;
-
-        }
-        private int get_request_id(string account_number, int serv_id, int userid)
-        {
-            int req_id;
-
-
-
-            req_id = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Electricity_log_actions",
-                                                                          account_number, userid,
-                                                                       Convert.ToString(serv_id)));
-
-            DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set ServicesId='" + ServId + "',transactions_types_id=1 where Id='" + req_id + "'");
-
-            return req_id;
-        }
         private AccountInformation get_account_info(string request_id_inquiry)
         {
             AccountInformation Account_info = new AccountInformation();
@@ -278,33 +107,18 @@ namespace MomknServices.Controllers
             decimal total_inv;
             object sumObject = 0;
 
-
-            //MessageInfoDetails cls = new MessageInfoDetails();
-
             try
             {
                 AccountInformation Account_info = new AccountInformation();
                 Account_info = get_account_info(requestId);
 
-
-                //if (Validates.Authenticate(UserName, Password, CenterID, out UserId))
-                //{
-
                 D = DB_Denomination.GetDenominationsDetails(ServId, 0, service_id);
                 DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                 DenominationId = D.ID;
-                //DenominationId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[SelectDenominationId]", ServId, 0, service_id));
-
                 if (DenominationId != 0)
                 {
                     try
                     {
-
-
-
-                        //added_money = DB.ExecuteScalar(ConnectionString2, "Get_fees_values", ServId, CenterID, float.Parse(Default_Amount.ToString())).ToString();
-                        //DB_Fee.GetFees(DenominationId, decimal.Parse(Default_Amount.ToString()), int.Parse(CenterID), out added_money);
-
                         log_in.UserId = UserId.ToString();
                         log_in.CenterID = CenterID;
 
@@ -318,11 +132,6 @@ namespace MomknServices.Controllers
 
                         if (paymentAmounts_ != "0")
                         {
-                            //List<paymentCardAmounts> routes_list = new JavaScriptSerializer().Deserialize<List<paymentCardAmounts>>(paymentAmounts_);
-                            //DataTable myObjectDT = JsonConvert.DeserializeObject<DataTable>(paymentAmounts_);
-
-                            //sumObject = myObjectDT.Compute("Sum(amount)", "");
-
                             decimal cBalance = decimal.Parse(DB.ExecuteScalar(ConnectionString2, "GetCurrentBalance", int.Parse(CenterID)).ToString());
 
                             if (Amount < 1)
@@ -343,13 +152,6 @@ namespace MomknServices.Controllers
                                     if (DepositeId == 0)
                                     {
                                         NewRequestId = DB_Request.AddRequest(model.HostTransactionId, Convert.ToInt32(CenterID), DenominationId, (float)Amount, billingAccount, LoginedUser.ChannelIdentifier);
-
-
-
-                                        //hold api
-
-
-                                        //cls = checkEligibility_valid(request_id_inquiry, account_number, int.Parse(service_id), UserId, Bill_Number_val, ePay_Bill_Record_ID, ePay_Bill_Record_ID, paymentRefInfo, billingAccount);
                                         model.request_id_inquiry = request_id_inquiry;
                                         model.Due_Date = DateTime.Now.ToString();
 
@@ -362,56 +164,20 @@ namespace MomknServices.Controllers
                                         else
                                             send_invoice(model);
 
-                                        //if (Validates.CheckJSON(cls.MessageDetails))
-                                        //{
                                         if (log_in.Code == "200")
                                         {
-
-                                            //if (!string.IsNullOrEmpty(Amount_val))
-                                            //{
-                                            //    Amount = decimal.Parse(Amount_val);
-                                            //}
-                                            //else
-                                            //{
-
-                                            //    Amount = decimal.Parse(cls.Amount);
-                                            //}
-
                                             try
                                             {
-
-                                                //if (string.IsNullOrEmpty(AccountName))
-                                                //    AccountName = "";
-                                                //msg = cls.MessageDetails;
-                                                //log_in.AddedMoney = (decimal.Parse(EFinance_Fees.ToString()) + added_money).ToString();
-                                                //added_money = decimal.Parse(EFinance_Fees.ToString()) + added_money;
-                                                //log_in.AddedMoney = added_money.ToString();
                                                 DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Water_egypt_sendMagic",
                                                                                  service_id, account_number, AccountName,
                                                                                  "", Due_Date, log_in.Amount, decimal.Parse(log_in.AddedMoney), 1,
-                                                                                 UserId, msg, msg, model.billingAccount, msg.ToString(), "", log_in.Ref_Info ?? log_in.Invoice_num ));
+                                                                                 UserId, msg, msg, model.billingAccount, msg.ToString(), "", log_in.Invoice_num));
 
 
                                                 deduct = 1;
-
-                                                //log_in.Account_number = account_number.ToString();
-                                                //log_in.AccountName = AccountName.ToString();
-                                                //log_in.Address = "";
-                                                //log_in.Due_Date = Due_Date;
-                                                //log_in.Bill_Number_val = Bill_Number_val;
-                                                //log_in.Bills_Count = Bills_Count;
-                                                //log_in.Default_Amount = Default_Amount;
-                                                //log_in.EFinance_Fees = EFinance_Fees;
-                                                //log_in.EPay_Bill_Record_ID = ePay_Bill_Record_ID;
-                                                //log_in.billingAccount = billingAccount;
-                                                //log_in.Amount = Amount.ToString();
-
-                                                //log_in.Total_Amount = (decimal.Parse(Amount.ToString()) + added_money).ToString();
                                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
                                                 log_in.AddedTime = DateTime.Now.ToString();
                                                 log_in.CenterID = CenterID;
-                                                //log_in.Request_id_payment = cls.request_id.ToString();
-                                                //log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + added_money).ToString();
 
                                                 RequestStatus = 2;
                                                 DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
@@ -426,10 +192,6 @@ namespace MomknServices.Controllers
                                                 log_in.Invoice_num = DepositeId.ToString();
                                                 TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), Amount +
                                                                  added_money, Convert.ToDecimal(sumObject), Convert.ToDecimal(log_in.AddedMoney), 0, DenominationId.ToString(), Convert.ToInt32(log_in.Invoice_num), "", false, NewRequestId).ToString();
-
-
-                                                //confirm api
-
 
                                                 Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), DenominationId, Convert.ToDecimal(Amount));
                                                 commission.Exeucte();
@@ -451,22 +213,6 @@ namespace MomknServices.Controllers
                                                 RequestStatus = 4;
                                                 DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
 
-                                                //log_in.Account_number = account_number.ToString();
-                                                //log_in.AccountName = AccountName;
-                                                //log_in.Address = Address;
-                                                //log_in.Due_Date = Due_Date;
-                                                //log_in.Bill_Number_val = Bill_Number_val;
-                                                //log_in.Bills_Count = Bills_Count;
-                                                //log_in.Default_Amount = Default_Amount;
-                                                //log_in.EFinance_Fees = EFinance_Fees;
-                                                //log_in.EPay_Bill_Record_ID = ePay_Bill_Record_ID;
-                                                //log_in.billingAccount = billingAccount;
-
-                                                //log_in.Amount = Amount.ToString();
-                                                //log_in.AddedMoney = added_money.ToString();
-                                                //log_in.Total_Amount = (decimal.Parse(Amount.ToString()) + added_money).ToString();
-
-
                                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, model.Language);
                                                 log_in.AddedTime = DateTime.Now.ToString();
                                                 log_in.CenterID = CenterID;
@@ -474,10 +220,6 @@ namespace MomknServices.Controllers
                                                 log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + added_money).ToString();
 
                                                 log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
-
-
-
-
 
                                                 log_in.Invoice_num = "001001";
                                                 TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
@@ -503,92 +245,18 @@ namespace MomknServices.Controllers
                                             RequestStatus = 3;
                                             DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
                                         }
-                                        //}
-                                        //else
-                                        //{
-                                        //    if (cls.MessageDetails.Contains("timed out"))
-                                        //    {
-
-                                        //        log_in.AddedMoney = (decimal.Parse(EFinance_Fees.ToString()) + added_money).ToString();
-                                        //        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "electricity_egypt_send",
-                                        //                                         service_id, account_number, AccountName,
-                                        //                                         "", Due_Date, Amount, decimal.Parse(log_in.AddedMoney), 1,
-                                        //                                         UserId, cls.MessageDetails, cls.MessageDetails, null, cls.MessageDetails.ToString(), mobile_no.ToString()));
-
-
-
-                                        //        log_in.Account_number = account_number.ToString();
-                                        //        log_in.AccountName = AccountName.ToString();
-                                        //        log_in.Address = "";
-                                        //        log_in.Due_Date = Due_Date;
-                                        //        log_in.Bill_Number_val = Bill_Number_val;
-                                        //        log_in.Bills_Count = Bills_Count;
-                                        //        log_in.Default_Amount = Default_Amount;
-                                        //        log_in.EFinance_Fees = EFinance_Fees;
-                                        //        log_in.EPay_Bill_Record_ID = ePay_Bill_Record_ID;
-                                        //        log_in.billingAccount = billingAccount;
-                                        //        log_in.Amount = Amount.ToString();
-
-                                        //        log_in.Total_Amount = (decimal.Parse(Amount.ToString()) + added_money).ToString();
-                                        //        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, model.Language);
-                                        //        log_in.AddedTime = DateTime.Now.ToString();
-                                        //        log_in.CenterID = CenterID;
-                                        //        log_in.Request_id_payment = cls.request_id.ToString();
-                                        //        log_in.totalWithAddedMoney = (Amount + added_money).ToString();
-
-                                        //        RequestStatus = 4;
-
-
-
-                                        //        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "INVOICE_NUM",
-                                        //                                              ServId, UserId));
-
-                                        //        log_in.Invoice_num = DepositeId.ToString();
-                                        //        TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
-                                        //                      added_money), Convert.ToDecimal(sumObject), Convert.ToDecimal(log_in.AddedMoney), 0, DenominationId.ToString(), Convert.ToInt32(log_in.Invoice_num), "", false, NewRequestId).ToString();
-
-
-                                        //        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-
-
-                                        //        Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), DenominationId, Convert.ToDecimal(Default_Amount));
-                                        //        commission.Exeucte();
-                                        //    }
-                                        //    else
-                                        //    {
-                                        //        DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electricity_update", cls.MessageDetails, int.Parse(cls.request_id));
-
-                                        //        DtMsg = DB_MessageMapping.GetMessage(GetData.GetCode(cls.MessageDetails), DS.ServiceProviderID, model.Language);
-                                        //        //DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, model.Language);
-                                        //        log_in.Account_number = account_number;
-                                        //        RequestStatus = 3;
-                                        //        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-
-                                        //    }
-                                        //}
-
-
-
                                     }
                                     else
                                     {
                                         DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidInterval, 0, model.Language);
                                         DtMsg.Rows[0][1] = DB_MessageMapping.ReplaceMessage(DtMsg.Rows[0][1].ToString(), D.MinValue, D.MaxValue, D.Interval);
                                         log_in.Account_number = account_number;
-
-
                                     }
-
-
-
-
                                 }
                                 else
                                 {
                                     DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InsufficientBalance, 0, model.Language);
                                     log_in.Account_number = account_number;
-
-
                                 }
                             }
                         }
@@ -617,17 +285,6 @@ namespace MomknServices.Controllers
 
                     log_in.Account_number = account_number;
                 }
-                //}
-
-                //else
-                //{
-                //    log_in.Message = "بيانات غير صحيحة لدي الشركة قم بمراجعة موفر الخدمة!";
-                //    log_in.Code = "-203";
-                //    log_in.Account_number = account_number;
-                //    RequestStatus = 3;
-                //    DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[UpdateRequestStatus]", RequestStatus, NewRequestId).ToString();
-                //}
-
 
             }
             catch (WebException e)
@@ -652,13 +309,8 @@ namespace MomknServices.Controllers
 
                 RequestStatus = 3;
                 DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-                //refund api
-
-                //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(CenterID), NewRequestId));
 
                 DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electricity_update", msg, int.Parse(request_id_inquiry));
-
-
             }
 
             log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
@@ -700,6 +352,12 @@ namespace MomknServices.Controllers
                 {
                     string response = streamReader.ReadToEnd();
                     log_in = new JavaScriptSerializer().Deserialize<electricityEfinance>(response);
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\waterpost.txt";
+                    sb.Append(Environment.NewLine + " Request Payment >> " + new JavaScriptSerializer().Serialize(paymentRequest));
+                    sb.Append(Environment.NewLine + " Response Payment >> " + new JavaScriptSerializer().Serialize(log_in));
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                 }
             }
 
@@ -734,6 +392,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\waterpost.txt";
+                    sb.Append(Environment.NewLine + " Request Payment >> " + new JavaScriptSerializer().Serialize(paymentRequest));
+                    sb.Append(Environment.NewLine + " Response Payment >> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     log_in = new JavaScriptSerializer().Deserialize<electricityEfinance>(response);
                     Logging L = new Logging();
                     L = new Logging(response, 403, 6);

@@ -16,6 +16,10 @@ using MomknServices.ClientAPIs;
 using System.Configuration;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml.Serialization;
+using MomknServices.Models.ValUInquiryDTO;
+using MomknServices.Models.ValUPaymentDTO;
+using System.Text;
 
 namespace MomknServices.Controllers
 {
@@ -256,24 +260,13 @@ namespace MomknServices.Controllers
 
 
                         string msg = "";
-                        ValUIniquiry = ValUInquiry(MobileNumber, SSN, PassportNumber, CustomerId); //send_invoice_direct(RequestID.ToString(), MobileNumber, SSN, PassportNumber, CustomerId);
+                        ValUIniquiry = ValUInquiryDirect(MobileNumber, SSN, PassportNumber, CustomerId); //send_invoice_direct(RequestID.ToString(), MobileNumber, SSN, PassportNumber, CustomerId);
 
                         DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update ValU_Log set ProviderResponse='" + new JavaScriptSerializer().Serialize(ValUIniquiry) + "'where Id='" + RequestID + "'");
 
                         if (ValUIniquiry.Code == "200")
                         {
-                            //JObject o = JObject.Parse(msg);
-                            //ValUIniquiry.purchases = new JavaScriptSerializer().Deserialize<List<purchase>>(o["purchases"].ToString());
-                            //if (ValUIniquiry.purchases.Count > 0)
-                            //{
-                            //    P = o["purchases"].ToString();
-                            //    ValUIniquiry.TotalPayableAmount = o["totalPayableAmount"].ToString();
-                            //    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
-                            //}
-                            //else
-                            //{
-                            //    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.NoDataFounded, 0, Language);
-                            //}
+
 
                         }
                         else
@@ -289,8 +282,6 @@ namespace MomknServices.Controllers
             }
             catch (WebException ex)
             {
-
-
                 if (ex.Response != null)
                 {
                     using (WebResponse response = ex.Response)
@@ -299,7 +290,6 @@ namespace MomknServices.Controllers
                         HttpWebResponse httpResponse = (HttpWebResponse)response;
 
                         DtMsg = DB_MessageMapping.GetMessage(int.Parse(httpResponse.StatusCode.ToString()), DS.ServiceProviderID, Language);
-
                     }
                 }
                 else
@@ -372,19 +362,21 @@ namespace MomknServices.Controllers
 
                                     NewRequestId = DB_Request.AddRequest(HostTransactionId, Convert.ToInt32(LoginedUser.AccountID), DenominationId, Convert.ToSingle(Amount), MobileNumber + SSN + PassportNumber + CustomerId, LoginedUser.ChannelIdentifier);
 
-                                    ValUPay = ValUPayment(Amount, MobileNumber, SSN, PassportNumber, CustomerId);
+                                    ValUPay = ValUPaymentDirect(Amount, MobileNumber, NewRequestId.ToString());
 
                                     DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update ValU_Log set ProviderResponse='" + msg + "'where Id='" + RequestID + "'");
 
                                     if (ValUPay.Code == "200")
                                     {
+                                        ValUPay.AddedMoney = added_money.ToString();
+                                        ValUPay.TotalAmount = total_inv.ToString();
                                         ValUPay.AddedTime = DateTime.Now.ToString();
                                         ValUPay.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
                                         ValUPay.CenterID = LoginedUser.AccountID;
                                         ValUPay.UserId = UserId.ToString();
                                         DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
                                         added_money = 20;
-                                        ValUPay.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "ValU_send_V1Magic", RequestID, Single.Parse(Amount), UserId, MobileNumber, PassportNumber, SSN, CustomerId, added_money, ValUPay.InvoiceNum)).ToString();
+                                        ValUPay.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "ValU_send_V1Magic", RequestID, Single.Parse(Amount), UserId, MobileNumber, PassportNumber, SSN, CustomerId, added_money, ValUPay.TransactionId)).ToString();
                                         RequestStatus = 2;
                                         DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
 
@@ -530,12 +522,103 @@ namespace MomknServices.Controllers
                 statusCode = httpResponse.StatusCode;
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
-                    
+
                     string response = streamReader.ReadToEnd();///"{\n \"Account_number\":\"1211120060100348\",\n \"AccountName\":\"NotAvailable\",\n \"collageName\":\"كلية التربية أسوان\",\n \"educationYear\":\"الفرقة الثالثة\",\n \"Bill_Number\":\"142096-33\",\n \"Bills_Count\":\"1\",\n \"EPay_Bill_Record_ID\":\"43f4fba8-60fe4475-84d8-fba9fff94951\",\n \"Bill_Number_val\":\"142096-33\",\n \"Default_Amount\":\"91.75\",\n \"EFinance_Fees\":\"123.45\",\n \"Request_id_inquiry\":\"225334635\",\n \"Ref_Info\":\"\",\n \"Code\":\"200\",\n \"Message\":\"Success\",\n \"Amount\":\"91.75\",\n \"AddedMoney\":\"123.45\",\n \"Total_Amount\":\"215.20\",\n \"Request_id_payment\": null,\n \"Invoice_num\": null,\n \"UserId\":\"190\",\n \"CenterID\":\"100\",\n \"totalWithAddedMoney\":\"215.20\",\n \"AddedTime\":\"8/19/2017 6:03:06\",\n \"BalanceNow\":\"2418.13\",\n \"billingAccount\":\"12111200601003\",\n \"Invoices\": [\n    {\n     \"amount\":\"91.75\",\n     \"currentCode\":\"818\",\n     \"minAmount\":\"91.75\",\n     \"paymentMode\":\"RANGE\",\n     \"sequence\":\"1\",\n     \"shortDescAR\":\" دراسية مصروفات\",\n     \"shortDescEN\":\"College fees\"\n    }\n  ]\n}\n";// 
                     ValUPay = new JavaScriptSerializer().Deserialize<ValUPayModel>(response);
                     Logging L = new Logging();
                     L = new Logging(response, 2091995, 6);
                     L.Exeucte();
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.ServiceUnavailable, 0, "ar");
+            }
+            return ValUPay;
+        }
+        private ValUInquiryModel ValUInquiryDirect(string MobileNumber, string SSN = "", string PassportNumber = "", string CustomerId = "")
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://localhost:8100/api/ValU/Inquiry?MobileNumber={0}", MobileNumber);
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "GET";
+                httpWebRequest.Timeout = 60000;
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();///"{\n \"Account_number\":\"1211120060100348\",\n \"AccountName\":\"NotAvailable\",\n \"collageName\":\"كلية التربية أسوان\",\n \"educationYear\":\"الفرقة الثالثة\",\n \"Bill_Number\":\"142096-33\",\n \"Bills_Count\":\"1\",\n \"EPay_Bill_Record_ID\":\"43f4fba8-60fe4475-84d8-fba9fff94951\",\n \"Bill_Number_val\":\"142096-33\",\n \"Default_Amount\":\"91.75\",\n \"EFinance_Fees\":\"123.45\",\n \"Request_id_inquiry\":\"225334635\",\n \"Ref_Info\":\"\",\n \"Code\":\"200\",\n \"Message\":\"Success\",\n \"Amount\":\"91.75\",\n \"AddedMoney\":\"123.45\",\n \"Total_Amount\":\"215.20\",\n \"Request_id_payment\": null,\n \"Invoice_num\": null,\n \"UserId\":\"190\",\n \"CenterID\":\"100\",\n \"totalWithAddedMoney\":\"215.20\",\n \"AddedTime\":\"8/19/2017 6:03:06\",\n \"BalanceNow\":\"2418.13\",\n \"billingAccount\":\"12111200601003\",\n \"Invoices\": [\n    {\n     \"amount\":\"91.75\",\n     \"currentCode\":\"818\",\n     \"minAmount\":\"91.75\",\n     \"paymentMode\":\"RANGE\",\n     \"sequence\":\"1\",\n     \"shortDescAR\":\" دراسية مصروفات\",\n     \"shortDescEN\":\"College fees\"\n    }\n  ]\n}\n";// 
+
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\Valu.txt";
+                    sb.Append(Environment.NewLine + " Request Inquiry>>> " + BaseAddress);
+                    sb.Append(Environment.NewLine + " Response Inquiry>>> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+
+                    PaymentInquiryResponse model = new JavaScriptSerializer().Deserialize<PaymentInquiryResponse>(response);
+                    List<purchase> purchases = new List<purchase>();
+                    foreach (var purchase in model.RESPONSEBODY.PURCHASEDETAILS.PURCHASE)
+                    {
+                        purchase _purchase = new purchase();
+                        _purchase.PurchaseCode = purchase.PURCHASECODE;
+                        _purchase.PurchaseId = purchase.Id.ToString();
+                        _purchase.PaymentDueDate = purchase.PAYMENTDUEDATE;
+                        _purchase.AmountPayable = purchase.AMOUNTPAYABLE.ToString();
+                        purchases.Add(_purchase);
+                    }
+                    ValUIniquiry.Code = model.RESPONSEHEADER != null && model.RESPONSEHEADER.RESPONSECODE == 1 ? "200" : "-1";
+                    ValUIniquiry.Message = ValUIniquiry.Code == "200" ? "عميل " + model.RESPONSEBODY.MOBILENUMBER + "بقيمة مستحقة " + model.RESPONSEBODY.TOTALPAYABLEAMOUNT : model.RESPONSEBODY.MESSAGE.ToString();
+                    ValUIniquiry.purchases = purchases;
+                    ValUIniquiry.TotalPayableAmount = model.RESPONSEBODY.TOTALPAYABLEAMOUNT.ToString();
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.ServiceUnavailable, 0, "ar");
+            }
+            return ValUIniquiry;
+        }
+
+        private ValUPayModel ValUPaymentDirect(string Amount, string MobileNumber, string SSN)
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                //string MobileNumber, string RequestID, string Amount
+                string BaseAddress = string.Format("http://localhost:8100/api/ValU/Payment?MobileNumber={0}&RequestID={1}&Amount={2}", MobileNumber, SSN, Amount);
+
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "GET";
+                httpWebRequest.Timeout = 60000;
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+
+                    string response = streamReader.ReadToEnd();///"{\n \"Account_number\":\"1211120060100348\",\n \"AccountName\":\"NotAvailable\",\n \"collageName\":\"كلية التربية أسوان\",\n \"educationYear\":\"الفرقة الثالثة\",\n \"Bill_Number\":\"142096-33\",\n \"Bills_Count\":\"1\",\n \"EPay_Bill_Record_ID\":\"43f4fba8-60fe4475-84d8-fba9fff94951\",\n \"Bill_Number_val\":\"142096-33\",\n \"Default_Amount\":\"91.75\",\n \"EFinance_Fees\":\"123.45\",\n \"Request_id_inquiry\":\"225334635\",\n \"Ref_Info\":\"\",\n \"Code\":\"200\",\n \"Message\":\"Success\",\n \"Amount\":\"91.75\",\n \"AddedMoney\":\"123.45\",\n \"Total_Amount\":\"215.20\",\n \"Request_id_payment\": null,\n \"Invoice_num\": null,\n \"UserId\":\"190\",\n \"CenterID\":\"100\",\n \"totalWithAddedMoney\":\"215.20\",\n \"AddedTime\":\"8/19/2017 6:03:06\",\n \"BalanceNow\":\"2418.13\",\n \"billingAccount\":\"12111200601003\",\n \"Invoices\": [\n    {\n     \"amount\":\"91.75\",\n     \"currentCode\":\"818\",\n     \"minAmount\":\"91.75\",\n     \"paymentMode\":\"RANGE\",\n     \"sequence\":\"1\",\n     \"shortDescAR\":\" دراسية مصروفات\",\n     \"shortDescEN\":\"College fees\"\n    }\n  ]\n}\n";// 
+
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\Valu.txt";
+                    sb.Append(Environment.NewLine + " Request Payment>>> " + BaseAddress);
+                    sb.Append(Environment.NewLine + " Response Payment>>> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+
+                    PayDueResponse model = new JavaScriptSerializer().Deserialize<PayDueResponse>(response);
+
+                    ValUPay.AddedTime = DateTime.Now.ToString();
+                    ValUPay.Code = model.RESPONSEHEADER != null && model.RESPONSEHEADER.RESPONSECODE == 1 ? "200" : "-1";
+                    ValUPay.TransactionId = model.RESPONSEBODY.TRANSACTIONREFNUMBER;
+                    ValUPay.Message = ValUIniquiry.Code == "200" ? "عملية ناجحة" : model.RESPONSEBODY.MESSAGE.ToString();
                 }
             }
 

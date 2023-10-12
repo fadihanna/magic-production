@@ -953,7 +953,7 @@ namespace MomknServices.Controllers
                                             DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinanceService_sendDetailsMagic",
                                                                                 (BillerID), billingAccount, AccountName,
                                                                                  "", "", log_in.Total_Amount, "0", 1,
-                                                                                 LoginedUser.UserId, "200", msg, log_in.TransactionId, address, "", providerInquiryResponse.ProgramName, int.Parse(ourRequestID)));
+                                                                                 LoginedUser.UserId, "200", msg, log_in.TransactionId, address, "", providerInquiryResponse.AccountName, int.Parse(ourRequestID)));
 
                                             RequestStatus = 2;
                                             DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);

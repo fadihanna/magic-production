@@ -5741,7 +5741,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8200/api/MomkenCo/Payment?serviceId={0}", 916);
+                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenCo/Payment?serviceId={0}", 916);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -5794,7 +5794,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8200/api/MomkenCo/Inquiry?serviceID={0}", 916);
+                string BaseAddress = string.Format("http://localhost:8100/api/MomkenCo/Inquiry?serviceID={0}", 916);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -5835,7 +5835,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8200/api/MomkenCo/Fees?serviceId={0}", 916);
+                string BaseAddress = string.Format("http://localhost:8100/api/MomkenCo/Fees?serviceId={0}", 916);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -5875,7 +5875,7 @@ namespace MomknServices.Controllers
 
             try
             {
-                string URLAddress = string.Format("http://localhost:8200/api/Fawry/FawryCSPInquiry");
+                string URLAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPInquiry");
 
                 ServicePointManager.ServerCertificateValidationCallback = new
                 RemoteCertificateValidationCallback
@@ -6084,7 +6084,7 @@ namespace MomknServices.Controllers
                 var customerName = fawryInquiryResponse.Data.FirstOrDefault().value.ToString();
 
                 ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(delegate { return true; });
-                var PaymentURLAddress = string.Format("http://localhost:8200/api/Fawry/FawryCSPPayment");
+                var PaymentURLAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPPayment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(PaymentURLAddress));
 
                 httpWebRequest.ContentType = "application/json";
