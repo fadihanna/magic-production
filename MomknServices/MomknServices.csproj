@@ -321,6 +321,7 @@
     <Compile Include="Controllers\EfinanceServicesController.cs" />
     <Compile Include="Controllers\ElectricityCardCalculateFeesController.cs" />
     <Compile Include="Controllers\ElectricityCardCancelPaymentController.cs" />
+    <Compile Include="Controllers\ElectricityCardController.cs" />
     <Compile Include="Controllers\ElectricityCardInquiryController.cs" />
     <Compile Include="Controllers\ElectricityCardInquiryPaymentController.cs" />
     <Compile Include="Controllers\ElectricityCardPaymentController.cs" />

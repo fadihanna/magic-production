@@ -279,8 +279,13 @@ namespace MomknServices.Models
             set { request_id_inquiry = value; }
         }
 
+        private string mobile;
 
-
+        public string Mobile
+        {
+            get { return mobile; }
+            set { mobile = value; }
+        }
 
 
         private string code;
@@ -388,6 +393,21 @@ namespace MomknServices.Models
 
     public class ElectricityCardEfinance
     {
+        private string addedMoney = "0";
+
+        public string AddedMoney
+        {
+            get { return addedMoney; }
+            set { addedMoney = value; }
+        }
+
+        private string asyncRequestId;
+        public string AsyncRequestId
+        {
+            get { return asyncRequestId; }
+            set { asyncRequestId = value; }
+        }
+
         public string maxAmount { get; set; }
         private string test;
 
@@ -566,7 +586,6 @@ namespace MomknServices.Models
             set { CustomerCode = value; }
         }
 
-
     }
 
     public class ElectricityCardEfinancePayment
@@ -641,12 +660,8 @@ namespace MomknServices.Models
             get { return carddata; }
             set { carddata = value; }
         }
-
-
-
-
-
-
+        public string PaymentRefInfo { get; set; }
+        public string CardMetaData { get; set; }
 
         private string code;
 

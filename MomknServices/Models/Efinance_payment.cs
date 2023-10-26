@@ -88,9 +88,7 @@ namespace MomknServices.Models
         public string Request_id_inquiry { get; set; }
         public string PaymentRefInfo { get; set; }
         public string BillingAccount { get; set; }
-
-
-
+        public string Mobile { get; set; }
 
         public string CardType { get; set; }
         public string HostTransactionId = "0";
@@ -101,6 +99,11 @@ namespace MomknServices.Models
         public string EfinancePaymentAmt { get; set; } // added by george
 
         public string PmtID { get; set; } // added by george
+        public string vendorIdentifier { get; set; }
+
+        public string sectorIdentifier { get; set; }
+
+        public string meterIdentifier { get; set; }
 
 
     }
@@ -115,6 +118,11 @@ namespace MomknServices.Models
 
         public string Request_id_payment { get; set; }
         public string Request_id_inquiry { get; set; }
+        public string vendorIdentifier { get; set; }
+
+        public string sectorIdentifier { get; set; }
+
+        public string meterIdentifier { get; set; }
 
 
     }
@@ -140,9 +148,8 @@ namespace MomknServices.Models
         public string HostTransactionId = "0";
         public string DateFrom { get; set; }
         public string DateTo { get; set; }
-
-
-
+        public string BillerTypeCode { get; set; }
+        public string Mobile { get; set; }
 
 
 
