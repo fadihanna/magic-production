@@ -16,5 +16,6 @@ namespace MomknServices.Constants
     public static class ServiceFeesCode
     {
         public const string University = "Uni"; //university
+        public const string Railway = "Railway"; //university
     }
 }

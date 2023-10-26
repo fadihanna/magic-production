@@ -1,6 +1,7 @@
 ﻿using MomknServices.Classes;
 using MomknServices.Classes.DAO;
 using MomknServices.ClientAPIs;
+using MomknServices.Constants;
 using MomknServices.DBLayer;
 using MomknServices.IntegerationLayer;
 using MomknServices.Models;
@@ -156,7 +157,7 @@ namespace MomknServices.Controllers
 
             if (ServiceID == 579)
                 return I = WEMobileInquiry(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 513 || ServiceID == 514 || ServiceID == 990 || ServiceID == 646)
+            else if (ServiceID == 513 || ServiceID == 514 || ServiceID == 990 || ServiceID == 646 || ServiceID == 504)
                 return I = KhalesInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 915 || ServiceID == 916 || ServiceID == 918
                 || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514 || ServiceID == 921)
@@ -165,7 +166,8 @@ namespace MomknServices.Controllers
                 return I = ZahaInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 638)
                 return I = WEMobileInquiry(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 || ServiceID == 988 || ServiceID == 989 || ServiceID == 970)
+            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 
+                || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992)
                 return I = Fawry_CommonInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 508)
                 return I = MasaryInquiry(LoginedUser, ServiceID, Model);
@@ -247,6 +249,19 @@ namespace MomknServices.Controllers
                 F = EfinanaceFees_Common(Model, D.ServiceID, int.Parse(LoginedUser.UserId));
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
             }
+            else if (ServiceID == 504)
+            {
+                var customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.Railway, Model.Amount);
+                F = new FeesResponse()
+                {
+                    Amount = Model.Amount,
+                    Brn = Model.Brn,
+                    Code = 200,
+                    Fees = customFees,
+                    Message = "عملية ناجحة",
+                    TotalAmount = Model.Amount + customFees
+                };
+            }
             else if (ServiceID == 777 || ServiceID == 966 || ServiceID == 967 || ServiceID == 968 || ServiceID == 969 || ServiceID == 970 || ServiceID == 385)
             {
                 var addedMoney = GetServiceCharge(int.Parse(D.NameAr), double.Parse(Model.Amount.ToString()));
@@ -276,7 +291,8 @@ namespace MomknServices.Controllers
                 };
 
             }
-            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 || ServiceID == 988 || ServiceID == 989 || ServiceID == 970)
+            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987
+                || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992)
             {
                 F = FawryFees_Common(Model, ServiceID, UserId);
             }
@@ -427,9 +443,10 @@ namespace MomknServices.Controllers
 
             if (ServiceID == 638)
                 return Response = WEMobilePayment(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 513 || ServiceID == 514 || ServiceID == 990 || ServiceID == 646)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
+            else if (ServiceID == 513 || ServiceID == 514 || ServiceID == 990 || ServiceID == 646 || ServiceID == 504)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
                 return Response = KhalesPayment(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 || ServiceID == 988 || ServiceID == 989 || ServiceID == 970)
+            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 
+                || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992)
                 return Response = FawryPayment_Common(LoginedUser, ServiceID, Model);
             else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 508)
                 return Response = MasaryPaymentResponse(LoginedUser, ServiceID, Model);
@@ -561,7 +578,7 @@ namespace MomknServices.Controllers
         {
             string inputParameter = string.Empty;
             string inputParameter2 = string.Empty;
-            if (ServiceID == 986)//Tanmya
+            if (ServiceID == 986 || ServiceID == 991)//Tanmya
             {
                 model.BillingAccount = model.NationalId;
                 inputParameter = model.BillingAccount;
@@ -2622,8 +2639,8 @@ namespace MomknServices.Controllers
                             Fees = inquiryResponse.fees;
                             var amount = inquiryResponse.Invoices[0].Amount;
                             TotalAmount = amount + Fees;
-
-                            if (ServiceID == 910 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907)
+                            
+                            if (ServiceID == 777 || ServiceID == 910 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907)
                             {
                                 Fees = GetServiceCharge(int.Parse(D.NameAr), double.Parse(Model.Amount.ToString()));
                                 amount = Model.Amount;
@@ -3430,6 +3447,22 @@ namespace MomknServices.Controllers
                                 Fees = feesModel.Fees;
                                 TotalAmount = Model.Amount + Fees;
                             }
+
+                            else if (ServiceID == 504)
+                            {
+                                var customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.Railway, Model.Amount);
+                                feesModel = new FeesResponse()
+                                {
+                                    Amount = Model.Amount,
+                                    Brn = Model.Brn,
+                                    Code = 200,
+                                    Fees = customFees,
+                                    Message = "عملية ناجحة",
+                                    TotalAmount = Model.Amount
+                                };
+                                Fees = feesModel.Fees;
+                                TotalAmount = Model.Amount + Fees;
+                            }
                             else
                             {
                                 //var feesModel = GetFees(feesRequest, ServiceID);// GetServicesFees(ServiceID, Model.Amount.ToString());
@@ -3632,7 +3665,6 @@ namespace MomknServices.Controllers
                             {
                                 customerName = !string.IsNullOrEmpty(customerName) ? customerName.Replace("|", "\n") : string.Empty;
                             }
-
                             //DB_Fee.GetFees(D.ID, Model.Amount, int.Parse(LoginedUser.AccountID), out Fees);
                             var feesRequest = new FeesRequest()
                             {

@@ -19,6 +19,7 @@ using System.Text;
 using System.Xml;
 using MomknServices.IntegerationLayer;
 using MomknServices.Constants;
+using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryRequestDTO;
 
 namespace MomknServices.Controllers
 {
@@ -116,6 +117,213 @@ namespace MomknServices.Controllers
             }
             return log_in;
         }
+        private universityEfinance FawryInquiry_IN(int ServiceID, string billingAccount, string requestId, string serviceType)
+        {
+            universityEfinance inquiryResponse = null;
+            string extraBillingAcct = "";
+
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPInquiry");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+
+                var fawryCSPInquiryRequestInput = new FawryCSPInquiryRequestInput()
+                {
+                    requestId = requestId,
+                    billingAcct = billingAccount.ToString(),
+                    billertypeCode = Convert.ToString(ServiceID),
+                    extraBillingAcct = extraBillingAcct
+                };
+                HttpStatusCode statusCode;
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryCSPInquiryRequestInput);
+                    streamWriter.Write(json_new);
+                }
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\azhar.txt";
+                    sb.Append(Environment.NewLine + " Request Inquire >> " + new JavaScriptSerializer().Serialize(fawryCSPInquiryRequestInput));
+                    sb.Append(Environment.NewLine + " Response Inquire >> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+
+                    MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root fawryRes = null;
+                    fawryRes = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root>(response);
+
+                    L = new Logging(JsonConvert.SerializeObject(fawryRes), ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
+                    L.Exeucte();
+                    string statusDesc = string.Empty;
+                    if (statusCode.ToString() == "OK")
+                    {
+                        statusDesc = fawryRes.Response.PresSvcRs?.Status?.StatusDesc;
+                    }
+                    if (fawryRes != null && fawryRes.Response.PresSvcRs.Status.StatusCode == 200)
+                    {
+                        var customerName = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.ToString();
+                        var asyncRequestId = fawryRes.Response.PresSvcRs.AsyncRqUID.ToString();
+                        var curAmt = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
+                        var fees = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt.FirstOrDefault(x => x.BillSummAmtCode == "Fees").CurAmt.Amt.ToString();                                  // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
+                        var refInfo = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillRefNumber.ToString();
+                        var billerTypeCode = fawryRes.Response.PresSvcRs.BillInqRs.BillRec[0].BillTypeCode.ToString();
+                        statusDesc = fawryRes.Response.PresSvcRs?.Status?.StatusDesc;
+
+                        var invoiceDataList = new List<paymentAmounts>();
+                        var payAmtList = new List<PayAmt>();
+                        var invoiceData = new paymentAmounts();
+
+                        invoiceData = new paymentAmounts()
+                        {
+                            sequence = "1",
+                            amount = curAmt,
+                            minAmount = fawryRes.Response.PresSvcRs.BillInqRs.BillRec[0].BillInfo.PaymentRange[0].Lower.Amt.ToString(),
+                            shortDescAR = customerName,
+                            shortDescEN = customerName
+                        };
+                        invoiceDataList.Add(invoiceData);
+
+                        inquiryResponse = new universityEfinance()
+                        {
+                            AccountName = customerName,
+                            AddedMoney = "0",
+                            AddedTime = DateTime.Now.ToString(),
+                            Amount = invoiceDataList.Sum(x => decimal.Parse(x.amount)).ToString(),
+                            billingAccount = billingAccount.ToString(),
+                            Bills_Count = "1",// curAmt.Count.ToString(),
+                            collageName = invoiceDataList.FirstOrDefault().shortDescAR,
+                            Default_Amount = invoiceDataList.Sum(x => decimal.Parse(x.amount)).ToString(),
+                            //educationYear = educationYear,
+                            EFinance_Fees = fees,
+                            Ref_Info = refInfo != null ? refInfo.ToString() : "0",
+                            Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                            Request_id_payment = ProviderServiceRequestID.ToString(),
+                            totalWithAddedMoney = "",
+                            Code = "200",
+                            Message = "عمليه ناجحه",
+                            Invoices = invoiceDataList,
+                            EPay_Bill_Record_ID = asyncRequestId.ToString(),
+                            Bill_Number = billerTypeCode.ToString()
+
+                        };
+                        var feesRequestModel = new FeesRequest()
+                        {
+                            Amount = invoiceDataList.Sum(x => decimal.Parse(x.amount)),
+                            Brn = ProviderServiceRequestID,
+                            ServiceListVersion = "1",
+                            Version = "1"
+                        };
+
+                        L = new Logging(JsonConvert.SerializeObject(inquiryResponse), ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
+                        L.Exeucte();
+
+
+                        var fawryFees = FawryFees_IN(ServiceID, UserId, billingAccount, payAmtList, ProviderServiceRequestID);
+                        inquiryResponse.EFinance_Fees = fees.ToString();
+                        inquiryResponse.AddedMoney = fees.ToString();
+                        inquiryResponse.totalWithAddedMoney = Convert.ToString(fawryFees.TotalAmount);
+                        inquiryResponse.Total_Amount = Convert.ToString(fawryFees.TotalAmount);
+
+                        L = new Logging(JsonConvert.SerializeObject(inquiryResponse), ProviderServiceRequestID, ((int)LogTypeID.MyResponseInquire));
+                        L.Exeucte();
+                    }
+                    else if (!string.IsNullOrEmpty(statusDesc) && statusDesc.Contains("Bill account is not available at biller repository"))
+                    {
+                        inquiryResponse = new universityEfinance()
+                        {
+                            Code = "-1",
+                            Message = "لا يوجد طالب بهذا الرقم",
+                            Total_Amount = "0",
+                            Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                            Invoices = null
+                        };
+                    }
+                    else if (!string.IsNullOrEmpty(statusDesc) && statusDesc.Contains("Bill not available for payment"))
+                    {
+                        inquiryResponse = new universityEfinance()
+                        {
+                            Code = "-1",
+                            Message = "لا توجد فواتير مستحقة للدفع",
+                            Total_Amount = "0",
+                            Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                            Invoices = null
+                        };
+                    }
+                    else
+                    {
+                        inquiryResponse = new universityEfinance()
+                        {
+                            Code = "-1",
+                            Message = "خطا عام",
+                            Total_Amount = "0",
+                            Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                            Invoices = null
+                        };
+                    }
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+            return inquiryResponse;
+        }
+
+        private FeesResponse FawryFees_IN(int serviceId, int userId, string billingAcct, List<PayAmt> payAmt, int brn)
+        {
+            FeesResponse feesResponse = null;
+            try
+            {
+                //Add ProviderServiceRequest
+                var ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, billingAcct, null, serviceId, userId);
+                string ProviderResponse = DB_Log.GetLog(brn, 3);
+
+                var electricityCardFawry = JsonConvert.DeserializeObject<universityEfinance>(ProviderResponse);
+                var fees = electricityCardFawry.EFinance_Fees;
+
+                if (fees != null)
+                {
+                    var datalist = new List<data>();
+                    var data = new data() { key = "تكلفه الخدمه", name = null, value = fees.ToString() };
+                    datalist.Add(data);
+
+                    feesResponse = new FeesResponse()
+                    {
+                        Code = 200,
+                        Message = "عمليه ناجحه",
+                        TotalAmount = decimal.Parse(electricityCardFawry.Default_Amount) + decimal.Parse(fees.ToString()),
+                        Amount = decimal.Parse(electricityCardFawry.Default_Amount),
+                        Data = datalist,
+                        Fees = decimal.Parse(fees.ToString()),
+                        Brn = brn
+                    };
+                }
+                foreach (var item in feesResponse.Data)
+                {
+                    item.name = item.value;
+                }
+
+                L = new Logging(JsonConvert.SerializeObject(feesResponse) + ":" + "FawryFees", ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
+                L.Exeucte();
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+            return feesResponse;
+        }
+
         [HttpGet]
         [Tokenization]
 
@@ -128,6 +336,11 @@ namespace MomknServices.Controllers
             int request_id = 0;
             try
             {
+                StringBuilder sb = new StringBuilder();
+                var filePath = @"C:\DB\azhar.txt";
+                sb.Append(Environment.NewLine + " Request Inquire >> " + account_number + " ServiceId>> " + service_id);
+                File.AppendAllText(filePath, sb.ToString());
+                sb.Clear();
                 var result = "";
 
 
@@ -150,10 +363,19 @@ namespace MomknServices.Controllers
                     {
                         request_id = get_request_id(account_number, int.Parse(service_id), UserId);
                         ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, account_number, null, D.ID, int.Parse(LoginedUser.UserId));
-                        string efinancerequestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss") + "-" + account_number.Split('-')[0];
-                        log_in = InsuranceInquiry_IN(int.Parse(D.OldDenominationID), account_number, efinancerequestId, D.NameAr);
-                        // var beeInqResponse = BeeElectricityInquiry(int.Parse(service_id), account_number);
 
+                        if (service_id == "645" || service_id == "632")
+                        {
+                            Guid newGuid = Guid.NewGuid();
+                            string requestID = newGuid.ToString();
+                            log_in = FawryInquiry_IN(int.Parse(D.OldDenominationID), account_number, requestID, D.NameAr);
+                        }
+                        else
+                        {
+                            string efinancerequestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss") + "-" + account_number.Split('-')[0];
+                            log_in = InsuranceInquiry_IN(int.Parse(D.OldDenominationID), account_number, efinancerequestId, D.NameAr);
+                            // var beeInqResponse = BeeElectricityInquiry(int.Parse(service_id), account_number);
+                        }
                         if (log_in.Code == "200")
                         {
                             var customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, decimal.Parse(log_in.Amount));
@@ -297,7 +519,7 @@ namespace MomknServices.Controllers
             }
             return feesResponse;
         }
-        private universityEfinance InsuranceInquiry_IN(int ServiceID, string billingAccount, string requestId, string serviceType)
+        private universityEfinance InsuranceInquiry_IN(int ServiceID, string billingAccount, string requestId, string serviceType, int tryCount = 0)
         {
             universityEfinance inquiryResponse = null;
             try
@@ -405,6 +627,11 @@ namespace MomknServices.Controllers
 
                         L = new Logging(JsonConvert.SerializeObject(inquiryResponse), ProviderServiceRequestID, ((int)LogTypeID.MyResponseInquire));
                         L.Exeucte();
+                    }
+                    else if (tryCount == 0 && ServiceID == 99926 && !string.IsNullOrEmpty(response) && response.Contains("No matched customer found"))
+                    {
+                        string efinancerequestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss") + "1" + "-" + billingAccount;
+                        inquiryResponse = InsuranceInquiry_IN(11221, billingAccount, efinancerequestId, serviceType, 1);
                     }
                     else
                     {

@@ -16,6 +16,7 @@ using System.Configuration;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using System.Linq;
+using System.Text;
 
 namespace MomknServices.Controllers
 {
@@ -650,6 +651,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\eeee.txt";
+                    sb.Append(Environment.NewLine + " Request Payment >> " + new JavaScriptSerializer().Serialize(paymentRequest));
+                    sb.Append(Environment.NewLine + " Response Payment >> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     log_in = new JavaScriptSerializer().Deserialize<electricityEfinance>(response);
                 }
             }

@@ -15,16 +15,27 @@ using MomknServices.ClientAPIs;
 using System.Configuration;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO;
+using MomknServices.Models.FawryDTO.Calcel;
+using System.Net.Security;
+using System.Linq;
+using System.Reflection;
+using System.Globalization;
+using Newtonsoft.Json;
+using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryRequestDTO;
+using FawryInquiryResponse = MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root;
 
 namespace MomknServices.Controllers
 {
     public class CashInController : ApiController
     {
-
+        string billerTypeCode = "8965";
+        Logging L = new Logging();
+        CultureInfo CI = new CultureInfo("ar-EG");
         string ConnectionString2 = System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString;
         Denomination D;
         DenominationServiceProvider DS;
-        int DenominationId = 0, UserId = 0;
+        int DenominationId = 0, UserId = 0, ProviderServiceRequestID = 0;
         string Request;
         DataTable DtMsg;
         int ServId = 196;
@@ -81,96 +92,38 @@ namespace MomknServices.Controllers
                 {
                     DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, model.Language);
                 }
-                //else if (!BillReference.Equals("20753"))
-                //{
-
-                // DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidData, 0, model.Language);
-
-                //}
                 else
                 {
-
-                    //if (Validates.Authenticate(UserName, Password, CenterID, out UserId))
-                    //{
                     D = DB_Denomination.GetDenominationsDetails(ServId, 0, BillerId);
                     DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                     DenominationId = D.ID;
-                    //DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, 0, BillerId));
-
                     if (DenominationId != 0)
                     {
                         Request = new JavaScriptSerializer().Serialize(model);
                         RequestID = Return_Request_Id(UserId, CenterID, BillReference, BillerId, 19, null, Request);
+                        ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, model.BillReference, null, ServId, int.Parse(LoginedUser.UserId));
 
+                        InquiryResponse inquiryResponse = FawryInquiry(model, LoginedUser, RequestID.ToString());
+                        string json = new JavaScriptSerializer().Serialize(inquiryResponse);
 
-
-
-
-
-
-
-                        CashInIntegration C = new CashInIntegration();
-                        C.BillerId = BillerId;
-                        C.BillReference = BillReference;
-                        C.denominationId = DenominationId;
-
-                        bool isProduction = bool.Parse(ConfigurationManager.AppSettings["IsProduction"] ?? "False");
-                        if (isProduction)
+                        if (inquiryResponse.Code == 200)
                         {
-                            msg = C.Inquiry();
-                        }
-                        else
-                        {
-                            msg = "{\"ref\":\"20753\",\"code\":\"0004\",\"data\":{\"client_name\":\"Elham patient\",\"bill_reference\":\"20753\",\"biller_id\":\"392\",\"order_name\":\"6480\",\"transaction_id\":\"20753\",\"allow_partial_payment\":false,\"cashin_amount\":\"10.0\",\"allow_open\":false,\"biller_name\":null}}";
-                        }
 
+                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
 
+                            Amount = inquiryResponse.TotalAmount.ToString();
+                            Response.AccountName = inquiryResponse.Description;
+                            Response.AllowPartial = "true";
+                            Response.Total_Amount = inquiryResponse.TotalAmount.ToString();
+                            Response.AllowOpen = "true";
+                            Response.Ref_Info = inquiryResponse.pmtrefInfo;
+                            Response.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
 
-
-
-
-
-
-                        DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update CashIn_log set ProviderResponse='" + msg + "'where Id='" + RequestID + "'");
-
-                        if (!string.IsNullOrEmpty(msg))
-                        {
-                            if (Validates.CheckJSON(msg))
-                            {
-                                JObject o = JObject.Parse(msg);
-
-                                if (o["code"].ToString() == "0004")
-                                {
-
-                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
-
-                                    DataModelRes data = new JavaScriptSerializer().Deserialize<DataModelRes>(o["data"].ToString());
-                                    Amount = data.cashin_amount;
-                                    Response.AccountName = data.client_name;
-                                    Response.AllowPartial = data.allow_partial_payment.ToLower();
-                                    Response.Total_Amount = data.cashin_amount;
-                                    Response.AllowOpen = data.allow_open.ToLower();
-                                    Response.Ref_Info = data.bill_reference;
-                                    Response.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
-
-                                    //Nour : Implement Fess from Dynamic way
-                                    //string added_money = DB.ExecuteScalar(ConnectionString2, "Get_fees_values", ServId, CenterID, float.Parse(Response.Total_Amount)).ToString();
-                                    DB_Fee.GetFees(DenominationId, decimal.Parse(Response.Total_Amount), int.Parse(CenterID), out Fees);
-                                    Response.AddedMoney = Fees.ToString();
-                                    Response.TotalWithAddedMoney = decimal.Parse(data.cashin_amount) + Fees.ToString() + "";
-                                }
-                                else
-                                {
-                                    DtMsg = DB_MessageMapping.GetMessage(int.Parse(o["code"].ToString()), DS.ServiceProviderID, model.Language);
-                                    //DtMsg.Rows[0][1] = DtMsg.Rows[0][1].ToString().Replace("MSG", o["message"].ToString());
-                                }
-                            }
-                            else
-                            {
-                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, model.Language);
-
-                            }
-
+                            DB_Fee.GetFees(DenominationId, decimal.Parse(Response.Total_Amount), int.Parse(CenterID), out Fees);
+                            Response.AddedMoney = Fees.ToString();
+                            Response.TotalWithAddedMoney = decimal.Parse(Amount) + Fees.ToString() + "";
+                            Response.Code = "200";
+                            Response.ServId = ServId.ToString();
                         }
                         else
                         {
@@ -180,19 +133,7 @@ namespace MomknServices.Controllers
                     else
                     {
                         DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.ServiceUnavailable, 0, model.Language);
-
-
                     }
-                    //}
-
-
-
-                    //else
-                    //{
-                    //    Response.Message = "بيانات غير صحيحة لدي الشركة قم بمراجعة موفر الخدمة!";
-                    //    Response.Code = "-203";
-
-                    //}
                 }
             }
             catch (WebException e)
@@ -247,16 +188,16 @@ namespace MomknServices.Controllers
             string Amount = model.Amount;
             decimal added_money = 0;
             //Change
+            int ServiceID = 242; // change george/////////////////////////////////////////////////////
 
+            Guid newGuid = Guid.NewGuid();
+            string PaymentrequestID = newGuid.ToString();
             int NewRequestId = 0, RequestStatus = 1, RequestID = 0;
             string TransactionId = "", msg = "", count_trans = "0", BillReference = "", BillerId = "0", ProviderResponse = "", BillRefNumber = "";
 
             D = DB_Denomination.GetDenominationsDetails(ServId, 0, BillerId);
             //string added_money = DB.ExecuteScalar(ConnectionString2, "Get_fees_values", ServId, CenterID, float.Parse(Amount)).ToString();
             DB_Fee.GetFees(D.ID, decimal.Parse(Amount), int.Parse(CenterID), out added_money);
-            //Response.AddedMoney = added_money;
-            //Response.TotalWithAddedMoney = decimal.Parse(Amount) + Fees.ToString() + "";
-
             decimal total_inv = 0, cBalance = 0;
             DataModelRes data = new DataModelRes();
             try
@@ -270,11 +211,6 @@ namespace MomknServices.Controllers
                 }
                 else
                 {
-
-                    //if (Validates.Authenticate(UserName, Password, CenterID, out UserId))
-                    //{
-
-
                     count_trans = (DB.ExecuteScalar(ConnectionString2, "CashInTransaction", InqRequestID, 1).ToString());
                     if (count_trans == "0")
                     {
@@ -287,21 +223,20 @@ namespace MomknServices.Controllers
 
                         DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                         DenominationId = D.ID;
-                        //DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, 0, BillerId));
-
                         if (DenominationId != 0)
                         {
+                            FawryInquiryResponse inquiryResponse = null;
                             try
                             {
-
-
-
+                                string originalAmount = "0";
                                 if (!string.IsNullOrEmpty(ProviderResponse))
                                 {
-                                    JObject o = JObject.Parse(ProviderResponse);
-                                    BillRefNumber = o["ref"].ToString();
-                                    data = new JavaScriptSerializer().Deserialize<DataModelRes>(o["data"].ToString());
-                                    Response.AccountName = data.client_name;
+                                    inquiryResponse = new JavaScriptSerializer().Deserialize<FawryInquiryResponse>(ProviderResponse);
+                                    BillRefNumber = inquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillRefNumber.ToString();
+                                    var customerName = inquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.ToString();
+                                    Response.AccountName = customerName;
+                                    originalAmount = inquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
+
                                 }
 
                                 Request = new JavaScriptSerializer().Serialize(model);
@@ -313,10 +248,10 @@ namespace MomknServices.Controllers
                                     DtMsg.Rows[0][1] = DB_MessageMapping.ReplaceMessage(DtMsg.Rows[0][1].ToString(), D.MinValue, D.MaxValue, D.Interval);
 
                                 }
-                                else if (data.allow_partial_payment.ToLower() == "false" && float.Parse(Amount) != float.Parse(data.cashin_amount))
-                                {
-                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.AmountNotMatched, 0, model.Language);
-                                }
+                                //else if (float.Parse(Amount) != float.Parse(originalAmount))
+                                //{
+                                //    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.AmountNotMatched, 0, model.Language);
+                                //}
 
                                 else
                                 {
@@ -327,136 +262,35 @@ namespace MomknServices.Controllers
                                     {
                                         NewRequestId = DB_Request.AddRequest(model.HostTransactionId, Convert.ToInt32(CenterID), DenominationId, Convert.ToSingle(Amount), BillReference, LoginedUser.ChannelIdentifier);
 
+                                        string paymentId = NewRequestId + GetData.GenerateRandomNumeric(6) + DateTime.Now.ToString("MMddyyyy");
 
-
-                                        //hold api
-
-                                        api.ApiAccountsAccountIdBalancesBalanceTypeIdRequestsRequestIdPost(Convert.ToInt32(CenterID), NewRequestId, 1, new Models.SwaggerModels.HoldBalanceModel(amount: (double)total_inv));
-
-
-                                        CashInIntegration C = new CashInIntegration();
-                                        C.BillerId = BillerId;
-                                        C.BillReference = BillReference;
-                                        C.Ref = BillRefNumber;
-                                        C.Rrn = RequestID.ToString();
-                                        C.Amount = Amount;
-                                        C.denominationId = DenominationId;
-                                        bool isProduction = bool.Parse(ConfigurationManager.AppSettings["IsProduction"] ?? "False");
-                                        if (isProduction)
-                                        {
-                                            msg = C.Payment();
-                                        }
-                                        else
-                                        {
-                                            msg = "{\"bill_reference\":\"20753\",\"payment_ref_number\":\"392_8c5c20b31627549a9caea49a25abb59c\",\"code\":\"0001\",\"message\":\"Success bill paid successfully\"}";
-                                        }
-
-
-
-
+                                        SIPayRes sIPayRes = FawryPayment(inquiryResponse, PaymentrequestID, added_money.ToString(), Amount, LoginedUser.ChannelIdentifier, PaymentrequestID);
                                         DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update CashIn_log set ProviderResponse='" + msg + "'where Id='" + RequestID + "'");
 
-                                        if (!string.IsNullOrEmpty(msg))
+                                        if (sIPayRes.Code == "200")
                                         {
-                                            if (Validates.CheckJSON(msg))
-                                            {
-                                                JObject o = JObject.Parse(msg);
-                                                if (o["code"].ToString() == "0001")
-                                                {
 
-                                                    RequestStatus = 2;
-                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                            RequestStatus = 2;
+                                            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
 
+                                            Response.AddedMoney = added_money.ToString();
+                                            Response.TotalWithAddedMoney = total_inv.ToString();
+                                            Response.AddedTime = DateTime.Now.ToString();
+                                            Response.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
+                                            Response.Total_Amount = Amount;
 
+                                            Response.Ref_Info = sIPayRes.ProviderPaymentID;
+                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
+                                            Response.Invoice_num = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "CashIn_send_V1Magic", RequestID, Amount, UserId, Response.Ref_Info, BillerId, Response.AccountName, added_money, sIPayRes.TransactionId)).ToString();
+                                            TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
+                                                            added_money), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, DenominationId.ToString(), Convert.ToInt32(Response.Invoice_num), "", false, NewRequestId).ToString();
 
-                                                    Response.AddedMoney = added_money.ToString();
-                                                    Response.TotalWithAddedMoney = total_inv.ToString();
-                                                    Response.AddedTime = DateTime.Now.ToString();
-                                                    Response.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
-                                                    Response.Total_Amount = Amount;
+                                            //confirm api
 
-                                                    Response.Ref_Info = o["payment_ref_number"].ToString();
-                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
-                                                    Response.Invoice_num = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "CashIn_send_V1", RequestID, Amount, UserId, Response.Ref_Info, BillerId, Response.AccountName, added_money)).ToString();
-                                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
-                                                                    added_money), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, DenominationId.ToString(), Convert.ToInt32(Response.Invoice_num), "", false, NewRequestId).ToString();
+                                            Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(CenterID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
 
-                                                    //confirm api
-
-                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(CenterID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
-
-                                                    Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), DenominationId, Convert.ToDecimal(Amount));
-                                                    commission.Exeucte();
-                                                }
-                                                else
-                                                {
-                                                    DtMsg = DB_MessageMapping.GetMessage(int.Parse(o["code"].ToString()), DS.ServiceProviderID, model.Language);
-                                                    //DtMsg.Rows[0][1] = DtMsg.Rows[0][1].ToString().Replace("MSG", o["message"].ToString());
-                                                    RequestStatus = 3;
-                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-
-                                                    //refund api
-
-                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(CenterID), NewRequestId));
-
-                                                }
-                                            }
-                                            else if (msg == "The operation has timed out")
-                                            {
-                                                msg = C.RrnInquiry();
-                                                if (!string.IsNullOrEmpty(msg))
-                                                {
-                                                    if (Validates.CheckJSON(msg))
-                                                    {
-                                                        RequestStatus = 4;
-                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-                                                        Response.Invoice_num = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "CashIn_send", RequestID, Amount, UserId, Response.Ref_Info, BillerId, Response.AccountName)).ToString();
-                                                        TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
-                                                                        added_money), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, DenominationId.ToString(), Convert.ToInt32(Response.Invoice_num), "", false, NewRequestId).ToString();
-
-                                                        JObject o = JObject.Parse(msg);
-                                                        DtMsg = DB_MessageMapping.GetMessage(int.Parse(o["code"].ToString()), DS.ServiceProviderID, model.Language);
-                                                        //DtMsg.Rows[0][1] = DtMsg.Rows[0][1].ToString().Replace("MSG", o["message"].ToString());
-
-                                                        Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), DenominationId, Convert.ToDecimal(Amount));
-                                                        commission.Exeucte();
-                                                    }
-                                                    else
-                                                    {
-                                                        RequestStatus = 3;
-                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, model.Language);
-
-                                                        //refund api
-
-                                                        Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(CenterID), NewRequestId));
-
-                                                    }
-
-                                                }
-                                                else
-                                                {
-                                                    RequestStatus = 3;
-                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, model.Language);
-                                                    //refund api
-
-                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(CenterID), NewRequestId));
-
-                                                }
-                                            }
-
-                                            else
-                                            {
-                                                RequestStatus = 3;
-                                                DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, model.Language);
-
-                                                //refund api
-
-                                                Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(CenterID), NewRequestId));
-                                            }
-
+                                            Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), DenominationId, Convert.ToDecimal(Amount));
+                                            commission.Exeucte();
                                         }
                                         else
                                         {
@@ -679,5 +513,231 @@ namespace MomknServices.Controllers
 
 
         }
+
+        private InquiryResponse FawryInquiry(CashInInqReq model, UserData LoginedUser, string logRequestID)
+        {
+            string response = "";
+            var inquiryResponse = new InquiryResponse();
+
+            Guid newGuid = Guid.NewGuid();
+            string requestID = newGuid.ToString();
+            string extraBillingAcct = "";
+            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+            string result = "";
+            try
+            {
+                string URLAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPInquiry");
+
+                var httpRequest = (HttpWebRequest)WebRequest.Create(URLAddress);
+                httpRequest.ContentType = "application/json";
+
+                httpRequest.Method = "POST";
+                httpRequest.Timeout = 120000;
+                HttpStatusCode statusCode;
+
+                var fawryCSPInquiryRequestInput = new FawryCSPInquiryRequestInput()
+                {
+
+                    requestId = requestID,
+                    billingAcct = model.BillReference,
+                    billertypeCode = billerTypeCode,
+                    extraBillingAcct = extraBillingAcct
+                    //  pmtType = "POST"
+                };
+
+                if (string.IsNullOrEmpty(extraBillingAcct))
+                {
+                    fawryCSPInquiryRequestInput.extraBillingAcct = "";
+                }
+
+                using (var streamWriter = new StreamWriter(httpRequest.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(fawryCSPInquiryRequestInput);
+                    streamWriter.Write(json);
+                }
+
+                var httpResponse = (HttpWebResponse)httpRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    response = streamReader.ReadToEnd();
+
+                    if (statusCode.ToString() == "OK")
+                    {
+
+                        MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root fawryRes = null;
+                        fawryRes = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root>(response);
+
+                        if (fawryRes != null && fawryRes.Response.PresSvcRs.Status.StatusCode == 200)
+                        {
+                            DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update CashIn_log set ProviderResponse='" + response + "'where Id='" + logRequestID + "'");
+                            var customerName = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.ToString();
+                            var asyncRequestId = fawryRes.Response.PresSvcRs.AsyncRqUID.ToString();
+                            var originalAmount = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
+                            var fees = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt.FirstOrDefault(x => x.BillSummAmtCode == "Fees").CurAmt.Amt.ToString();                                  // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
+                            var extraBillingAcctKey = fawryRes.Response.PresSvcRs.BillInqRs.BillRec[0]?.ExtraBillingAcctKeys?.ExtraBillingAcctKey[0]?.Value?.ToString() ?? "";
+                            var billref = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillRefNumber.ToString();
+
+                            var datalist = new List<data>();
+                            var data = new data() { key = "CustomerName", name = "التفاصيل", value = customerName };
+                            datalist.Add(data);
+
+                            var invoiceDataList = new List<data>();
+                            var invoiceData = new data() { key = "OriginalAmount", name = "القيمة الاصلية", value = originalAmount.ToString() };
+                            invoiceDataList.Add(invoiceData);
+
+                            var invoiceList = new List<Invoices>();
+                            var invoice = new Invoices()
+                            {
+                                Amount = decimal.Parse(originalAmount.ToString()),
+                                Data = invoiceDataList,
+                                openAmount = decimal.Parse(originalAmount.ToString()),
+                            };
+                            invoiceList.Add(invoice);
+                            inquiryResponse = new InquiryResponse()
+                            {
+                                Code = 200,
+                                Message = "عمليه ناجحه",
+                                TotalAmount = decimal.Parse(originalAmount),
+                                Brn = ProviderServiceRequestID,
+                                Data = datalist,
+                                Invoices = invoiceList,
+                                Description = customerName,
+                                BillingAccount = model.BillReference,
+                                fees = decimal.Parse(fees),
+                                asyncReqyestId = asyncRequestId,
+                                extraBillingAcctKey = extraBillingAcct,
+                                pmtrefInfo = billref,
+                                billerTypeCode = billerTypeCode
+
+                            };
+
+                        }
+                        else
+                        {
+                            inquiryResponse = new InquiryResponse()
+                            {
+                                Code = -1,
+                                Message = "عمليه فاشلة"
+
+                            };
+
+                        }
+                    }
+                }
+            }
+
+            catch (Exception e)
+            {
+
+                L = new Logging(e.Message, ProviderServiceRequestID, 4);
+                L.Exeucte();
+
+                DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(LoginedUser.UserId.ToString()));
+                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.ServiceUnavailable, 0, CI.Name);
+
+            }
+
+            return inquiryResponse;
+
+        }
+        private SIPayRes FawryPayment(FawryInquiryResponse fawryInquiryResponse, string requestId, string fees, string totalAmount, string serial /*, string mobile*/, string paymentId)
+        {
+            SIPayRes payResponse = null;
+
+            try
+            {
+
+                var billingAcct = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillingAcct.ToString();
+                var extraBillInfo = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo;
+                var asyncRequestId = fawryInquiryResponse.Response.PresSvcRs.AsyncRqUID.ToString();
+                var originalAmount = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
+                var extraBillingAcctKey = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0]?.ExtraBillingAcctKeys?.ExtraBillingAcctKey[0]?.Value?.ToString() ?? "";
+                var pmtRefInfo = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillRefNumber.ToString();
+
+                // mobile = fawryInquiryResponse.MobileNumber.ToString();
+
+                ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(delegate { return true; });
+                var PaymentURLAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPPayment");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(PaymentURLAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+                HttpStatusCode statusCode;
+
+
+                var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                {
+                    requestId = requestId,
+                    billerRefInfo = pmtRefInfo,
+                    asyncRequestId = asyncRequestId,
+                    billTypeCode = billerTypeCode,
+                    posSerial = serial,
+                    amount = totalAmount.ToString(),
+                    //notifyMobile = mobile,
+                    billingAcct = billingAcct,
+                    extraBillingAcct = extraBillingAcctKey,
+                    paymentId = paymentId
+                };
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+
+                    streamWriter.Write(json);
+                }
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+
+                    var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
+                    fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
+
+                    if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                    {
+
+
+                        payResponse = new SIPayRes()
+                        {
+                            AddedMoney = "0",
+                            AddedTime = DateTime.Now.ToString(),
+                            BillingAccount = billingAcct,
+                            Code = "200",
+                            Description = extraBillInfo,
+                            Message = "عمليه ناجحه",
+                            ProviderPaymentID = paymentId,
+                            ProviderTransactionID = paymentId,
+                            TotalWithAddedMoney = (totalAmount).ToString(),
+                            Total_Amount = (totalAmount).ToString(),
+                            TransactionId = paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString()
+                        };
+                    }
+                    else
+                    {
+                        payResponse = new SIPayRes()
+                        {
+                            Code = "-1",
+                            Message = "عمليه فاشلة"
+
+                        };
+                    }
+                }
+
+                L = new Logging(JsonConvert.SerializeObject(payResponse), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                L.Exeucte();
+            }
+
+
+            catch (System.Exception ex)
+            {
+            }
+            return payResponse;
+        }
+
     }
 }

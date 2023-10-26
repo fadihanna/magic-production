@@ -144,7 +144,14 @@ namespace MomknServices.Models
             set { balanceNow = value; }
         }
 
-     
+
+        private string servId = "";
+        public string ServId
+        {
+            get { return servId; }
+            set { servId = value; }
+        }
+
 
         private Service serv;
         public Service Serv

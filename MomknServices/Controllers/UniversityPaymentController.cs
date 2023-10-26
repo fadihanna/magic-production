@@ -41,6 +41,108 @@ namespace MomknServices.Controllers
         public UniversityPaymentController()
         {
         }
+        private universityEfinance FawryPaymentAPI(int ServiceID, int brn, string requestId, int request, string serial)
+        {
+            universityEfinance universityEfinance = null;
+            try
+            {
+                var inquiryResponseString = DB_Log.GetLog(brn, ((int)LogTypeID.ClientResponseInquire));
+                var myResponseString = DB_Log.GetLog(brn, ((int)LogTypeID.MyResponseInquire));
+                var myResponse = JsonConvert.DeserializeObject<universityEfinance>(myResponseString);
+
+                var invoiceDataList = new List<paymentAmounts>();
+                var payAmtList = new List<PayAmt>();
+                var invoiceData = new paymentAmounts();
+                /*  foreach (var item in curAmt)
+                  {
+                      PayAmt payAmt = new PayAmt() { Amt = item.AmtDue, CurCode = "818", Sequence = item.Sequence.ToString() };
+                      payAmtList.Add(payAmt);
+                  }*/
+
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPPayment");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+
+                string paymentId = DateTime.Now.ToString("yyyyMMddhhmmss") + GetData.GenerateRandomNumeric(6);
+
+                var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                {
+                    requestId = requestId,
+                    billerRefInfo = myResponse.Ref_Info,
+                    asyncRequestId = myResponse.EPay_Bill_Record_ID,
+                    billTypeCode = ServiceID.ToString(),
+                    posSerial = serial,
+                    amount = myResponse.Amount.ToString(),
+                    billingAcct = myResponse.billingAccount,
+                    extraBillingAcct = "",
+                    paymentId = paymentId
+                };
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\azhar.txt";
+                    sb.Append(Environment.NewLine + " Request Payment >> " + new JavaScriptSerializer().Serialize(fawryPaymentInputDTO));
+                    sb.Append(Environment.NewLine + " Response Payment >> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+                    var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
+                    fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
+
+                    L = new Logging(JsonConvert.SerializeObject(fawryPaymentres), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                    L.Exeucte();
+
+                    if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                    {
+                        IsSuccess = true;
+
+                        universityEfinance = new universityEfinance()
+                        {
+                            AccountName = myResponse.AccountName,
+                            Account_number = myResponse.billingAccount,
+                            AddedMoney = myResponse.AddedMoney,
+                            AddedTime = DateTime.Now.ToString(),
+                            Amount = myResponse.Amount,
+                            billingAccount = myResponse.billingAccount,
+                            Bills_Count = myResponse.Bills_Count,
+                            collageName = myResponse.collageName,
+                            Default_Amount = myResponse.Default_Amount,
+                            educationYear = myResponse.educationYear,
+                            EFinance_Fees = myResponse.EFinance_Fees,
+                            Ref_Info = myResponse.Ref_Info,
+                            Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                            Request_id_payment = ProviderServiceRequestID.ToString(),
+                            totalWithAddedMoney = myResponse.totalWithAddedMoney,
+                            Code = "200",
+                            Message = "عمليه ناجحه",
+                            Invoices = myResponse.Invoices,
+                            TransactionId = paymentId,
+                            Total_Amount = myResponse.Total_Amount
+                        };
+                    }
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+            return universityEfinance;
+        }
 
         private universityEfinance InsurancePayment_IN(int ServiceID, int brn, string requestId, int request)
         {
@@ -237,9 +339,18 @@ namespace MomknServices.Controllers
                                     };
 
                                     ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, account_number, null, D.ID, int.Parse(LoginedUser.UserId));
-                                    string efinancerequestId = NewRequestId + "-" + DateTime.Now.ToString("MMddyyyymmss") + "-" + account_number.Split('-')[0];
-                                    log_in = InsurancePayment_IN(int.Parse(D.OldDenominationID), int.Parse(request_id_inquiry), efinancerequestId, NewRequestId);
 
+                                    if (service_id == "645" || service_id == "632")
+                                    {
+                                        Guid newGuid = Guid.NewGuid();
+                                        string requestID = newGuid.ToString();
+                                        log_in = FawryPaymentAPI(int.Parse(D.OldDenominationID), int.Parse(request_id_inquiry), requestID, NewRequestId, LoginedUser.ChannelIdentifier);
+                                    }
+                                    else
+                                    {
+                                        string efinancerequestId = NewRequestId + "-" + DateTime.Now.ToString("MMddyyyymmss") + "-" + account_number.Split('-')[0];
+                                        log_in = InsurancePayment_IN(int.Parse(D.OldDenominationID), int.Parse(request_id_inquiry), efinancerequestId, NewRequestId);
+                                    }
                                     //var beePayReponse = Beesend_invoice(model, int.Parse(service_id), account_number, requestId);
                                     added_money = 0;
 

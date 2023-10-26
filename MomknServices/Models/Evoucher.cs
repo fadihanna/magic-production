@@ -244,6 +244,7 @@ namespace MomknServices.Models
         public string pin { get; set; }
         public string serial { get; set; }
         public string transactionId { get; set; }
+        public string providerTransactionID { get; set; }
 
     }
 

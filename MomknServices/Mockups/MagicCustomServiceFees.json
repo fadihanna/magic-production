@@ -39,5 +39,67 @@
         "percentage": false
       }
     ]
+  },
+  {
+    "Code": "Railway",
+    "DefaultFees": 6,
+    "Fees": [
+      {
+        "from": 1,
+        "to": 5,
+        "charge": 0.5,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 5,
+        "to": 20,
+        "charge": 1,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 20,
+        "to": 30,
+        "charge": 1.5,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 30,
+        "to": 50,
+        "charge": 2,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 50,
+        "to": 70,
+        "charge": 3,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 70,
+        "to": 100,
+        "charge": 4,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 100,
+        "to": 200,
+        "charge": 5,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 200,
+        "to": 1000000000,
+        "charge": 6,
+        "slap": 0.0,
+        "percentage": false
+      }
+    ]
   }
 ]

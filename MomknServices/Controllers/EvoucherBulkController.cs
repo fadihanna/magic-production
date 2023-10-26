@@ -99,19 +99,16 @@ namespace MomknServices.Controllers
                         D = DB_Denomination.GetDenominationsDetails(ServId, decimal.Parse(value), Service_ID);
                         //DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, value, Service_ID));
                         DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
+
+                        decimal Amount_real = (D.Value);
+                        Amount = float.Parse(model.Value);
+                        service_id_beee = int.Parse(model.Service_ID);
+                        int isStockAvailable = Convert.ToInt32(DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                                                                "IsStockAvailable", service_id_beee, Amount, model.Count));
                         if (D.ID != 0)
                         {
                             try
                             {
-
-                                decimal Amount_real = (D.Value);
-
-
-                                Amount = float.Parse(model.Value);
-
-
-
-                                service_id_beee = int.Parse(model.Service_ID);
                                 error = 1;
                                 string ID_ = return_serv_id(service_id_beee.ToString(), Amount.ToString(), get_network_name(network_id, 0));
                                 error = 2;
@@ -157,74 +154,51 @@ namespace MomknServices.Controllers
                                             {
                                                 NewRequestId = DB_Request.AddRequest(model.HostTransactiontId, Convert.ToInt32(LoginedUser.AccountID), D.ID, float.Parse(D.Value.ToString()), "", LoginedUser.ChannelIdentifier);
                                                 //api.ApiAccountsAccountIdBalancesBalanceTypeIdRequestsRequestIdPost(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, 1, new Models.SwaggerModels.HoldBalanceModel(amount: (model.Count * (double)Amount_real)));
-                                                var generateCardResponse = VoucherIntegeration.Bee_Cards(NewRequestId.ToString(), Amount.ToString(), service_id_beee.ToString(), model.Count, D.ID);
-
-                                                response = new JavaScriptSerializer().Serialize(generateCardResponse);
-                                                if (generateCardResponse.success && (generateCardResponse?.data?.status_text == "ناجح" || generateCardResponse.data?.status_text?.ToLower() == "success"))
+                                                if (isStockAvailable == 1)
                                                 {
-                                                    //JObject o = JObject.Parse(response);
-
-                                                    List<VoucherData> Vouchers = new List<VoucherData>();
-
-                                                    if (generateCardResponse.data != null && generateCardResponse.data.details_list != null)
+                                                    List<VoucherDTO> voucherDTO = new List<VoucherDTO>();
+                                                    for (int i = 0; i < model.Count; i++)
                                                     {
-                                                        foreach (var item in generateCardResponse.data.details_list)
-                                                        {
-                                                            VoucherData voucherData = new VoucherData();
-                                                            voucherData.pin = item.Find(x => x.key == "pin_code").value;
-                                                            voucherData.serial = item.Find(x => x.key == "track_number").value;
-                                                            voucherData.transactionId = generateCardResponse?.data?.transaction_id;
-                                                            Vouchers.Add(voucherData);
-                                                        }
+                                                        string databaseRes = Convert.ToString(DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                                            "GetVoucherFromStock", service_id_beee, Amount, UserId, NewRequestId));
+                                                        voucherDTO.Add(new JavaScriptSerializer().Deserialize<BulkVoucherResponse>(databaseRes).vouchers.FirstOrDefault());
                                                     }
-                                                    //List<VoucherData> Vouchers = new JavaScriptSerializer().Deserialize<List<VoucherData>>(o["vouchers"].ToString());
-                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
-                                                    echarge_log.Value = Amount.ToString();
-                                                    echarge_log.totalWithAddedMoney = Amount.ToString();
-                                                    RequestStatus = 2;
-                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-
-                                                    try
+                                                    BulkVoucherResponse bulkVoucherResponse = new BulkVoucherResponse() { vouchers = voucherDTO };
+                                                    response = new JavaScriptSerializer().Serialize(bulkVoucherResponse);
+                                                    if (Validates.CheckJSON(response))
                                                     {
+                                                        JObject o = JObject.Parse(response);
+                                                        List<VoucherData> Vouchers = new JavaScriptSerializer().Deserialize<List<VoucherData>>(o["vouchers"].ToString());
+                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
+                                                        echarge_log.Value = Amount.ToString();
+                                                        echarge_log.totalWithAddedMoney = Amount.ToString();
+                                                        RequestStatus = 2;
+                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
 
-
-                                                        echarge_log.Vouchers = Vouchers;
-
-
-
-                                                        //To save in db
-
-
-                                                    }
-                                                    catch (System.Exception)
-                                                    {
-                                                        error = 5;
-                                                        echarge_log.Error = error.ToString();
-                                                    }
-
-                                                    error = 6;
-                                                    echarge_log.Error = error.ToString();
-
-                                                    code_reg = 1;
-
-
-
-                                                    error = 7;
-                                                    echarge_log.Error = error.ToString();
-
-                                                    foreach (var V in Vouchers)
-                                                    {
-
-
-                                                        var providerTransactionId = generateCardResponse.data?.transaction_id;
                                                         try
                                                         {
+                                                            echarge_log.Vouchers = Vouchers;
+                                                            //To save in db
+                                                        }
+                                                        catch (System.Exception)
+                                                        {
+                                                            error = 5;
+                                                            echarge_log.Error = error.ToString();
+                                                        }
 
+                                                        error = 6;
+                                                        echarge_log.Error = error.ToString();
 
+                                                        code_reg = 1;
+                                                        error = 7;
+                                                        echarge_log.Error = error.ToString();
+
+                                                        foreach (var V in Vouchers)
+                                                        {
                                                             error = 8;
                                                             DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electronic_charge_proc_voucher_newMagic",
                                                                                               get_network_name(network_id, 0), "", D.Value, response, code_reg,
-                                                                                             UserId, ProviderTransactionId, V.pin.ToString(), V.serial.ToString(), int.Parse(providerId), int.Parse(ID_), query_result, providerTransactionId));
+                                                                                             UserId, ProviderTransactionId, V.pin.ToString(), V.serial.ToString(), int.Parse(providerId), int.Parse(ID_), query_result, V.providerTransactionID));
                                                             V.transactionId = DepositeId.ToString();
 
                                                             TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), D.Value, D.Value, 0, 0, D.ID.ToString(), Convert.ToInt32(V.transactionId), "", false, NewRequestId).ToString();
@@ -237,84 +211,198 @@ namespace MomknServices.Controllers
 
                                                                 DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electronic_charge_proc_voucher_Income_new",
                                                                                                 get_network_name(network_id, 0), Amount, UserId, V.pin, int.Parse(providerId), int.Parse(ID_), DepositeId);
-
-
-
-
                                                             }
                                                             catch
                                                             { }
                                                         }
-                                                        catch (System.Exception exp)
+
+                                                        //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, transactionIds));
+
+                                                        string extraMobile = string.Empty;
+                                                        if (Amount == 10 && network_id == "2")
+                                                        {
+                                                            extraMobile = "\n" + @"لشحن 450 دقيقة اطلب *858*1*كود الشحن#
+                                                                        لشحن 450 فليكس اطلب *858*2*كود الشحن#
+                                                                        رصيد عادي اطلب *858*1*كود الشحن#";
+                                                        }
+                                                        string fakka = Amount < 10 && network_id == "2" ? " فكه " : string.Empty;
+                                                        echarge_log.Value = Amount.ToString();
+
+                                                        echarge_log.Service_name = "كارت" + " " + get_network_name(network_id, 1) + fakka;
+                                                        echarge_log.Mobile = GetData.ChargeMethod("Voucher", get_network_name(network_id, 0), value).Replace("\r", "") + extraMobile;
+                                                        echarge_log.AddedTime = DateTime.Now.ToString();
+                                                    }
+                                                    else
+                                                    {
+
+                                                        DtMsg = DB_MessageMapping.GetMessage(int.Parse(GetData.GetCode(response).ToString()), DS.ServiceProviderID, model.Language);
+                                                        echarge_log.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                        RequestStatus = 3;
+                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                        Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    var generateCardResponse = VoucherIntegeration.Bee_Cards(NewRequestId.ToString(), Amount.ToString(), service_id_beee.ToString(), model.Count, D.ID);
+
+                                                    response = new JavaScriptSerializer().Serialize(generateCardResponse);
+                                                    if (generateCardResponse.success && (generateCardResponse?.data?.status_text == "ناجح" || generateCardResponse.data?.status_text?.ToLower() == "success"))
+                                                    {
+                                                        //JObject o = JObject.Parse(response);
+
+                                                        List<VoucherData> Vouchers = new List<VoucherData>();
+
+                                                        if (generateCardResponse.data != null && generateCardResponse.data.details_list != null)
+                                                        {
+                                                            foreach (var item in generateCardResponse.data.details_list)
+                                                            {
+                                                                VoucherData voucherData = new VoucherData();
+                                                                voucherData.pin = item.Find(x => x.key == "pin_code").value;
+                                                                voucherData.serial = item.Find(x => x.key == "track_number").value;
+                                                                voucherData.transactionId = generateCardResponse?.data?.transaction_id;
+                                                                Vouchers.Add(voucherData);
+                                                            }
+                                                        }
+                                                        //List<VoucherData> Vouchers = new JavaScriptSerializer().Deserialize<List<VoucherData>>(o["vouchers"].ToString());
+                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
+                                                        echarge_log.Value = Amount.ToString();
+                                                        echarge_log.totalWithAddedMoney = Amount.ToString();
+                                                        RequestStatus = 2;
+                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+
+                                                        try
                                                         {
 
 
+                                                            echarge_log.Vouchers = Vouchers;
 
+
+
+                                                            //To save in db
+
+
+                                                        }
+                                                        catch (System.Exception)
+                                                        {
+                                                            error = 5;
+                                                            echarge_log.Error = error.ToString();
+                                                        }
+
+                                                        error = 6;
+                                                        echarge_log.Error = error.ToString();
+
+                                                        code_reg = 1;
+
+
+
+                                                        error = 7;
+                                                        echarge_log.Error = error.ToString();
+
+                                                        foreach (var V in Vouchers)
+                                                        {
+
+
+                                                            var providerTransactionId = generateCardResponse.data?.transaction_id;
                                                             try
                                                             {
 
-                                                                error = 10;
-                                                                echarge_log.Error = error.ToString();
-                                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electronic_charge_proc_voucher_new_retryMagic",
-                                                                                                   get_network_name(network_id, 0), "", D.Value, response, code_reg,
-                                                                                                  UserId, ProviderTransactionId, V.pin, V.serial, int.Parse(providerId), int.Parse(ID_), query_result, providerTransactionId));
 
+                                                                error = 8;
+                                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electronic_charge_proc_voucher_newMagic",
+                                                                                                  get_network_name(network_id, 0), "", D.Value, response, code_reg,
+                                                                                                 UserId, ProviderTransactionId, V.pin.ToString(), V.serial.ToString(), int.Parse(providerId), int.Parse(ID_), query_result, providerTransactionId));
+                                                                V.transactionId = DepositeId.ToString();
+
+                                                                TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), D.Value, D.Value, 0, 0, D.ID.ToString(), Convert.ToInt32(V.transactionId), "", false, NewRequestId).ToString();
+                                                                transactionIds.Add(Convert.ToInt32(TransactionId));
+                                                                Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, Amount_real);
+                                                                commission.Exeucte();
                                                                 try
                                                                 {
-                                                                    error = 11;
+                                                                    error = 9;
 
                                                                     DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electronic_charge_proc_voucher_Income_new",
                                                                                                     get_network_name(network_id, 0), Amount, UserId, V.pin, int.Parse(providerId), int.Parse(ID_), DepositeId);
 
+
+
+
                                                                 }
                                                                 catch
                                                                 { }
-
-                                                                error = 12;
-
                                                             }
-                                                            catch (System.Exception exp1)
+                                                            catch (System.Exception exp)
                                                             {
 
-                                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, model.Language);
 
-                                                                DepositeId = Convert.ToInt32(DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "Exceptions_Log_History"
-                                                              , LoginedUser.AccountID, UserId, "Voucher", D.Value, network_name + " " + "Api", response, exp1.Message.ToString() + " :2 Error : " + error, response));
+
+                                                                try
+                                                                {
+
+                                                                    error = 10;
+                                                                    echarge_log.Error = error.ToString();
+                                                                    DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electronic_charge_proc_voucher_new_retryMagic",
+                                                                                                       get_network_name(network_id, 0), "", D.Value, response, code_reg,
+                                                                                                      UserId, ProviderTransactionId, V.pin, V.serial, int.Parse(providerId), int.Parse(ID_), query_result, providerTransactionId));
+
+                                                                    try
+                                                                    {
+                                                                        error = 11;
+
+                                                                        DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electronic_charge_proc_voucher_Income_new",
+                                                                                                        get_network_name(network_id, 0), Amount, UserId, V.pin, int.Parse(providerId), int.Parse(ID_), DepositeId);
+
+                                                                    }
+                                                                    catch
+                                                                    { }
+
+                                                                    error = 12;
+
+                                                                }
+                                                                catch (System.Exception exp1)
+                                                                {
+
+                                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, model.Language);
+
+                                                                    DepositeId = Convert.ToInt32(DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "Exceptions_Log_History"
+                                                                  , LoginedUser.AccountID, UserId, "Voucher", D.Value, network_name + " " + "Api", response, exp1.Message.ToString() + " :2 Error : " + error, response));
+                                                                }
+
                                                             }
+
 
                                                         }
 
-
-                                                    }
-
-                                                    //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, transactionIds));
+                                                        //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, transactionIds));
 
 
-                                                    string extraMobile = string.Empty;
-                                                    if (Amount == 10 && network_id == "2")
-                                                    {
-                                                        extraMobile = "\n" + @"لشحن 450 دقيقة اطلب *858*1*كود الشحن#
+                                                        string extraMobile = string.Empty;
+                                                        if (Amount == 10 && network_id == "2")
+                                                        {
+                                                            extraMobile = "\n" + @"لشحن 450 دقيقة اطلب *858*1*كود الشحن#
                                                                         لشحن 450 فليكس اطلب *858*2*كود الشحن#
                                                                         رصيد عادي اطلب *858*1*كود الشحن#";
+                                                        }
+                                                        string fakka = Amount < 10 && network_id == "2" ? " فكه " : string.Empty;
+                                                        echarge_log.Value = Amount.ToString();
+
+                                                        echarge_log.Service_name = "كارت" + " " + get_network_name(network_id, 1) + fakka;
+                                                        echarge_log.Mobile = GetData.ChargeMethod("Voucher", get_network_name(network_id, 0), value).Replace("\r", "") + extraMobile;
+                                                        echarge_log.AddedTime = DateTime.Now.ToString();
+
+
+
                                                     }
-                                                    string fakka = Amount < 10 && network_id == "2" ? " فكه " : string.Empty;
-                                                    echarge_log.Value = Amount.ToString();
+                                                    else
+                                                    {
 
-                                                    echarge_log.Service_name = "كارت" + " " + get_network_name(network_id, 1) + fakka;
-                                                    echarge_log.Mobile = GetData.ChargeMethod("Voucher", get_network_name(network_id, 0), value).Replace("\r", "") + extraMobile;
-                                                    echarge_log.AddedTime = DateTime.Now.ToString();
-
-
-
-                                                }
-                                                else
-                                                {
-
-                                                    DtMsg = DB_MessageMapping.GetMessage(int.Parse(GetData.GetCode(response).ToString()), DS.ServiceProviderID, model.Language);
-                                                    echarge_log.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
-                                                    RequestStatus = 3;
-                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                        DtMsg = DB_MessageMapping.GetMessage(int.Parse(GetData.GetCode(response).ToString()), DS.ServiceProviderID, model.Language);
+                                                        echarge_log.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                        RequestStatus = 3;
+                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                        Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                    }
                                                 }
                                             }
                                             else

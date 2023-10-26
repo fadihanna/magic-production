@@ -170,7 +170,7 @@ namespace MomknServices.Controllers
                                             {
                                                 DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Water_egypt_sendMagic",
                                                                                  service_id, account_number, AccountName,
-                                                                                 "", Due_Date, log_in.Amount, decimal.Parse(log_in.AddedMoney), 1,
+                                                                                 "", Due_Date, Amount, decimal.Parse(log_in.AddedMoney), 1,
                                                                                  UserId, msg, msg, model.billingAccount, msg.ToString(), "", log_in.Invoice_num));
 
 

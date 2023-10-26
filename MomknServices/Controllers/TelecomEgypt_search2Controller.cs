@@ -199,6 +199,13 @@ namespace MomknServices.Controllers
                                     DtMsg.Rows[0][1] = _khadamatyInquiryResponse.BillerStatus;
                                     log_in.phoneNumber = Tele_code + Tele_number;
                                 }
+                                else if (_khadamatyInquiryResponse.BillerStatus.Contains("خطأ"))
+                                {
+                                    DtMsg = DB_MessageMapping.GetMessage(int.Parse("-43"), DS.ServiceProviderID, Language);
+
+                                    DtMsg.Rows[0][1] = _khadamatyInquiryResponse.StatusDescription;
+                                    log_in.phoneNumber = Tele_code + Tele_number;
+                                }
                                 else
                                 {
                                     DtMsg = DB_MessageMapping.GetMessage(int.Parse(topUpRes.Code.ToString()), DS.ServiceProviderID, Language);
