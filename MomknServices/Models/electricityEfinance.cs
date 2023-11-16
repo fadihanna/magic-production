@@ -770,6 +770,7 @@ namespace MomknServices.Models
         }
 
 
+        public string ProviderFooter { get; set; }
 
 
     }

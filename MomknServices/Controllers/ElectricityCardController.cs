@@ -1,6 +1,8 @@
 ﻿using FawryAPI.ElectricityCancellResDTO;
 using MomknServices.Classes;
+using MomknServices.Constants;
 using MomknServices.DBLayer;
+using MomknServices.IntegerationLayer;
 using MomknServices.Models;
 using MomknServices.Models.FawryDTO.ElectricityFawryPaymentDTO;
 using MomknServices.Models.FawryDTO.ElectricityFawryPaymentDTO.MomknServices.Models.ElectricityPaymentResDTO;
@@ -82,6 +84,12 @@ namespace MomknServices.Controllers
             string UserName = LoginedUser.UserName;
             string Password = model.Password;
             string CenterID = LoginedUser.AccountID;
+
+            StringBuilder sb = new StringBuilder();
+            var filePath = @"C:\DB\Electricitycard.txt";
+            sb.Append(Environment.NewLine + "Inquiry Init>>> " + new JavaScriptSerializer().Serialize(model));
+            File.AppendAllText(filePath, sb.ToString());
+            sb.Clear();
 
             /*  model.CardData = "/qee7R4M2P8TKrQR6hkguYEp/tyP6V1yxJPo5noyMLeXhAGl0s9PBbG0mOTSP5Eh+kk1BHk2gLI9N7k8OiHmG/rdAlT0rFMS+t0CVPSsUxL63QJU9KxTEiEHvjlyt7/F2ypgKFv9GVP7R0pSTOVm+kHW8IInHv/vW8UHiUCgl8u65/YK+TJrH9cSpFmwRgVoNXOMGhkXR9Su6a2ta9nsbOiBLSa5XUaKLmya+cpzCj0ZeFZ3IRy52/rdAlT0rFMS++YYogZX28r63QJU9KxTEvrdAlT0rFMS+t0CVPSsUxL63QJU9KxTEvrdAlT0rFMSc7KH5LDeK+eitT4f7hy0oPrdAlT0rFMS+t0CVPSsUxLbKmAoW/0ZU/rdAlT0rFMS+t0CVPSsUxL63QJU9KxTEvrdAlT0rFMS2G/ODRCyOunJt+iKDoEuY/rdAlT0rFMS+t0CVPSsUxL63QJU9KxTEvrdAlT0rFMS+t0CVPSsUxL63QJU9KxTEvrdAlT0rFMS+t0CVPSsUxL1MxuxWkZJNuDP3YUpVNQf4M/dhSlU1B/gz92FKVTUH+DP3YUpVNQf4M/dhSlU1B/gz92FKVTUH+DP3YUpVNQf4M/dhSlU1B/gz92FKVTUH+DP3YUpVNQf4M/dhSlU1B/gz92FKVTUH+DP3YUpVNQf4M/dhSlU1B801a5wrSGopeDBtKUAAAAAPMeMvozGjL4AAAAAvQ+gpQAAAAAAAAAA4MG0pXF7nqVQApFwAQAAAADQfXHU+a2lAceMvvHGjL4AAAAAAAAAAK0hqKUAAAAA";
               model.BillingAccount = "4CF16A2069C436010E0E";
@@ -176,6 +184,11 @@ namespace MomknServices.Controllers
                         using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                         {
                             response = streamReader.ReadToEnd();
+                            sb = new StringBuilder();
+                            sb.Append(Environment.NewLine + "request Inquiry>>> " + new JavaScriptSerializer().Serialize(electricityInquiryInputDTO));
+                            sb.Append(Environment.NewLine + "response Inquiry>>> " + response);
+                            File.AppendAllText(filePath, sb.ToString());
+                            sb.Clear();
 
                             if (statusCode.ToString() == "OK")
                             {
@@ -305,7 +318,8 @@ namespace MomknServices.Controllers
                 log_in.Message = "لا يمكن ان تكون القيمة 0 ";
                 return log_in;
             }
-            var fees = electricityCardFawry.AddedMoney;
+
+            var fees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.PrePaidElectricity, decimal.Parse(model.Amount));
 
             string paymentId = DateTime.Now.ToString("yyyyMMddhhmmss") + GetData.GenerateRandomNumeric(6);
 
@@ -378,7 +392,7 @@ namespace MomknServices.Controllers
             string cancelURLAddress = string.Empty;
 
             var amt = decimal.Parse(model.EfinancePaymentAmt);
-            var fees = decimal.Parse(model.EfinanceFees);
+            var fees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.PrePaidElectricity, amt);
 
             Guid newGuid = Guid.NewGuid();
             string PaymentrequestID = newGuid.ToString();
@@ -489,7 +503,7 @@ namespace MomknServices.Controllers
                                         log_in = new ElectricityCardEfinancePayment()
                                         {
                                             AddedMoney = fees.ToString(),
-                                            AddedTime = DateTime.Now.ToString("dd/MM/yyyy hh:mm"),
+                                            AddedTime = DateTime.Now.ToString("dd/MM/yyyy hh:mm tt"),
                                             BillingAccount = model.BillingAccount,
                                             Code = "200",
                                             Message = "عمليه ناجحه",
@@ -524,7 +538,7 @@ namespace MomknServices.Controllers
 
                                 if (log_in.Code == "200")
                                 {
-
+                                    description = log_in.AccountName;
                                     int DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "PrepaidCardOnLine_sendMagic", LoginedUser.AccountID, log_in.TotalWithAddedMoney, UserId, model.BillingAccount, ServiceID, TotalAmount, fees, string.Empty, description, log_in.TransactionId).ToString());
 
                                     TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), TotalAmount, decimal.Parse(model.EfinancePaymentAmt), decimal.Parse(log_in.AddedMoney), 0, DenominationId.ToString(), DepositeId, "", false, NewRequestId).ToString();
@@ -547,7 +561,11 @@ namespace MomknServices.Controllers
                                     model.vendorIdentifier + "&sectorIdentifier=" +
                                     model.sectorIdentifier + "&meterIdentifier=" +
                                     model.meterIdentifier + "&amount=" + amt + "&billerTypeCode=" + BillerTypeCode + "&paymentId=" + model.Request_id_inquiry);
-
+                                    log_in.ProviderFooter = "powered by fawry";
+                                    DateTime chargeDate = DateTime.Now;
+                                    int chargeQueue = Convert.ToInt32(
+                                     DB.ExecuteScalar(ConnectionString2, "AddChargeQueue", CenterID, UserId,
+                                   JsonConvert.SerializeObject(model), JsonConvert.SerializeObject(result), PaymentURLAddress, cancelURLAddress, chargeDate.ToString(), model.Request_id_inquiry, Convert.ToDecimal(log_in.TotalWithAddedMoney)));
                                 }
                                 else
                                 {
@@ -577,11 +595,6 @@ namespace MomknServices.Controllers
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, model.Language);
 
             }
-
-            DateTime chargeDate = DateTime.Now;
-            int chargeQueue = Convert.ToInt32(
-             DB.ExecuteScalar(ConnectionString2, "AddChargeQueue", CenterID, UserId,
-           JsonConvert.SerializeObject(model), JsonConvert.SerializeObject(result), PaymentURLAddress, cancelURLAddress, chargeDate.ToString(), model.Request_id_inquiry, Convert.ToDecimal(log_in.TotalWithAddedMoney)));
 
             log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
 
@@ -676,6 +689,12 @@ namespace MomknServices.Controllers
             MainResponse M = new Models.MainResponse();
             try
             {
+                StringBuilder sb = new StringBuilder();
+                var filePath = @"C:\DB\elecconfirm.txt";
+                sb.Append(Environment.NewLine + " confirm>>> " + paymentId);
+                File.AppendAllText(filePath, sb.ToString());
+                sb.Clear();
+
                 var query = DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "delete from CardQueue where PaymentId = " + "'" + paymentId + "'");
 
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);

@@ -698,6 +698,7 @@
     <Content Include="Mockups\Production\GetProviderList.json" />
     <Content Include="Mockups\Production\GetServiceInputParameterList.json" />
     <Content Include="Mockups\MagicCustomServiceFees.json" />
+    <Content Include="Mockups\BatchAccounts.json" />
     <None Include="Properties\PublishProfiles\Testing.pubxml" />
     <None Include="Scripts\jquery-1.10.2.intellisense.js" />
     <Content Include="Scripts\jquery-1.10.2.js" />

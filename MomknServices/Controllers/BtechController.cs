@@ -706,6 +706,7 @@ namespace MomknServices.Controllers
                                                 BtechPayment.AddedTime = DateTime.Now.ToString();
                                                 BtechPayment.CenterID = CenterID;
                                                 BtechPayment.UserId = UserId.ToString();
+                                                BtechPayment.ProviderFooter = "powered by fawry";
                                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
 
                                                 BtechPayment.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[BTech_sendMagic]", PaymentRequestID, Amount, UserId, PaymentCode, Fees, BtechPayment.CustomerData, paymentId)).ToString();
@@ -1085,6 +1086,7 @@ namespace MomknServices.Controllers
                                                 BtechPayment.AddedTime = DateTime.Now.ToString();
                                                 BtechPayment.CenterID = CenterID;
                                                 BtechPayment.UserId = LoginedUser.UserId.ToString();
+                                                BtechPayment.ProviderFooter = "powered by fawry";
                                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
                                                 BtechPayment.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[BTech_sendMagic]", PaymentRequestID, Amount, LoginedUser.UserId, PaymentCode, Fees, BtechPayment.CustomerData, paymentId)).ToString();
                                                 TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +

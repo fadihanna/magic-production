@@ -306,7 +306,13 @@ namespace MomknServices.Controllers
                         DataSet myDataSet_electricity = DB.ExecuteDataset(ConnectionString2, "get_electricity_details", int.Parse(requestId));
                         var originalAmount = decimal.Parse(myDataSet_electricity.Tables[0].Rows[0]["paymentAmounts"].ToString());
                         var originalFees = decimal.Parse(myDataSet_electricity.Tables[0].Rows[0]["feesAmounts"].ToString());
-                        var customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, originalAmount);
+
+                        decimal customFees = 5m;
+                        if (service_id == "645")
+                            customFees = originalAmount * 0.0228m;
+                        else
+                            customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, originalAmount);
+
                         Amount = originalAmount + customFees;
 
                         decimal cBalance = decimal.Parse(DB.ExecuteScalar(ConnectionString2, "GetCurrentBalance", int.Parse(CenterID)).ToString());

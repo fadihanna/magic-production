@@ -160,14 +160,14 @@ namespace MomknServices.Controllers
             else if (ServiceID == 513 || ServiceID == 514 || ServiceID == 990 || ServiceID == 646 || ServiceID == 504)
                 return I = KhalesInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 915 || ServiceID == 916 || ServiceID == 918
-                || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514 || ServiceID == 921)
+                || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514 || ServiceID == 920 || ServiceID == 921)
                 return I = Efinance_CommonInquiry(LoginedUser, Model, ServiceID);
             else if (ServiceID == 593 || ServiceID == 919 || ServiceID == 915 || ServiceID == 916 || ServiceID == 918 || D.ServiceID == 120 || D.ServiceID == 87 || ServiceID == 596 || ServiceID == 597 || ServiceID == 598 || ServiceID == 599)
                 return I = ZahaInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 638)
                 return I = WEMobileInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 
-                || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992)
+                || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992 || ServiceID == 994 || ServiceID == 995)
                 return I = Fawry_CommonInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 508)
                 return I = MasaryInquiry(LoginedUser, ServiceID, Model);
@@ -244,7 +244,7 @@ namespace MomknServices.Controllers
                 F = EfinanaceFees_IN(Model, D.ServiceID, int.Parse(LoginedUser.UserId));
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
             }
-            else if (ServiceID == 915 || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514 || ServiceID == 921 || ServiceID == 646)
+            else if (ServiceID == 915 || D.ServiceID == 115 || ServiceID == 513 || ServiceID == 514 || ServiceID == 920 || ServiceID == 921 || ServiceID == 646)
             {
                 F = EfinanaceFees_Common(Model, D.ServiceID, int.Parse(LoginedUser.UserId));
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Model.Language);
@@ -292,7 +292,7 @@ namespace MomknServices.Controllers
 
             }
             else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987
-                || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992)
+                || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992 || ServiceID == 994 || ServiceID == 995)
             {
                 F = FawryFees_Common(Model, ServiceID, UserId);
             }
@@ -446,7 +446,7 @@ namespace MomknServices.Controllers
             else if (ServiceID == 513 || ServiceID == 514 || ServiceID == 990 || ServiceID == 646 || ServiceID == 504)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
                 return Response = KhalesPayment(LoginedUser, ServiceID, Model);
             else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 
-                || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992)
+                || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992 || ServiceID == 994 || ServiceID == 995)
                 return Response = FawryPayment_Common(LoginedUser, ServiceID, Model);
             else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 508)
                 return Response = MasaryPaymentResponse(LoginedUser, ServiceID, Model);
@@ -457,7 +457,7 @@ namespace MomknServices.Controllers
                 return Response = BeePaymentResponse(LoginedUser, ServiceID, Model);
             else if (ServiceID == 762 || ServiceID == 774 || ServiceID == 767)
                 return Response = CustomInstallmentsPayment(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 915 || ServiceID == 921)
+            else if (ServiceID == 915 || ServiceID == 920 || ServiceID == 921)
                 return Response = EfinanceCommonPayment(LoginedUser, ServiceID, Model);
             else if (D.ServiceID == 115)
                 return Response = CairoChamberPayment(LoginedUser, ServiceID, Model);
@@ -836,6 +836,7 @@ namespace MomknServices.Controllers
             SPR.TotalWithAddedMoney = TotalAmount.ToString();
             SPR.Total_Amount = model.Amount.ToString();
             SPR.TransactionId = TransactionId;
+            SPR.ProviderFooter = "powered by fawry";
             SPR.Message = !string.IsNullOrEmpty(paymentResponse.Message) ? paymentResponse.Message : DtMsg.Rows[0][1].ToString();
             SPR.Code = !string.IsNullOrEmpty(paymentResponse.Code) ? paymentResponse.Code : DtMsg.Rows[0][0].ToString();
             SPR.Description = paymentResponse.Description;
@@ -1490,6 +1491,9 @@ namespace MomknServices.Controllers
                         }
                         else
                         {
+                            List<data> datas = new List<data>();
+                            datas.Add(new data() { key = "CustomerName", name = IR.Message, value = IR.Message });
+                            IR.Data = datas;
                             DtMsg = DB_MessageMapping.GetMessage(0, DS.ServiceProviderID, CI.Name);
                             DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(LoginedUser.UserId));
                         }
@@ -5322,6 +5326,10 @@ namespace MomknServices.Controllers
                         {
                             log_in = EfinanceCommonInquiry_API(efinancerequestId, "50091", "pen", model.NationalId, LoginedUser, model);
                         }
+                        else if (ServiceID == 920) // khalespay 
+                        {
+                            log_in = EfinanceCommonInquiry_API(efinancerequestId, "KHPAY", "pen", model.BillingAccount, LoginedUser, model);
+                        }
                         else if (ServiceID == 921) // bluebus 
                         {
                             log_in = EfinanceCommonInquiry_API(efinancerequestId, "22055", "pen", model.BillingAccount, LoginedUser, model);
@@ -5958,8 +5966,8 @@ namespace MomknServices.Controllers
                             var customerName = string.Empty;
                             if (!string.IsNullOrEmpty(fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo))
                                 customerName = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.Replace(";", Environment.NewLine);
-                            else if (fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties?.CustomProperty != null
-                                && fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties.CustomProperty.Count > 0)
+                            else if (fawryRes.Response.PresSvcRs.MsgRqHdr?.CustomProperties?.CustomProperty != null
+                                && fawryRes.Response.PresSvcRs.MsgRqHdr?.CustomProperties.CustomProperty.Count > 0)
                             {
                                 customerName = string.Join("|", fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties.CustomProperty
                                     .Select(x => new { newstring = x.Key + " " + x.Value }).Select(x => x.newstring))

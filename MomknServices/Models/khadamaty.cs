@@ -471,6 +471,7 @@ namespace MomknServices.Models
         public string CenterID { get; set; }
         public string UserId { get; set; }
 
+        public string ProviderFooter { get; set; }
     }
 
 

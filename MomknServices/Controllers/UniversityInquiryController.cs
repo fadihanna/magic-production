@@ -180,7 +180,12 @@ namespace MomknServices.Controllers
 
                         if (log_in.Code == "200")
                         {
-                            var customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, decimal.Parse(log_in.Amount));
+                            decimal customFees = 5m;
+                            if (service_id == "645")
+                                customFees = decimal.Parse(log_in.Amount) * 0.0228m;
+                            else
+                                customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, decimal.Parse(log_in.Amount));
+
                             log_in.AddedMoney = customFees.ToString();
                             var totalAmount = decimal.Parse(log_in.Amount) + customFees;
                             log_in.Total_Amount = log_in.totalWithAddedMoney = totalAmount.ToString();

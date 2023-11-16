@@ -119,6 +119,15 @@ namespace MomkenService.Models.TamweelyResponse
 }
 namespace MomknServices.Models.EfinancePay
 {
+    public class Values
+    {
+        public string Key { get; set; }
+        public string Value { get; set; }
+    }
+    public class AdditionInfo
+    {
+        public Values Values { get; set; }
+    }
     // using System.Xml.Serialization;
     // XmlSerializer serializer = new XmlSerializer(typeof(EFBPS));
     // using (StringReader reader = new StringReader(xml))
@@ -193,6 +202,7 @@ namespace MomknServices.Models.EfinancePay
 
         [XmlElement(ElementName = "PmtRecAdviceStatus")]
         public PmtRecAdviceStatus PmtRecAdviceStatus { get; set; }
+        public AdditionInfo AdditionInfo { get; set; }
     }
 
     [XmlRoot(ElementName = "BankSvcRs")]
@@ -594,7 +604,7 @@ namespace MomknServices.Models
             set { message = value; }
         }
 
-
+        public string ProviderFooter { get; set; }
 
         private string addedTime = DateTime.Now.ToString();
         public string AddedTime

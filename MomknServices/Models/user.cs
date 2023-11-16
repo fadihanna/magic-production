@@ -1,5 +1,6 @@
 ﻿
 using System;
+using System.Collections.Generic;
 
 namespace MomknServices.Models
 {
@@ -330,6 +331,11 @@ namespace MomknServices.Models
     }
 
 
+    public class BatchAccounts
+    {
+        public List<int> Accounts { get; set; }
+    }
+
     public class AuthenticationDAO
     {
         private string userName;
@@ -412,6 +418,12 @@ namespace MomknServices.Models
         {
             get { return language; }
             set { language = value; }
+        }
+        private string systemInfo;
+        public string SystemInfo
+        {
+            get { return systemInfo; }
+            set { systemInfo = value; }
         }
     }
 
