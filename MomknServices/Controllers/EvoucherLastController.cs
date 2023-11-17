@@ -390,7 +390,7 @@ namespace MomknServices.Controllers
 
                     bool valid3 = ValidateSales(int.Parse(LoginedUser.AccountID));
                     //this is to disable 9 voucher
-                    if (D != null && D.ID != 0 && valid3 && D.ID != 41 && D.ID != 39)
+                    if (D != null && D.ID != 0 && valid3 && D.ID != 39)
                     {
                         DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                         DPC = DB_DenominationProviderConfiguration.GetDenominationProviderConfigurationDetails(D.ID);
