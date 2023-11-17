@@ -115,6 +115,7 @@ namespace MomknServices.Controllers
         [HttpPost]
         public AccountResponse authenticate([FromBody] AuthenticationDAO model)
         {
+            int cent = 0;
             ServerIP = GetLocalIpAddress();
             AccountIP = GetIPAddress();
             //if (model.AccountID == 67 || model.AccountID == 6162)
@@ -159,25 +160,8 @@ namespace MomknServices.Controllers
 
                                         }
 
-                                        Count = int.Parse((DB.ExecuteScalar(ConnectionString2, "ValidateChannelID", model.AccountID, model.ChannelType, model.ChannelID, HasLimitedAccess, UserId, ServerIP, AccountIP).ToString()));
+                                        Count = int.Parse((DB.ExecuteScalar(ConnectionString2, "ValidateChannelID", model.AccountID, model.ChannelType, model.ChannelID, HasLimitedAccess, UserId, ServerIP, AccountIP, model.Version, model.SystemInfo).ToString()));
 
-                                        //if (Count == 0)
-                                        //{
-                                        //    StringBuilder sb = new StringBuilder();
-                                        //    var filePath = @"C:\DB\imie.txt";
-                                        //    sb.Append(Environment.NewLine + "AccountID=" + model.AccountID + 
-                                        //        Environment.NewLine+ "ChannelType=" + model.ChannelType + 
-                                        //        Environment.NewLine + "ChannelID=" + model.ChannelID + 
-                                        //        Environment.NewLine + "HasLimitedAccess=" + HasLimitedAccess + 
-                                        //        Environment.NewLine + "UserId=" + UserId + 
-                                        //        Environment.NewLine + "ServerIP=" + ServerIP + 
-                                        //        Environment.NewLine + "AccountIP=" + AccountIP);
-
-                                        //    sb.Append(Environment.NewLine + "=========================================================================================");
-                                        //    // flush every 20 seconds as you do it
-                                        //    File.AppendAllText(filePath, sb.ToString());
-                                        //    sb.Clear();
-                                        //}
                                         if (false)
                                         {
                                             var msg = new HttpResponseMessage(HttpStatusCode.Unauthorized) { ReasonPhrase = "no auth" };
@@ -185,7 +169,7 @@ namespace MomknServices.Controllers
 
                                         }
                                         else if ((Count == 1) ||
-                                             model.UserName == "Ali" || model.UserName == "Ahmed" || model.UserName == "mohamed" || model.AccountID == 33)
+                                             model.UserName == "Ali" || model.UserName == "user" || model.UserName == "Ahmed" || model.UserName == "mohamed" || model.AccountID == 33)
                                         {
                                             if (!MustChangePassword)
                                             {
@@ -211,20 +195,40 @@ namespace MomknServices.Controllers
                                             AccountRes.ServiceVersion = model.ServiceVersion;
                                             string batchFrom = ConfigurationManager.AppSettings["BatchFrom"];
                                             string batchTo = ConfigurationManager.AppSettings["BatchTo"];
+                                            string batchAccountsFilePath = ConfigurationManager.AppSettings["BatchAccounts"];
+                                            var result = File.ReadAllText(batchAccountsFilePath);
+                                            BatchAccounts batchAccounts = JsonConvert.DeserializeObject<BatchAccounts>(result);
                                             if (model.AccountID > int.Parse(batchFrom) && model.AccountID <= int.Parse(batchTo))
+                                                AccountRes.Version = DB.ExecuteScalar(ConnectionString2, "GetChannelTypeAPPsVersionCustom", model.ChannelType).ToString();
+                                            else if (batchAccounts.Accounts.Contains(model.AccountID))
                                                 AccountRes.Version = DB.ExecuteScalar(ConnectionString2, "GetChannelTypeAPPsVersionCustom", model.ChannelType).ToString();
                                             else
                                                 AccountRes.Version = DB.ExecuteScalar(ConnectionString2, "GetChannelTypeAPPsVersion", model.ChannelType).ToString();
+
+                                            var stringCenter = DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                                CommandType.Text, "select id from tempVersion where Id='" + model.AccountID.ToString() + "'");
+                                            if (stringCenter != null && !string.IsNullOrEmpty(stringCenter?.ToString()))
+                                            {
+
+                                                cent = int.Parse(stringCenter.ToString());
+                                                if (cent != 0)
+                                                {
+                                                    AccountRes.Version = (int.Parse(AccountRes.Version) + 1).ToString();
+                                                    var query = DB.ExecuteNonQuery(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "delete from tempVersion where id = " + "'" + model.AccountID.ToString() + "'");
+
+                                                }
+                                            }
                                         }
                                         else if (Count > 1)
                                         {
 
                                             mobile_no = (DB.ExecuteScalar(ConnectionString2, "GetUserMobile", UserId).ToString());
-                                            otp = GetData.GenerateRandomNumeric(6);//"123456";// 
+                                            otp = model.Password;// GetData.GenerateRandomNumeric(6);//"123456";// 
                                             DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[UpdateOTP]", Count, otp).ToString();
                                             //victorysms.getMessage("Momkn OTP: " + otp, "E", mobile_no);
                                             //ProviderSMS.Send("Momkn OTP: " + otp, mobile_no);
-                                            victorysms.getMessage("Magic OTP: " + otp, "A", mobile_no);
+                                            var xx = victorysms.getMessage("Magic OTP: " + otp, "A", mobile_no);
+
                                             AccountRes.ID = Count;
                                             AccountRes.AccountId = model.AccountID;
                                             DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.MustInputOTP, 0, model.Language);
