@@ -532,7 +532,60 @@ namespace MomknServices.Controllers
             model.Response = msg;
             return model;
         }
+        private TopUpModel Khadamaty_Charge(string RequestID, string PhoneNumber, string TotalAmount)
+        {
+            TopUpModel topUpModel = new TopUpModel();
+            //NewRequestId.ToString()
+            string responseString = "";
+            KhadamatyPaymentRequest _PaymentRequest = new KhadamatyPaymentRequest();
+            _PaymentRequest.ServiceId = 225;
+            List<Fields> inqFields = new List<Fields>();
+            Fields Code = new Fields();
+            Code.SFId = 971;
+            Code.Value = PhoneNumber;
+            inqFields.Add(Code);
+            _PaymentRequest.Fields = inqFields;
+            _PaymentRequest.Amount = decimal.Parse(TotalAmount);
+            _PaymentRequest.Fees = "0";
+            _PaymentRequest.SenderTrans = RequestID;
+            string baseAddress = @"http://localhost:8100/api/Khadamaty/Payment";// PSC[0];
+            var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
+            http.ContentType = "application/json";
+            http.Method = "POST";
+            http.Timeout = 60000;
+            try
+            {
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(_PaymentRequest).ToString();
+
+                    streamWriter.Write(json);
+                }
+
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    var res = streamReader.ReadToEnd();
+
+                    responseString = new JavaScriptSerializer().Serialize(res).ToString();
+                    PaymentResponseMessage dataModel = JsonConvert.DeserializeObject<PaymentResponseMessage>(res);
+                    topUpModel.Code = (dataModel.StatusCode == 1) ? "200" : "-1";
+                    topUpModel.ProviderTransactionId = (!string.IsNullOrEmpty(dataModel.KHDTransId.ToString())) ? dataModel.KHDTransId.ToString() : "";
+                    topUpModel.Message = (!string.IsNullOrEmpty(dataModel.StatusDescription)) ? dataModel.StatusDescription : "";
+                    topUpModel.msg = topUpModel.Code + " " + topUpModel.Message;
+                }
+            }
+            catch (Exception ex)
+            {
+                topUpModel.msg = ex.Message;
+                topUpModel.Code = "-1";
+            }
+            return topUpModel;
+        }
         private bool Validatenumber(string provider_company, string mobile_number)
         {
             bool Valid = false;
@@ -817,6 +870,8 @@ namespace MomknServices.Controllers
                                                     {
                                                         var paymentResponse = Payment_Momkn(mobile_no, "781");
                                                         var responseString = new JavaScriptSerializer().Serialize(paymentResponse);
+                                                        //get amount value from provider response
+                                                        amt = decimal.Parse(paymentResponse.Total_Amount);
                                                         Modeltopup = new TopUpModel()
                                                         {
                                                             Code = paymentResponse.Code,
@@ -843,7 +898,10 @@ namespace MomknServices.Controllers
                                                         }
                                                         else
                                                         {
-                                                            Modeltopup = E_charge_Bee(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString(), D.ID, DPC.Value, service_id_beee.ToString(), int.Parse(network_id), OriginalAmount);
+                                                            if (network_id == "4")//We
+                                                                Modeltopup = Khadamaty_Charge(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString());
+                                                            else
+                                                                Modeltopup = E_charge_Bee(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString(), D.ID, DPC.Value, service_id_beee.ToString(), int.Parse(network_id), OriginalAmount);
                                                         }
                                                     }
                                                 }

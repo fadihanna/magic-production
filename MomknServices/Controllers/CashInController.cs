@@ -710,11 +710,11 @@ namespace MomknServices.Controllers
                             Code = "200",
                             Description = extraBillInfo,
                             Message = "عمليه ناجحه",
-                            ProviderPaymentID = paymentId,
-                            ProviderTransactionID = paymentId,
+                            ProviderPaymentID = fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FCRN").FirstOrDefault().PmtId.ToString(),
+                            ProviderTransactionID = fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FCRN").FirstOrDefault().PmtId.ToString(),
                             TotalWithAddedMoney = (totalAmount).ToString(),
                             Total_Amount = (totalAmount).ToString(),
-                            TransactionId = paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString()
+                            TransactionId =fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FCRN").FirstOrDefault().PmtId.ToString()
                         };
                     }
                     else

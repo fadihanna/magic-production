@@ -242,6 +242,37 @@ namespace MomknServices.Controllers
                             Total_Amount = myResponse.Total_Amount
                         };
                     }
+                    else if (efRes != null && efRes.BankSvcRs.Status != null && efRes.BankSvcRs.Status.StatusCode == 9037 && efRes.BankSvcRs.Status.ShortDesc.Contains("Bill already Paid or being"))
+                    {
+
+                        IsSuccess = false;
+                        universityEfinance = new universityEfinance()
+                        {
+                            AccountName = myResponse.AccountName,
+                            Account_number = billingAcct,
+                            AddedMoney = myResponse.AddedMoney,
+                            AddedTime = DateTime.Now.ToString(),
+                            Amount = myResponse.Amount,
+                            billingAccount = billingAcct,
+                            Bills_Count = myResponse.Bills_Count,
+                            Bill_Number = billNumber,
+                            Bill_Number_val = billNumber,
+                            collageName = myResponse.collageName,
+                            Default_Amount = myResponse.Default_Amount,
+                            educationYear = educationYear,
+                            EFinance_Fees = myResponse.EFinance_Fees,
+                            EPay_Bill_Record_ID = epayBillRec,
+                            Ref_Info = refInfo,
+                            Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                            Request_id_payment = ProviderServiceRequestID.ToString(),
+                            totalWithAddedMoney = myResponse.totalWithAddedMoney,
+                            Code = "-1",
+                            Message = "هذه الفاتورة تم او جاري دفعها ",
+                            Invoices = myResponse.Invoices,
+                            TransactionId = "",
+                            Total_Amount = myResponse.Total_Amount
+                        };
+                    }
                 }
             }
 
