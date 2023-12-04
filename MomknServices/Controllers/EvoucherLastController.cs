@@ -363,17 +363,7 @@ namespace MomknServices.Controllers
             {
                 throw new HttpResponseException(new HttpResponseMessage(HttpStatusCode.BadRequest));
             }
-            if (UserId == 5762)
-            {
-                StringBuilder sb = new StringBuilder();
-                var filePath = @"C:\DB\wakty.txt";
-                sb.Append(Environment.NewLine + "HostTransactionId>>>" + HostTransactionId);
 
-                // flush every 20 seconds as you do it
-                File.AppendAllText(filePath, sb.ToString());
-                sb.Clear();
-
-            }
             int valid_service_masary = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "valid_Service_voucher_center", get_network_name(network_id, 0), 2, LoginedUser.AccountID));
 
             try

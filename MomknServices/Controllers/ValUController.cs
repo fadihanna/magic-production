@@ -606,12 +606,6 @@ namespace MomknServices.Controllers
 
                     string response = streamReader.ReadToEnd();///"{\n \"Account_number\":\"1211120060100348\",\n \"AccountName\":\"NotAvailable\",\n \"collageName\":\"كلية التربية أسوان\",\n \"educationYear\":\"الفرقة الثالثة\",\n \"Bill_Number\":\"142096-33\",\n \"Bills_Count\":\"1\",\n \"EPay_Bill_Record_ID\":\"43f4fba8-60fe4475-84d8-fba9fff94951\",\n \"Bill_Number_val\":\"142096-33\",\n \"Default_Amount\":\"91.75\",\n \"EFinance_Fees\":\"123.45\",\n \"Request_id_inquiry\":\"225334635\",\n \"Ref_Info\":\"\",\n \"Code\":\"200\",\n \"Message\":\"Success\",\n \"Amount\":\"91.75\",\n \"AddedMoney\":\"123.45\",\n \"Total_Amount\":\"215.20\",\n \"Request_id_payment\": null,\n \"Invoice_num\": null,\n \"UserId\":\"190\",\n \"CenterID\":\"100\",\n \"totalWithAddedMoney\":\"215.20\",\n \"AddedTime\":\"8/19/2017 6:03:06\",\n \"BalanceNow\":\"2418.13\",\n \"billingAccount\":\"12111200601003\",\n \"Invoices\": [\n    {\n     \"amount\":\"91.75\",\n     \"currentCode\":\"818\",\n     \"minAmount\":\"91.75\",\n     \"paymentMode\":\"RANGE\",\n     \"sequence\":\"1\",\n     \"shortDescAR\":\" دراسية مصروفات\",\n     \"shortDescEN\":\"College fees\"\n    }\n  ]\n}\n";// 
 
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\Valu.txt";
-                    sb.Append(Environment.NewLine + " Request Payment>>> " + BaseAddress);
-                    sb.Append(Environment.NewLine + " Response Payment>>> " + response);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
 
                     PayDueResponse model = new JavaScriptSerializer().Deserialize<PayDueResponse>(response);
 

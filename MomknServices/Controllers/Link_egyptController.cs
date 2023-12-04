@@ -778,11 +778,7 @@ namespace MomknServices.Controllers
                         requestedAmount = Math.Round(decimal.Parse(totalAmount) * 100, 0).ToString()
                     });
                     streamWriter.Write(json);
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\orangeadsl.txt";
-                    sb.Append(Environment.NewLine + "  UserId >> " + UserId + "  Request >> " + json);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
+                    
                 }
 
                 HttpStatusCode statusCode;

@@ -408,13 +408,20 @@ namespace MomknServices.Controllers
                             obj.Total_Amount = ds.Tables[0].Rows[i][4].ToString();
                             obj.Service_name = ds.Tables[0].Rows[i][7].ToString();
                             obj.AddedTime = ds.Tables[0].Rows[i][6].ToString();
+                            DateTime res;
+                            obj.AddedTime = !string.IsNullOrEmpty(obj.AddedTime) 
+                                && DateTime.TryParse(obj.AddedTime, out res) 
+                                && res != DateTime.MinValue ?
+                                Convert.ToDateTime(obj.AddedTime).ToString("dd/MM/yyyy hh:mm tt") :
+                                obj.AddedTime;
+
                             obj.Invoice_num = ds.Tables[0].Rows[i][8].ToString();
                             obj.ServId = ds.Tables[0].Rows[i][10].ToString();
                             if (obj.ServId == "7" || obj.ServId == "26" || obj.ServId == "29")
                                 obj.ClientName = "";
                             else
                                 obj.ClientName = ds.Tables[0].Rows[i][9].ToString();
-                          
+
                             if (obj.ServId.Equals("180"))
                             {
                                 List<string> CustomerDataList = GetData.GetListOfCustomerData(ds.Tables[0].Rows[i][9].ToString());
@@ -661,7 +668,7 @@ namespace MomknServices.Controllers
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
             UserId = Convert.ToInt32(LoginedUser.UserId);
-           
+
             BalanceList BList = new BalanceList();
 
             try
@@ -673,7 +680,7 @@ namespace MomknServices.Controllers
 
 
 
-                string tel = DB.ExecuteScalar(DB_Connection.DB_ConnectReplca(),CommandType.Text, "select [dbo].[return_tel]("+model.InvId+"+"+model.ServId+")").ToString();
+                string tel = DB.ExecuteScalar(DB_Connection.DB_ConnectReplca(), CommandType.Text, "select [dbo].[return_tel](" + model.InvId + "+" + model.ServId + ")").ToString();
 
 
 
@@ -707,7 +714,7 @@ namespace MomknServices.Controllers
 
                 //        }
                 //        BList.TotalCount = int.Parse(ds.Tables[1].Rows[0][0].ToString());
-                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
+                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
                 //    }
                 //    else
                 //    {

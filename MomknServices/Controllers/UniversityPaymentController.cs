@@ -196,12 +196,6 @@ namespace MomknServices.Controllers
                 {
                     string response = streamReader.ReadToEnd();//"<EFBPS> <SignonRq> <ClientDt>2022-11-16T15:49:24</ClientDt> <LanguagePref>ar-eg</LanguagePref> <SignonProfile> <Sender>EPAY</Sender> <Receiver>55554</Receiver> <MsgCode>RPADVRS</MsgCode> </SignonProfile> </SignonRq> <BankSvcRs> <Status> <StatusCode>0</StatusCode> <ShortDesc>Payment Advice Accepted</ShortDesc> </Status> <RqUID>2gbzu0-20024415-3292123311405059</RqUID> <PmtAdviceRs> <PmtRecAdviceStatus> <PmtTransId> <PmtId>202299002528871093</PmtId> <PmtIdType>EPTN</PmtIdType> </PmtTransId> <SettlDt>2022-11-17T00:00:00</SettlDt> </PmtRecAdviceStatus> </PmtAdviceRs> </BankSvcRs> </EFBPS>";// 
 
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\LogUniv.txt";
-                    sb.Append(Environment.NewLine + " Request Inquire >> " + BaseAddress);
-                    sb.Append(Environment.NewLine + " Response Inquire >> " + response);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
                     var serializer = new XmlSerializer(typeof(Models.EfinancePay.EFBPS));
 
                     using (TextReader reader = new StringReader(response))

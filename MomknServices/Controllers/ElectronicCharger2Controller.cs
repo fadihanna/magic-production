@@ -161,7 +161,7 @@ namespace MomknServices.Controllers
                     TopUpResponse response = new JavaScriptSerializer().Deserialize<TopUpResponse>(responseString);
 
                     msg = statusCode.ToString() + " " + responseString;
-                    model.Code = (response.success == true && (response.StatusText == "ناجح" || response?.StatusText?.ToLower() == "success" || response?.StatusText == "IN_PROGRESS" || response?.StatusText?.ToLower() == "success")) ? "200" : "-3";// o["statusCode"].ToString();
+                    model.Code = (response.success == true && (response.StatusText == "ناجح" || response.StatusText == "جديد" || response?.StatusText?.ToLower() == "success" || response?.StatusText == "IN_PROGRESS" || response?.StatusText == "NEW" || response?.StatusText?.ToLower() == "success")) ? "200" : "-3";// o["statusCode"].ToString();
                     model.Message = responseString;
                     model.ServiceCharge = response.chargeAmount;
                     model.status_text = response.StatusText;

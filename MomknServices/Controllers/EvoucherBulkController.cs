@@ -930,13 +930,6 @@ namespace MomknServices.Controllers
                 {
                     response = streamReader.ReadToEnd();
 
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\OraneBulk.txt";
-                    sb.Append(Environment.NewLine + "Response>>>" + response);
-
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
-
                     List<MomkenOrangeVoucherResponseDTO> evoucherDetail = new JavaScriptSerializer().Deserialize<List<MomkenOrangeVoucherResponseDTO>>(response);
                     foreach (var item in evoucherDetail)
                     {

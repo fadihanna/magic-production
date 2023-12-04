@@ -716,7 +716,7 @@ namespace MomknServices.Controllers
 
                             var feesModel = FawryFees_Common(feesRequest, ServiceID, UserId);
                             Fees = feesModel.Fees;
-                            TotalAmount = feesModel.Amount + Fees;
+                            TotalAmount = model.Amount + Fees;
 
 
                             if (TotalAmount <= cBalance)
@@ -4674,11 +4674,11 @@ namespace MomknServices.Controllers
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                 string BaseAddress = string.Format("http://localhost:8100/api/Efinance/PostPaidPayment?RequestID=" + request + "&EPayBillRecID=" + epayBillRec + "&Sequence=" + sequence + "&PmtID=" + requestId + "&BillNumber=" + billNumber + "&PmtRefInfo=" + pmtRefInfo + "&PayAmt=" + originalAmount + "&FeesAmt=" + fees + "&BillingAcct=" + billingAcct + "&BillerID=" + ServiceID, "&Sequence=" + sequence);
 
-                StringBuilder sb = new StringBuilder();
-                var filePath = @"C:\DB\sohola-cairochamb.txt";
-                sb.Append(Environment.NewLine + " Request Payment>>> " + BaseAddress);
-                File.AppendAllText(filePath, sb.ToString());
-                sb.Clear();
+                //StringBuilder sb = new StringBuilder();
+                //var filePath = @"C:\DB\sohola-cairochamb.txt";
+                //sb.Append(Environment.NewLine + " Request Payment>>> " + BaseAddress);
+                //File.AppendAllText(filePath, sb.ToString());
+                //sb.Clear();
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -4694,10 +4694,10 @@ namespace MomknServices.Controllers
                 {
                     string response = streamReader.ReadToEnd();//"{\"SignonRq\":{\"ClientDt\":\"2023-07-26T20:49:10.425\",\"LanguagePref\":\"ar-eg\",\"SignonProfile\":{\"Sender\":\"EPAY\",\"Receiver\":\"0057\",\"MsgCode\":\"RPADVRS\"}},\"BankSvcRs\":{\"Status\":{\"StatusCode\":\"0\",\"ShortDesc\":\"Payment Advice Accepted\"},\"RqUID\":\"19717165\",\"PmtAdviceRs\":{\"PmtRecAdviceStatus\":{\"PmtTransId\":{\"PmtId\":\"19717165704721-07262023-\",\"PmtIdType\":\"EPTN\"},\"SettlDt\":\"2023-07-26T20:49:10.425\"}}}}";// 
 
-                    sb = new StringBuilder();
-                    sb.Append(Environment.NewLine + " Response Payment>>> " + response);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
+                    //sb = new StringBuilder();
+                    //sb.Append(Environment.NewLine + " Response Payment>>> " + response);
+                    //File.AppendAllText(filePath, sb.ToString());
+                    //sb.Clear();
 
                     efRes = new JavaScriptSerializer().Deserialize<Models.EfinancePay.EFBPS>(response);
 
@@ -4930,12 +4930,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     responseSerivce = streamReader.ReadToEnd();
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\Bein-bee.txt";
-                    sb.Append(Environment.NewLine + " Request Payment >> " + new JavaScriptSerializer().Serialize(directTopupPayment));
-                    sb.Append(Environment.NewLine + " Response Payment >> " + responseSerivce);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
+                    //StringBuilder sb = new StringBuilder();
+                    //var filePath = @"C:\DB\Bein-bee.txt";
+                    //sb.Append(Environment.NewLine + " Request Payment >> " + new JavaScriptSerializer().Serialize(directTopupPayment));
+                    //sb.Append(Environment.NewLine + " Response Payment >> " + responseSerivce);
+                    //File.AppendAllText(filePath, sb.ToString());
+                    //sb.Clear();
                     //responseSerivce = "{\n \"success\": true,\n \"language\": \"en\",\n \"action\": \"TransactionPayment\",\n \"version\": 2,\n \"data\": {\n \"transaction_id\": \"310313827391\",\n \"status\": \"SUCCESS\",\n \"status_text\": \"ناجح\",\n \"date_time\": \"13/04/2022 13:11:52\",\n \"details_list\": [\n []\n ]\n }\n}";//streamReader.ReadToEnd();
                     DirectPaymnentResponse response = new JavaScriptSerializer().Deserialize<DirectPaymnentResponse>(responseSerivce);
                     if (response.success && (response.data?.status_text == "ناجح" || response.data?.status == "SUCCESS" || response.data?.status == "IN_PROGRESS"
@@ -5168,12 +5168,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     responseSerivce = streamReader.ReadToEnd();
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\masary.txt";
-                    sb.Append(Environment.NewLine + " Request Payment >> " + new JavaScriptSerializer().Serialize(directTopupPayment));
-                    sb.Append(Environment.NewLine + " Response Payment >> " + responseSerivce);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
+                    //StringBuilder sb = new StringBuilder();
+                    //var filePath = @"C:\DB\masary.txt";
+                    //sb.Append(Environment.NewLine + " Request Payment >> " + new JavaScriptSerializer().Serialize(directTopupPayment));
+                    //sb.Append(Environment.NewLine + " Response Payment >> " + responseSerivce);
+                    //File.AppendAllText(filePath, sb.ToString());
+                    //sb.Clear();
                     //responseSerivce = "{\n  \"success\": true,\n  \"language\": \"ar\",\n  \"action\": \"TransactionPayment\",\n  \"version\": 2,\n  \"error_code\": 0,\n  \"error_text\": null,\n  \"data\": {\n    \"transaction_id\": \"414720197577\",\n    \"status\": \"SUCCESS\",\n    \"status_text\": \"ناجح\",\n    \"date_time\": \"27/05/2023 23:40:26\",\n    \"details_list\": [\n      [\n        {\n          \"key\": \"client_id\",\n          \"value\": \"29502011211041\"\n        },\n        {\n          \"key\": \"client_name\",\n          \"value\": \"ايه يحي يحي محمد الشحات\"\n        },\n        {\n          \"key\": \"client_phone\",\n          \"value\": \"1286049692\"\n        },\n        {\n          \"key\": \"installment_number\",\n          \"value\": \"30180013663009028\"\n        },\n        {\n          \"key\": \"installment_amount\",\n          \"value\": \"777.25\"\n        },\n        {\n          \"key\": \"due_date\",\n          \"value\": \"6/7/2023 12:00:00 AM\"\n        },\n        {\n          \"key\": \"remaining_amount_of_loan\",\n          \"value\": \"17876.75\"\n        },\n        {\n          \"key\": \"remaining_no_installments\",\n          \"value\": \"23.0\"\n        },\n        {\n          \"key\": \"other_fees\",\n          \"value\": \"0.0\"\n        }\n      ]\n    ]\n  }\n}";//streamReader.ReadToEnd();
                     DirectPaymnentResponse response = new JavaScriptSerializer().Deserialize<DirectPaymnentResponse>(responseSerivce);
                     if (response.success && (response.data?.status_text == "ناجح" || response.data?.status == "SUCCESS" || response.data?.status == "IN_PROGRESS"
@@ -5811,12 +5811,12 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\insurance2.txt";
-                    sb.Append(Environment.NewLine + " Request Payment>>> " + new JavaScriptSerializer().Serialize(paymentRequest));
-                    sb.Append(Environment.NewLine + " Response Payment>>> " + response);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
+                    //StringBuilder sb = new StringBuilder();
+                    //var filePath = @"C:\DB\insurance2.txt";
+                    //sb.Append(Environment.NewLine + " Request Payment>>> " + new JavaScriptSerializer().Serialize(paymentRequest));
+                    //sb.Append(Environment.NewLine + " Response Payment>>> " + response);
+                    //File.AppendAllText(filePath, sb.ToString());
+                    //sb.Clear();
                     L = new Logging("serviceId: Response Payment >> " + serviceId + " " + response, ProviderServiceRequestID, ((int)LogTypeID.MyRequestPayment));
                     L.Exeucte();
                     paymentResponse = new JavaScriptSerializer().Deserialize<SIPayRes>(response);
@@ -5964,7 +5964,8 @@ namespace MomknServices.Controllers
                         {
 
                             var customerName = string.Empty;
-                            if (!string.IsNullOrEmpty(fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo))
+                            //billerTypeCode 7160 Halan service custom customername
+                            if (billerTypeCode != "7160" && !string.IsNullOrEmpty(fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo))
                                 customerName = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.Replace(";", Environment.NewLine);
                             else if (fawryRes.Response.PresSvcRs.MsgRqHdr?.CustomProperties?.CustomProperty != null
                                 && fawryRes.Response.PresSvcRs.MsgRqHdr?.CustomProperties.CustomProperty.Count > 0)
@@ -6149,11 +6150,11 @@ namespace MomknServices.Controllers
                 {
                     string json = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
 
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\btech.txt";
-                    sb.Append(Environment.NewLine + " fawry payment request>>> " + json);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
+                    //StringBuilder sb = new StringBuilder();
+                    //var filePath = @"C:\DB\btech.txt";
+                    //sb.Append(Environment.NewLine + " fawry payment request>>> " + json);
+                    //File.AppendAllText(filePath, sb.ToString());
+                    //sb.Clear();
                     streamWriter.Write(json);
                 }
 
