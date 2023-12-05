@@ -273,12 +273,7 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd(); 
-                    var filePath = @"C:\DB\btech.txt";
-                    StringBuilder sb = new StringBuilder();
-                    sb.Append(Environment.NewLine + " Request Payment>>> " + new JavaScriptSerializer().Serialize(fawryPaymentInputDTO));
-                    sb.Append(Environment.NewLine + " Response Payment>>> " + response);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
+                    
                     providerResponse = response;
 
                     var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
@@ -549,12 +544,7 @@ namespace MomknServices.Controllers
                 {
                     string response = streamReader.ReadToEnd();
                     //string response = "{\n  \"Response\": {\n    \"SignonRs\": {\n      \"ServerDt\": \"2023-09-05T18:49:56.236\",\n      \"Language\": \"ar-eg\",\n      \"SignonProfile\": {\n        \"Sender\": \"MAGICPAY\",\n        \"Receiver\": \"MAGICPAY_INT\",\n        \"MsgCode\": \"PmtAddRs\",\n        \"Version\": \"MAGICPAY\"\n      }\n    },\n    \"PaySvcRs\": {\n      \"RqUID\": \"9b2a2ccc-b121-4e25-8242-7886c6c9b36f\",\n      \"AsyncRqUID\": \"9edb8e1b-74af-4595-9f19-d674bf4983f1\",\n      \"MsgRqHdr\": {\n        \"NetworkTrnInfo\": {\n          \"OriginatorCode\": \"MAGICPAY\",\n          \"TerminalId\": \"14055434\"\n        },\n        \"ClientTerminalSeqId\": \"24160050154556-09052023\",\n        \"CustomProperties\": {\n          \"CustomProperty\": [\n            {\n              \"Key\": \"CustRefNum\",\n              \"Value\": \"100004593495\"\n            },\n            {\n              \"Key\": \"TrxDate\",\n              \"Value\": \"Tue Sep 05 18:49:54.882 EEST 2023\"\n            }\n          ]\n        }\n      },\n      \"Status\": {\n        \"StatusCode\": 200,\n        \"Severity\": \"Info\",\n        \"StatusDesc\": \"Success.\"\n      },\n      \"PmtAddRs\": {\n        \"PmtInfoVal\": [\n          {\n            \"status\": {\n              \"StatusCode\": 200,\n              \"Severity\": \"Info\",\n              \"StatusDesc\": \"Success.\"\n            },\n            \"PmtTransId\": [\n              {\n                \"PmtId\": \"8034de15-b3fa-4993-8b79-65c2d14a69ca\",\n                \"PmtIdType\": \"FPTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:56.196\"\n              },\n              {\n                \"PmtId\": \"5ade73ee-eff6-412d-a404-267c3b42b69b\",\n                \"PmtIdType\": \"BNKPTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:54.882\"\n              },\n              {\n                \"PmtId\": \"8967759741\",\n                \"PmtIdType\": \"BNKDTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:55.166\"\n              },\n              {\n                \"PmtId\": \"100004593495\",\n                \"PmtIdType\": \"FCRN\",\n                \"CreatedDt\": \"2023-09-05T18:49:54.882\"\n              }\n            ],\n            \"PmtInfo\": {\n              \"CorrelationUID\": \"5ade73ee-eff6-412d-a404-267c3b42b69b\",\n              \"BillingAcct\": \"5167584\",\n              \"BillRefNumber\": \"89f1ff49-01d0-4b01-807a-ec1a9d11ec52\",\n              \"BillTypeCode\": 768,\n              \"BankId\": \"MAGICPAY\",\n              \"DeliveryMethod\": \"INT\",\n              \"CurAmt\": {\n                \"Amt\": 233.00,\n                \"CurCode\": \"EGP\"\n              },\n              \"FeesAmt\": {\n                \"Amt\": 9.50,\n                \"CurCode\": \"EGP\"\n              },\n              \"DepAccIdFrom\": {\n                \"AcctId\": \"14055434\",\n                \"AcctType\": \"Default\",\n                \"AcctCur\": \"EGP\",\n                \"Balance\": {\n                  \"Balance\": 50756.61,\n                  \"CurCode\": \"EGP\"\n                }\n              },\n              \"PmtMethod\": \"Cash\",\n              \"PrcDt\": \"2016-07-24\",\n              \"MerchantName\": \"MAGICPAY\"\n            }\n          }\n        ]\n      }\n    }\n  }\n}";// streamReader.ReadToEnd();
-                    var filePath = @"C:\DB\btech.txt";
-                    StringBuilder sb = new StringBuilder();
-                    sb.Append(Environment.NewLine + " Request Payment>>> " + new JavaScriptSerializer().Serialize(fawryPaymentInputDTO));
-                    sb.Append(Environment.NewLine + " Response Payment>>> " + response);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
+                    
                     providerResponse = response;
 
                     var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();

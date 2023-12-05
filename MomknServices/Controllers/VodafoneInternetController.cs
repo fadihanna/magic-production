@@ -589,13 +589,6 @@ namespace MomknServices.Controllers
                                 var providerTransactionId = log_in_vodafone.TransactionId;
 
                                 string json = new JavaScriptSerializer().Serialize(log_in_vodafone).ToString();
-                                StringBuilder sb = new StringBuilder();
-                                var filePath = @"C:\DB\vodadsl.txt";
-                                sb.Append(Environment.NewLine + "Amount_>>>" + Amount + "  Rsponse__" + json + "  query__" );
-
-                                // flush every 20 seconds as you do it
-                                File.AppendAllText(filePath, sb.ToString());
-                                sb.Clear();
 
                                 //if (Validates.CheckJSON(log_in_vodafone.Message))
                                 //{

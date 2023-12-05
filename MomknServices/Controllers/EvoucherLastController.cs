@@ -18,6 +18,7 @@ using MomknServices.ClientAPIs;
 using System.Configuration;
 using System.Threading.Tasks;
 using System.Text;
+using Newtonsoft.Json;
 
 namespace MomknServices.Controllers
 {
@@ -265,44 +266,51 @@ namespace MomknServices.Controllers
                     }
                     else
                     {
-                        var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
-
-                        statusCode = httpResponse.StatusCode;
-
-                        using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                        if (network_id == "4")
                         {
-                            response = streamReader.ReadToEnd();
-
-                            JObject o = JObject.Parse(response);
-                            voucher.ReponseMessage = response;
-                            if (o["code"].ToString() == "200")
+                            voucher = Khadamaty_Voucher(NewRequestId.ToString(), Amount);
+                        }
+                        else
+                        {
+                            var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                            
+                            statusCode = httpResponse.StatusCode;
+                            
+                            using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                             {
-                                voucher.Code = "200";
-                                try
-                                {
-                                    voucher.Voucher_num = o["pin"].ToString();
-                                    voucher.Serial = o["serialNumber"].ToString();
-                                    if ((o["providerTransactionID"] != null))
-                                        voucher.ProviderTransactionId = o["providerTransactionID"].ToString();
-                                    else
-                                        voucher.ProviderTransactionId = "";
-                                    voucher.ProviderId = o["providerID"].ToString();
-                                    voucher.Message = o["message"].ToString();
+                                response = streamReader.ReadToEnd();
 
-                                }
-                                catch (System.Exception)
+                                JObject o = JObject.Parse(response);
+                                voucher.ReponseMessage = response;
+                                if (o["code"].ToString() == "200")
                                 {
-                                    error = 4;
-                                    voucher.Code = "-1";
+                                    voucher.Code = "200";
+                                    try
+                                    {
+                                        voucher.Voucher_num = o["pin"].ToString();
+                                        voucher.Serial = o["serialNumber"].ToString();
+                                        if ((o["providerTransactionID"] != null))
+                                            voucher.ProviderTransactionId = o["providerTransactionID"].ToString();
+                                        else
+                                            voucher.ProviderTransactionId = "";
+                                        voucher.ProviderId = o["providerID"].ToString();
+                                        voucher.Message = o["message"].ToString();
+
+                                    }
+                                    catch (System.Exception)
+                                    {
+                                        error = 4;
+                                        voucher.Code = "-1";
+                                        voucher.Voucher_num = "-1";
+                                        voucher.Serial = "-1";
+                                    }
+                                }
+                                else
+                                {
+                                    voucher.Code = o["code"].ToString();
                                     voucher.Voucher_num = "-1";
                                     voucher.Serial = "-1";
                                 }
-                            }
-                            else
-                            {
-                                voucher.Code = o["code"].ToString();
-                                voucher.Voucher_num = "-1";
-                                voucher.Serial = "-1";
                             }
                         }
                     }
@@ -355,17 +363,7 @@ namespace MomknServices.Controllers
             {
                 throw new HttpResponseException(new HttpResponseMessage(HttpStatusCode.BadRequest));
             }
-            if (UserId == 5762)
-            {
-                StringBuilder sb = new StringBuilder();
-                var filePath = @"C:\DB\wakty.txt";
-                sb.Append(Environment.NewLine + "HostTransactionId>>>" + HostTransactionId);
 
-                // flush every 20 seconds as you do it
-                File.AppendAllText(filePath, sb.ToString());
-                sb.Clear();
-
-            }
             int valid_service_masary = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "valid_Service_voucher_center", get_network_name(network_id, 0), 2, LoginedUser.AccountID));
 
             try
@@ -794,7 +792,72 @@ namespace MomknServices.Controllers
 
             return msg;
         }
+        private EvoucherDetail Khadamaty_Voucher(string RequestID, string TotalAmount)
+        {
+            EvoucherDetail evoucherDetail = new EvoucherDetail();
+            //NewRequestId.ToString()
+            string responseString = "";
+            KhadamatyPaymentRequest _PaymentRequest = new KhadamatyPaymentRequest();
+            _PaymentRequest.ServiceId = 356;
+            List<Fields> inqFields = new List<Fields>();
+            Fields Code = new Fields();
+            Code.SFId = 1735;
+            Code.Value = TotalAmount;
+            inqFields.Add(Code);
+            _PaymentRequest.Fields = inqFields;
+            _PaymentRequest.Amount = decimal.Parse(TotalAmount);
+            _PaymentRequest.Fees = "0";
+            _PaymentRequest.SenderTrans = RequestID;
+            string baseAddress = @"http://localhost:8100/api/Khadamaty/Payment";// PSC[0];
+            var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
+            http.ContentType = "application/json";
+            http.Method = "POST";
+            http.Timeout = 60000;
+            try
+            {
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(_PaymentRequest).ToString();
+
+                    streamWriter.Write(json);
+                }
+
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    var res = streamReader.ReadToEnd();
+
+                    responseString = new JavaScriptSerializer().Serialize(res).ToString();
+                    PaymentResponseMessage dataModel = JsonConvert.DeserializeObject<PaymentResponseMessage>(res);
+                    evoucherDetail.Code = (dataModel.StatusCode == 1) ? "200" : "-1";
+                    evoucherDetail.ProviderTransactionId = (!string.IsNullOrEmpty(dataModel.KHDTransId.ToString())) ? dataModel.KHDTransId.ToString() : "";
+                    evoucherDetail.Message = (!string.IsNullOrEmpty(dataModel.StatusDescription)) ? dataModel.StatusDescription : "";
+                    evoucherDetail.ReponseMessage = evoucherDetail.Code + " " + evoucherDetail.Message;
+                    evoucherDetail.Serial = dataModel.Reciept.Fields.Find(r => r.SFId == 1723).Value;
+                    evoucherDetail.Voucher_num = dataModel.Reciept.Fields.Find(r => r.SFId == 1724).Value;
+                    evoucherDetail.ProviderId = "0";
+                }
+                //var res = "{\r\n  \"ServiceId\": 356,\r\n  \"KHDTransId\": 69641728,\r\n  \"SenderTransId\": \"20231116128\",\r\n  \"PaymentStatus\": \"Success\",\r\n  \"Amount\": 5,\r\n  \"Fees\": 0,\r\n  \"NetAmount\": 4.91,\r\n  \"ServiceCount\": 0,\r\n  \"StatusCode\": 1,\r\n  \"Consumer\": null,\r\n  \"Balance\": 0,\r\n  \"StatusDescription\": \"Success\",\r\n  \"Fields\": [],\r\n  \"Reciept\": {\r\n    \"InvoiceId\": 69641728,\r\n    \"ServiceId\": 356,\r\n    \"PmtType\": \"VOCH\",\r\n    \"ServiceName\": \"\u0643\u0648\u0628\u0648\u0646 \u0627\u0644\u0645\u0635\u0631\u064A\u0629 \u0644\u0644\u0627\u062A\u0635\u0627\u0644\u0627\u062A\",\r\n    \"ProviderId\": 1,\r\n    \"ProviderName\": \"\u0627\u0644\u0645\u0635\u0631\u064A\u0629 \u0644\u0644\u0625\u062A\u0635\u0627\u0644\u0627\u062A\",\r\n    \"Categoryid\": 0,\r\n    \"AgentCode\": 39872,\r\n    \"AgentName\": \"\u0645\u0627\u062C\u064A\u0643 \u0628\u0627\u064A \",\r\n    \"Totalprice\": 5,\r\n    \"Fees\": 0,\r\n    \"TotalAmount\": 5,\r\n    \"AddedTime\": \"2023-11-16T17:51:23.27\",\r\n    \"ServiceCount\": 1,\r\n    \"Status\": 3,\r\n    \"Header\": null,\r\n    \"InvoiceDescription\": \"\u0644\u0644\u0634\u062D\u0646 \u0627\u0637\u0644\u0628 # \u0643\u0648\u062F \u0627\u0644\u0634\u062D\u0646 555 \",\r\n    \"Footer\": \"\u0627\u062D\u062C\u0632 \u062A\u0630\u0643\u0631\u0629 \u0627\u0644\u0633\u0643\u0629 \u0627\u0644\u062D\u062F\u064A\u062F \u0645\u0646 \u062E\u062F\u0645\u0627\u062A\u064A\",\r\n    \"Date\": \"2023\",\r\n    \"Time\": \"17:51\",\r\n    \"Fields\": [\r\n      {\r\n        \"SFId\": 1723,\r\n        \"FieldName\": \"\u0633\u0631\u064A\u0627\u0644 \u0627\u0644\u0643\u0627\u0631\u062A\",\r\n        \"Value\": \"23110817033232\",\r\n        \"FieldType\": 1,\r\n        \"Rank\": 0\r\n      },\r\n      {\r\n        \"SFId\": 1724,\r\n        \"FieldName\": \"\u0643\u0648\u062F \u0627\u0644\u0634\u062D\u0646\",\r\n        \"Value\": \"0141347564975700\",\r\n        \"FieldType\": 18,\r\n        \"Rank\": 0\r\n      },\r\n      {\r\n        \"SFId\": 1725,\r\n        \"FieldName\": \"\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0629\",\r\n        \"Value\": \"2025\",\r\n        \"FieldType\": 1,\r\n        \"Rank\": 0\r\n      }\r\n    ]\r\n  }\r\n}";
+                //responseString = new JavaScriptSerializer().Serialize(res).ToString();
+                //PaymentResponseMessage dataModel = JsonConvert.DeserializeObject<PaymentResponseMessage>(res);
+                //evoucherDetail.Code = (dataModel.StatusCode == 1) ? "200" : "-1";
+                //evoucherDetail.ProviderTransactionId = (!string.IsNullOrEmpty(dataModel.KHDTransId.ToString())) ? dataModel.KHDTransId.ToString() : "";
+                //evoucherDetail.Message = (!string.IsNullOrEmpty(dataModel.StatusDescription)) ? dataModel.StatusDescription : "";
+                //evoucherDetail.ReponseMessage = evoucherDetail.Code + " " + evoucherDetail.Message;
+                //evoucherDetail.Serial = dataModel.Reciept.Fields.Find(r => r.SFId == 1723).Value;
+                //evoucherDetail.Voucher_num = dataModel.Reciept.Fields.Find(r => r.SFId == 1724).Value;
+            }
+            catch (Exception ex)
+            {
+                evoucherDetail.ReponseMessage = ex.Message;
+                evoucherDetail.Code = "-1";
+            }
+            return evoucherDetail;
+        }
         private string return_serv_id(string Service_ID, string value, string network)
         {
             string serv_id = "0";

@@ -263,7 +263,8 @@ namespace MomknServices.Controllers
                                         JObject o = JObject.Parse(responseString);
                                         //Insert CallBack
                                         string status = string.Empty;
-                                        if (((string)o["StatusText"])?.ToLower() == "ناجح")
+                                        if (((string)o["StatusText"])?.ToLower() == "ناجح"
+                                            || ((string)o["StatusText"])?.ToLower() == "جديد")
                                         {
                                             status = "2";
                                         }

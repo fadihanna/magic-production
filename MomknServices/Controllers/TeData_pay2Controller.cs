@@ -81,7 +81,7 @@ namespace MomknServices.Controllers
             }
 
         }
-        
+
         [HttpGet]
         [Tokenization]
         public TeData TeData_pay2(string Tele_code, string Tele_number, Single Amount, string HostTransactionId = "0", string Language = "ar")
@@ -850,7 +850,7 @@ namespace MomknServices.Controllers
 
             http.ContentType = "application/json";
             http.Method = "POST";
-            http.Timeout = 60000;
+            http.Timeout = 120000;
 
             using (var streamWriter = new StreamWriter(http.GetRequestStream()))
             {
@@ -866,6 +866,10 @@ namespace MomknServices.Controllers
             using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
             {
                 responseString = streamReader.ReadToEnd();
+
+                //Logging Provider Request
+                L = new Logging("Khadamaty Payment>>" + responseString, ProviderServiceRequestID, 3);
+                L.Exeucte();
 
                 //response = new JavaScriptSerializer().Deserialize<TopUpResponse>(responseString);
                 //Logging Client Request

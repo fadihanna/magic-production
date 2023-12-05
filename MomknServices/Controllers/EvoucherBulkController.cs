@@ -225,7 +225,13 @@ namespace MomknServices.Controllers
                                                                         لشحن 450 فليكس اطلب *858*2*كود الشحن#
                                                                         رصيد عادي اطلب *858*1*كود الشحن#";
                                                         }
-                                                        string fakka = Amount < 10 && network_id == "2" ? " فكه " : string.Empty;
+                                                        
+                                                    string fakka = string.Empty;
+                                                    if (Amount <= 15 && network_id == "2")
+                                                        fakka = " فكه "; 
+                                                    else if (Amount < 10 && network_id == "1")
+                                                        fakka = " اكسترا ";
+
                                                         echarge_log.Value = Amount.ToString();
 
                                                         echarge_log.Service_name = "كارت" + " " + get_network_name(network_id, 1) + fakka;
@@ -384,7 +390,13 @@ namespace MomknServices.Controllers
                                                                         لشحن 450 فليكس اطلب *858*2*كود الشحن#
                                                                         رصيد عادي اطلب *858*1*كود الشحن#";
                                                         }
-                                                        string fakka = Amount < 10 && network_id == "2" ? " فكه " : string.Empty;
+                                                        
+                                                    string fakka = string.Empty;
+                                                    if (Amount <= 15 && network_id == "2")
+                                                        fakka = " فكه "; 
+                                                    else if (Amount < 10 && network_id == "1")
+                                                        fakka = " اكسترا ";
+
                                                         echarge_log.Value = Amount.ToString();
 
                                                         echarge_log.Service_name = "كارت" + " " + get_network_name(network_id, 1) + fakka;
@@ -642,8 +654,6 @@ namespace MomknServices.Controllers
                                                 {
                                                     JObject o = JObject.Parse(response);
 
-
-
                                                     List<VoucherData> Vouchers = new JavaScriptSerializer().Deserialize<List<VoucherData>>(o["vouchers"].ToString());
                                                     DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
                                                     echarge_log.Value = Amount.ToString();
@@ -653,15 +663,7 @@ namespace MomknServices.Controllers
 
                                                     try
                                                     {
-
-
                                                         echarge_log.Vouchers = Vouchers;
-
-
-
-                                                        //To save in db
-
-
                                                     }
                                                     catch (System.Exception)
                                                     {
@@ -673,20 +675,13 @@ namespace MomknServices.Controllers
                                                     echarge_log.Error = error.ToString();
 
                                                     code_reg = 1;
-
-
-
                                                     error = 7;
                                                     echarge_log.Error = error.ToString();
 
                                                     foreach (var V in Vouchers)
                                                     {
-
-
                                                         try
                                                         {
-
-
                                                             error = 8;
                                                             DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electronic_charge_proc_voucher_newMagic",
                                                                                               get_network_name(network_id, 0), "", D.Value, response, code_reg,
@@ -703,22 +698,14 @@ namespace MomknServices.Controllers
 
                                                                 DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electronic_charge_proc_voucher_Income_new",
                                                                                                 get_network_name(network_id, 0), Amount, UserId, V.pin, int.Parse(providerId), int.Parse(ID_), DepositeId);
-
-
-
-
                                                             }
                                                             catch
                                                             { }
                                                         }
                                                         catch (System.Exception exp)
                                                         {
-
-
-
                                                             try
                                                             {
-
                                                                 error = 10;
                                                                 echarge_log.Error = error.ToString();
                                                                 DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electronic_charge_proc_voucher_new_retryMagic",
@@ -737,11 +724,9 @@ namespace MomknServices.Controllers
                                                                 { }
 
                                                                 error = 12;
-
                                                             }
                                                             catch (System.Exception exp1)
                                                             {
-
                                                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, model.Language);
 
                                                                 DepositeId = Convert.ToInt32(DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "Exceptions_Log_History"
@@ -749,11 +734,7 @@ namespace MomknServices.Controllers
                                                             }
 
                                                         }
-
-
                                                     }
-
-                                                    //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, transactionIds));
 
                                                     string extraMobile = string.Empty;
                                                     if (Amount == 10 && network_id == "2")
@@ -762,7 +743,12 @@ namespace MomknServices.Controllers
                                                                         لشحن 450 فليكس اطلب *858*2*كود الشحن#
                                                                         رصيد عادي اطلب *858*1*كود الشحن#";
                                                     }
-                                                    string fakka = Amount < 10 && network_id == "2" ? " فكه " : string.Empty;
+                                                    string fakka = string.Empty;
+                                                    if (Amount <= 15 && network_id == "2")
+                                                        fakka = " فكه "; 
+                                                    else if (Amount < 10 && network_id == "1")
+                                                        fakka = " اكسترا ";
+
                                                     echarge_log.Value = Amount.ToString();
 
                                                     echarge_log.Service_name = "كارت" + " " + get_network_name(network_id, 1) + fakka;
@@ -943,13 +929,6 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     response = streamReader.ReadToEnd();
-
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\OraneBulk.txt";
-                    sb.Append(Environment.NewLine + "Response>>>" + response);
-
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
 
                     List<MomkenOrangeVoucherResponseDTO> evoucherDetail = new JavaScriptSerializer().Deserialize<List<MomkenOrangeVoucherResponseDTO>>(response);
                     foreach (var item in evoucherDetail)

@@ -196,12 +196,6 @@ namespace MomknServices.Controllers
                 {
                     string response = streamReader.ReadToEnd();//"<EFBPS> <SignonRq> <ClientDt>2022-11-16T15:49:24</ClientDt> <LanguagePref>ar-eg</LanguagePref> <SignonProfile> <Sender>EPAY</Sender> <Receiver>55554</Receiver> <MsgCode>RPADVRS</MsgCode> </SignonProfile> </SignonRq> <BankSvcRs> <Status> <StatusCode>0</StatusCode> <ShortDesc>Payment Advice Accepted</ShortDesc> </Status> <RqUID>2gbzu0-20024415-3292123311405059</RqUID> <PmtAdviceRs> <PmtRecAdviceStatus> <PmtTransId> <PmtId>202299002528871093</PmtId> <PmtIdType>EPTN</PmtIdType> </PmtTransId> <SettlDt>2022-11-17T00:00:00</SettlDt> </PmtRecAdviceStatus> </PmtAdviceRs> </BankSvcRs> </EFBPS>";// 
 
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\LogUniv.txt";
-                    sb.Append(Environment.NewLine + " Request Inquire >> " + BaseAddress);
-                    sb.Append(Environment.NewLine + " Response Inquire >> " + response);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
                     var serializer = new XmlSerializer(typeof(Models.EfinancePay.EFBPS));
 
                     using (TextReader reader = new StringReader(response))
@@ -239,6 +233,37 @@ namespace MomknServices.Controllers
                             Message = "عمليه ناجحه",
                             Invoices = myResponse.Invoices,
                             TransactionId = efRes.BankSvcRs.PmtAdviceRs.PmtRecAdviceStatus.PmtTransId.PmtId.ToString(),
+                            Total_Amount = myResponse.Total_Amount
+                        };
+                    }
+                    else if (efRes != null && efRes.BankSvcRs.Status != null && efRes.BankSvcRs.Status.StatusCode == 9037 && efRes.BankSvcRs.Status.ShortDesc.Contains("Bill already Paid or being"))
+                    {
+
+                        IsSuccess = false;
+                        universityEfinance = new universityEfinance()
+                        {
+                            AccountName = myResponse.AccountName,
+                            Account_number = billingAcct,
+                            AddedMoney = myResponse.AddedMoney,
+                            AddedTime = DateTime.Now.ToString(),
+                            Amount = myResponse.Amount,
+                            billingAccount = billingAcct,
+                            Bills_Count = myResponse.Bills_Count,
+                            Bill_Number = billNumber,
+                            Bill_Number_val = billNumber,
+                            collageName = myResponse.collageName,
+                            Default_Amount = myResponse.Default_Amount,
+                            educationYear = educationYear,
+                            EFinance_Fees = myResponse.EFinance_Fees,
+                            EPay_Bill_Record_ID = epayBillRec,
+                            Ref_Info = refInfo,
+                            Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                            Request_id_payment = ProviderServiceRequestID.ToString(),
+                            totalWithAddedMoney = myResponse.totalWithAddedMoney,
+                            Code = "-1",
+                            Message = "هذه الفاتورة تم او جاري دفعها ",
+                            Invoices = myResponse.Invoices,
+                            TransactionId = "",
                             Total_Amount = myResponse.Total_Amount
                         };
                     }
