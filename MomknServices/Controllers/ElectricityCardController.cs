@@ -509,7 +509,7 @@ namespace MomknServices.Controllers
                                             Message = "عمليه ناجحه",
                                             ProviderPaymentID = payment.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FCRN").FirstOrDefault().PmtId.ToString(), //model.Request_id_inquiry,
                                             Total_Amount = amt.ToString(),
-                                            TransactionId = model.Request_id_inquiry,
+                                            TransactionId = payment.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),//model.Request_id_inquiry,
                                             Account_number = "",
                                             TotalWithAddedMoney = (amt + fees).ToString(),
                                             Bill_Number = model.Bill_Number_val,
@@ -779,7 +779,7 @@ namespace MomknServices.Controllers
             try
             {
                 var query = DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "delete from CardQueue where PaymentId = " + "'" + paymentId + "'");
-                var query2 = DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "update  CardHistory set IsSuccess = " + 0 + "where PaymentId = " + paymentId); // 0 failed trans and was canceled
+                var query2 = DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "update  CardHistory set IsSuccess = " + 0 + "where PaymentId = " + "'" + paymentId + "'"); // 0 failed trans and was canceled
             }
             catch (Exception e)
             {

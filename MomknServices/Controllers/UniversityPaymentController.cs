@@ -131,7 +131,7 @@ namespace MomknServices.Controllers
                             Code = "200",
                             Message = "عمليه ناجحه",
                             Invoices = myResponse.Invoices,
-                            TransactionId = paymentId,
+                            TransactionId = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),
                             Total_Amount = myResponse.Total_Amount
                         };
                     }
