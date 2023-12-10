@@ -923,7 +923,7 @@ namespace MomknServices.Controllers
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
-                httpWebRequest.Timeout = 60000;
+                httpWebRequest.Timeout = 120000;
 
                 var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))

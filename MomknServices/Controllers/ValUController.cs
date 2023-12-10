@@ -546,7 +546,7 @@ namespace MomknServices.Controllers
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
-                httpWebRequest.Timeout = 60000;
+                httpWebRequest.Timeout = 120000;
                 HttpStatusCode statusCode;
                 var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
                 statusCode = httpResponse.StatusCode;
@@ -597,7 +597,7 @@ namespace MomknServices.Controllers
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
-                httpWebRequest.Timeout = 60000;
+                httpWebRequest.Timeout = 120000;
                 HttpStatusCode statusCode;
                 var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
                 statusCode = httpResponse.StatusCode;

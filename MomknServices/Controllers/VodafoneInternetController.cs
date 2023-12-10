@@ -773,7 +773,7 @@ namespace MomknServices.Controllers
                 log_in.AddedMoney = added_money.ToString();
                 log_in.Total_Amount = (decimal.Parse(Amount.ToString()) + added_money).ToString();
                 log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + added_money).ToString();
-                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
+                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
                 log_in.Mobile = Tele_code + Tele_number;
                 log_in.AddedTime = DateTime.Now.ToString();
                 log_in.brn = "";
@@ -809,7 +809,7 @@ namespace MomknServices.Controllers
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
-                httpWebRequest.Timeout = 60000;
+                httpWebRequest.Timeout = 120000;
 
                 HttpStatusCode statusCode;
 
@@ -839,7 +839,7 @@ namespace MomknServices.Controllers
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
-                httpWebRequest.Timeout = 60000;
+                httpWebRequest.Timeout = 120000;
 
                 HttpStatusCode statusCode;
 
