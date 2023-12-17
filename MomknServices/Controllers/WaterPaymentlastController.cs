@@ -328,7 +328,7 @@ namespace MomknServices.Controllers
             {
                 //in momkn 99007 is the service id 
                 int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewBeeServiceID", paymentRequest.service_id).ToString());
-
+                decimal Fees = GetServiceCharge(newServiceID, double.Parse(paymentRequest.Default_Amount));
                 paymentRequest.service_id = newServiceID.ToString();
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                 string BaseAddress = string.Format(@"http://localhost:8100/api/BeeWater/WaterPaymentlast");
@@ -351,6 +351,44 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
+                    TransactionPaymentRequestOutputDTO dataModel = new TransactionPaymentRequestOutputDTO();
+                    dataModel = JsonConvert.DeserializeObject<TransactionPaymentRequestOutputDTO>(response);
+                    log_in = new electricityEfinance()
+                    {
+                        Account_number = paymentRequest.account_number,
+                        AccountName = dataModel.data?.details_list?.Count > 0 ? string.Join(",",
+                                    dataModel.data.details_list.FirstOrDefault()
+                                    .Select(x => new
+                                    {
+                                        desc = x.key.Replace("customer_id", "رقم العميل")
+                                                    .Replace("customer_name", "اسم العميل")
+                                                    .Replace("customer_address", "العنوان")
+                                                    .Replace("total_unpaid_amount", "المتبقي")
+                                                    .Replace("esdar_month", "شهر")
+                                                    .Replace("esdar_year", "سنة") + ": " + x.value + Environment.NewLine
+                                    })
+                                    .Select(x => x.desc)) : "عملية ناجحة",
+                        Address = paymentRequest.Address,
+                        Due_Date = DateTime.Now.ToShortDateString(),
+                        Bill_Number = dataModel.data != null ? dataModel.data?.transaction_id : null,
+                        Bills_Count = "1",
+                        AddedMoney = Fees.ToString(),
+                        AddedTime = DateTime.Now.ToString(),
+                        Amount = paymentRequest.Default_Amount,
+                        Default_Amount = paymentRequest.Default_Amount,
+                        billingAccount = paymentRequest.account_number,
+                        Bill_Number_val = dataModel.data != null ? dataModel.data?.transaction_id : null,
+                        Code = (dataModel.data != null && dataModel.data.status == "SUCCESS" || dataModel.data.status == "IN_PROGRESS") ? "200" : "-1",
+                        EFinance_Fees = Fees.ToString(),
+                        EPay_Bill_Record_ID = dataModel.data != null ? dataModel.data?.transaction_id : null,
+                        Invoice_num = dataModel.data != null ? dataModel.data?.transaction_id : null,
+                        Message = (dataModel.data != null && dataModel.data.status == "SUCCESS" || dataModel.data.status == "IN_PROGRESS") ? "عمليه ناجحه" : "عملية فاشلة",
+                        Request_id_inquiry = paymentRequest.paymentRefInfo,
+                        Request_id_payment = dataModel.data != null ? dataModel.data?.transaction_id : null,
+                        totalWithAddedMoney = (decimal.Parse(paymentRequest.Default_Amount) + Fees).ToString(),
+                        Total_Amount = (decimal.Parse(paymentRequest.Default_Amount) + Fees).ToString(),
+                        TransactionId = dataModel.data != null ? dataModel.data?.transaction_id : null
+                    };
                     log_in = new JavaScriptSerializer().Deserialize<electricityEfinance>(response);
                     StringBuilder sb = new StringBuilder();
                     var filePath = @"C:\DB\waterpost.txt";
@@ -410,5 +448,47 @@ namespace MomknServices.Controllers
             }
             return log_in;
         }
+        public static decimal GetServiceCharge(int serviceId, double amount)
+        {
+            string baseAddress = "";
+            decimal result = 0;
+            try
+            {
+                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/GetServiceCharge";
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 40000;
+
+                GenerateCardTestInputDTO topupRequest = new GenerateCardTestInputDTO();
+                topupRequest.lang = "ar";
+                topupRequest.amount = amount;        //inquiry
+                topupRequest.service_id = serviceId;// newServiceID;
+                topupRequest.quantity = 0;
+
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(topupRequest).ToString();
+                    streamWriter.Write(json);
+                }
+
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    result = decimal.Parse(response);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                return 0;
+            }
+            // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
+            return result;
+        }
+
     }
 }

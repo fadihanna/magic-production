@@ -336,7 +336,7 @@ namespace MomknServices.Controllers
                         if (service_id == "645")
                             customFees = originalAmount * 0.0228m;
                         else
-                            customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, originalAmount);
+                            customFees = originalFees;
 
                         Amount = originalAmount + customFees;
 

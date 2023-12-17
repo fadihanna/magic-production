@@ -810,7 +810,7 @@ namespace FawryAPI.ElectricityCancellResDTO
 
     public class PmtAddRs
     {
-        public PmtInfoVal PmtInfoVal { get; set; }
+        public List<PmtInfoVal> PmtInfoVal { get; set; }
     }
 
     public class PmtInfo

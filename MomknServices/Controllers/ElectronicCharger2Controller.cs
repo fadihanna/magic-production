@@ -23,6 +23,7 @@ using MomknServices.IntegerationLayer;
 using Newtonsoft.Json;
 using System.Threading;
 using System.Linq;
+using System.Xml;
 
 namespace MomknServices.Controllers
 {
@@ -505,14 +506,84 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     responseString = streamReader.ReadToEnd();
-                    JObject o = JObject.Parse(responseString);
+                    TOPUPElectronicChargerOutputDTO dataModel = JsonConvert.DeserializeObject<TOPUPElectronicChargerOutputDTO>(responseString);
+                    if (dataModel != null)
+                    {
+                        MomkenOrangeTopupResponseDTO momkenOrangeTopupResponseDTO = new MomkenOrangeTopupResponseDTO
+                        {
+                            code = int.Parse(dataModel.Code),
+                            message = dataModel.Message,
+                            providerID = networkId,
+                            providerTransactionID = dataModel.TransactionId
+                        };
+                        string responseMomkenString = JsonConvert.SerializeObject(momkenOrangeTopupResponseDTO);
+                        JObject o = JObject.Parse(responseMomkenString);
+                        msg = o["code"].ToString() + " " + o["message"].ToString();
+                        model.Code = o["code"].ToString();
+                        model.Message = o["message"].ToString();
+
+                        //var isupdated = Convert.ToInt32(DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertTransactionLogMagic", insertdId,
+                        //null, null, null, null, ProviderServiceRequestID.ToString(), null, responseString, null, null, null, null, 0).ToString());
+                        //if (netwrok_id == "4")
+                        if (model.Code == "200" && o["providerTransactionID"] != null)
+                            model.ProviderTransactionId = o["providerTransactionID"].ToString();
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                msg = ex.Message;
+                model.Code = "-1";
+            }
+            if (msg.Contains("The operation has timed out"))
+            {
+                msg = "";
+            }
+
+            model.msg = msg;
+            model.Response = msg;
+            return model;
+        }
+        private TopUpModel E_charge_Orange(string request_id, string mobile, string amount, string providerID, string serviceID, int networkId, decimal originalAmount)
+        {
+            TopUpModel model = new TopUpModel();
+            string responseString = "", baseAddress = "";
+            string msg = "";
+            int insertdId = 0;
+            responseString = "";
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                baseAddress = string.Format("http://localhost:8100/api/Orange/ElectronicCharger?MobileNo={0}&Amount={1}&NetworkId={2}&serviceID={3}&requestId={4}&originalAmount={5}", mobile, amount, networkId, serviceID, request_id, originalAmount);
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+                http.ContentType = "application/json";
+                http.Method = "GET";
+                http.Timeout = 120000;
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                string[] responseArray = { "200", "201", "202", "203", "204", "205", "207", "208", "209", "210", "211", "213", "214", "216", "222", "600", "601", "603", "3071" };
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    responseString = streamReader.ReadToEnd();
+                    XmlDocument xmltest = new XmlDocument();
+                    xmltest.LoadXml(responseString);
+                    string TXNSTATUS = xmltest.GetElementsByTagName("TXNSTATUS")[0].InnerXml;
+                    string mESSAGE = xmltest.GetElementsByTagName("MESSAGE")[0].InnerXml;
+                    string EXTREFNUM = xmltest.GetElementsByTagName("EXTREFNUM")[0].InnerXml;
+                    string TXNID = xmltest.GetElementsByTagName("TXNID")[0].InnerXml;
+                    MomkenOrangeTopupResponseDTO momkenOrangeTopupResponseDTO = new MomkenOrangeTopupResponseDTO
+                    {
+                        code = responseArray.Contains(TXNSTATUS) ? 200 : int.Parse(TXNSTATUS),
+                        message = responseArray.Contains(TXNSTATUS) ? "عملية ناجحة" : mESSAGE,
+                        providerID = 1,
+                        providerTransactionID = TXNID
+                    };
+                    string responseOrangeString = JsonConvert.SerializeObject(momkenOrangeTopupResponseDTO);
+                    JObject o = JObject.Parse(responseOrangeString);
                     msg = o["code"].ToString() + " " + o["message"].ToString();
                     model.Code = o["code"].ToString();
                     model.Message = o["message"].ToString();
-
-                    //var isupdated = Convert.ToInt32(DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertTransactionLogMagic", insertdId,
-                    //null, null, null, null, ProviderServiceRequestID.ToString(), null, responseString, null, null, null, null, 0).ToString());
-                    //if (netwrok_id == "4")
                     if (model.Code == "200" && o["providerTransactionID"] != null)
                         model.ProviderTransactionId = o["providerTransactionID"].ToString();
                 }
@@ -898,9 +969,11 @@ namespace MomknServices.Controllers
                                                         }
                                                         else
                                                         {
-                                                            if (network_id == "4")//We
+                                                            if (network_id == "1")//Orange
+                                                                Modeltopup = E_charge_Orange(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString(), DPC.Value, service_id_beee.ToString(), int.Parse(network_id), OriginalAmount);
+                                                            else if (network_id == "4")//We
                                                                 Modeltopup = Khadamaty_Charge(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString());
-                                                            else
+                                                            else // ٍVodafone & Etisalat
                                                                 Modeltopup = E_charge_Bee(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString(), D.ID, DPC.Value, service_id_beee.ToString(), int.Parse(network_id), OriginalAmount);
                                                         }
                                                     }

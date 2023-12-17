@@ -76,59 +76,76 @@ namespace MomknServices.Models
         }
 
         private string userId;
-         public string UserId
+        public string UserId
         {
             get { return userId; }
             set { userId = value; }
         }
 
 
-         private string centerID;
-         public string CenterID
-         {
-             get { return centerID; }
-             set { centerID = value; }
-         }
+        private string centerID;
+        public string CenterID
+        {
+            get { return centerID; }
+            set { centerID = value; }
+        }
 
-         private string TotalWithAddedMoney;
-         public string totalWithAddedMoney
-         {
-             get { return TotalWithAddedMoney; }
-             set { TotalWithAddedMoney = value; }
-         }
+        private string TotalWithAddedMoney;
+        public string totalWithAddedMoney
+        {
+            get { return TotalWithAddedMoney; }
+            set { TotalWithAddedMoney = value; }
+        }
 
-         private string addedTime;
-         public string AddedTime
-         {
-             get { return addedTime; }
-             set { addedTime = value; }
-         }
+        private string addedTime;
+        public string AddedTime
+        {
+            get { return addedTime; }
+            set { addedTime = value; }
+        }
 
 
-         private string balanceNow;
-         public string BalanceNow
-         {
-             get { return balanceNow; }
-             set { balanceNow = value; }
-         }
+        private string balanceNow;
+        public string BalanceNow
+        {
+            get { return balanceNow; }
+            set { balanceNow = value; }
+        }
 
-         private string servId;
-         public string ServId
-         {
-             get { return servId; }
-             set { servId = value; }
-         }
+        private string servId;
+        public string ServId
+        {
+            get { return servId; }
+            set { servId = value; }
+        }
 
-         private string servName;
-         public string ServName
-         {
-             get { return servName; }
-             set { servName = value; }
-         }
+        private string servName;
+        public string ServName
+        {
+            get { return servName; }
+            set { servName = value; }
+        }
 
-       
+
     }
+    public class OrangeInquiryOutputDTO
+    {
+        public string statusCode { get; set; }
+        public string statusDescription { get; set; }
+        public string pgId { get; set; }
+        public string totalDueAmount { get; set; }
+        public string releaseAmount { get; set; }
 
+    }
+    public class OrangePaymentOutputDTO
+    {
+        public string statusCode { get; set; }
+        public string statusDescription { get; set; }
+        public string pgId { get; set; }
+        public string requestedAmount { get; set; }
+        public string creditedAmount { get; set; }
+        public string debitedAmount { get; set; }
+    }
     class PaymentOrangeMobile
     {
 
@@ -137,11 +154,20 @@ namespace MomknServices.Models
         public string billingAccount { get; set; }
 
         public double amount { get; set; }
-        
+
 
         public bool isCompany { get; set; }
     }
 
+    public class MomkenOrangeTopupResponseDTO
+    {
+        public int code { get; set; }
+        public string message { get; set; }
+        public string providerResponse { get; set; }
+        public string requestID { get; set; }
+        public string providerTransactionID { get; set; }
+        public int providerID { get; set; }
+    }
     public class OrangeInqReq
     {
 
@@ -152,26 +178,14 @@ namespace MomknServices.Models
 
 
         public string Number { get; set; }
-    
-
-
     }
-
-
 
     public class OrangePayReq
     {
-
-        //public string UserName { get; set; }
-        //public string Password { get; set; }
-        //public string CenterID { get; set; }
-        //public string RequestID { get; set; }
         public string Language = "ar";
         public string Number { get; set; }
         public string TotalAmount { get; set; }
-        public string HostTransactionId="0"; 
-
-
+        public string HostTransactionId = "0";
 
     }
 }

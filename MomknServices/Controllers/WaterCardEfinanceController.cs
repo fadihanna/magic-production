@@ -580,7 +580,7 @@ namespace MomknServices.Controllers
                                 DateTime chargeDate = DateTime.Now;
                                 int chargeQueue = Convert.ToInt32(
                                  DB.ExecuteScalar(ConnectionString2, "AddChargeQueue", CenterID, UserId,
-                               JsonConvert.SerializeObject(model), JsonConvert.SerializeObject(result), PaymentURLAddress, cancelURLAddress, chargeDate.ToString(), pmtid, TotalAmount));
+                               JsonConvert.SerializeObject(model), JsonConvert.SerializeObject(result), PaymentURLAddress, cancelURLAddress, chargeDate.ToString(), pmtid, TotalAmount, DepositeId));
 
                             }
                             else

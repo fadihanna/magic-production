@@ -58,555 +58,6 @@ namespace MomknServices.Controllers
         }
 
 
-
-        //[HttpGet]
-        //[Tokenization]
-        //public Mobinil Mobinil(/*String UserName, string Password, string CenterID, */string Mobile, string Language = "ar")
-        //{
-        //    UserData LoginedUser = new Models.UserData();
-        //    LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
-        //    UserId = Convert.ToInt32(LoginedUser.UserId);
-
-        //    ServId = 7;
-        //    log_in.ServId = 364.ToString();
-
-        //    try
-        //    {
-        //        DataSet myDataSet = DB.ExecuteDataset(ConnectionString2, "GetServicesForm", ServId, LoginedUser.AccountID);
-
-        //        if (!Convert.ToBoolean(myDataSet.Tables[0].Rows[0]["Active"]))
-        //        {
-        //            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, Language);
-        //            log_in.Mobile = Mobile;
-
-        //        }
-        //        else
-        //        {
-        //            decimal added_money = 0;
-
-
-        //            //if (Validates.Authenticate(UserName, Password, CenterID, out UserId))
-        //            //{
-        //            //DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, 0, "0"));
-        //            DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(DenominationId);
-        //            if (DenominationId != 0)
-        //            {
-        //                ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, Mobile, null, DenominationId, int.Parse(LoginedUser.UserId));
-
-        //                //Logging Client Request
-        //                L = new Logging("BillingAccount : " + Mobile + "-DenominationID:" + DenominationId, ProviderServiceRequestID, 1);
-        //                L.Exeucte();
-
-        //                string js_file = "";
-        //                //Integeration.Instance.DenominationID = DenominationId;
-        //                Integeration.Instance.GetPSC(PSC, DenominationId);
-        //                var client = new WebClientEx();
-        //                client.Timeout = int.Parse(PSC[1]);
-        //                client.Encoding = Encoding.UTF8;
-        //                //http://10.90.3.150:7001/OrangeTest/bill/?requestId=123456&billingAccount=1200341116&isCompany=0
-        //                //var url = PSC[0] + "requestId=1001" + "&mobile=" + Mobile + "&userName=" + PSC[2] + "&password=" + PSC[3];
-        //                //PSC[0] = "http://164.160.104.66:7001/Orange/bill";
-        //                var url = PSC[0] + "?requestId=" + ProviderServiceRequestID + "&billingAccount=" + Mobile + "&isCompany=0";
-
-        //                //Logging Provider Request
-        //                L = new Logging(url, ProviderServiceRequestID, 3);
-        //                L.Exeucte();
-
-        //                var content = client.DownloadString(url);
-        //                js_file = content.ToString();
-
-        //                //Logging Provider Response
-        //                L = new Logging(js_file, ProviderServiceRequestID, 4);
-        //                L.Exeucte();
-
-
-        //                JObject o = JObject.Parse(js_file);
-
-        //                if (o["Code"].ToString() == "200")
-        //                {
-
-
-
-        //                    //added_money = DB.ExecuteScalar(ConnectionString2, "Get_fees_values", ServId, LoginedUser.AccountID, float.Parse(o["Total_Amount"].ToString())).ToString();
-        //                    DB_Fee.GetFees(DenominationId, decimal.Parse(o["Total_Amount"].ToString()), int.Parse(LoginedUser.AccountID), out added_money);
-        //                    log_in.Customer_Code = "";
-        //                    log_in.Amount = o["Total_Amount"].ToString();
-        //                    log_in.AddedMoney = added_money.ToString();
-        //                    log_in.Total_Amount = (decimal.Parse(o["Total_Amount"].ToString()) + added_money).ToString();
-
-        //                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
-        //                    log_in.Mobile = Mobile;
-
-
-
-
-        //                    log_in.totalWithAddedMoney = (decimal.Parse(o["Total_Amount"].ToString()) + added_money).ToString();
-        //                    log_in.AddedTime = DateTime.Now.ToString();
-        //                    if (decimal.Parse(o["Total_Amount"].ToString()) <= 0)
-        //                    {
-
-
-        //                        log_in.Total_Amount = (decimal.Parse(o["Total_Amount"].ToString()) + added_money).ToString();
-        //                        log_in.totalWithAddedMoney = added_money.ToString();
-        //                    }
-
-        //                    log_in.Request_id = o["request_id"].ToString();
-
-        //                    string actions = DB.ExecuteNonQuery(ConnectionString2, "mobinil_request_insert", int.Parse(LoginedUser.AccountID), Mobile, log_in.Request_id, log_in.Amount).ToString();
-        //                }
-        //                else
-        //                {
-        //                    DtMsg = DB_MessageMapping.GetMessage(int.Parse(o["Code"].ToString()), DS.ServiceProviderID, Language);
-        //                    DtMsg.Rows[0][1] = DtMsg.Rows[0][1].ToString().Replace("MSG", o["Message"].ToString());
-        //                    log_in.Mobile = Mobile;
-
-        //                    log_in.AddedTime = DateTime.Now.ToString();
-        //                }
-        //            }
-        //            else
-        //            {
-        //                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.ServiceUnavailable, 0, Language);
-        //                log_in.Mobile = Mobile;
-        //            }
-        //            //}
-
-
-
-        //            //else
-        //            //{
-        //            //    log_in.Message = " بيانات غير صحيحة لدي شركة ممكن قم بمراجعة الشركة !";
-        //            //    log_in.Code = "-204";
-        //            //    log_in.Mobile = Mobile;
-        //            //}
-        //        }
-
-
-        //    }
-        //    catch (System.Exception ex)
-        //    {
-        //        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
-        //        log_in.Mobile = Mobile;
-
-        //    }
-
-
-
-
-        //    log_in.Message = DtMsg.Rows[0][1].ToString();
-        //    log_in.Code = DtMsg.Rows[0][0].ToString();
-
-        //    if (ProviderServiceRequestID != 0)
-        //    {
-        //        //Logging Client Response
-        //        L = new Logging(JsonConvert.SerializeObject(log_in), ProviderServiceRequestID, 2);
-        //        L.Exeucte();
-        //    }
-
-        //    return log_in;
-
-        //}
-
-        //[HttpGet]
-        //[Tokenization]
-        //public Mobinil Mobinil(/*String UserName, string Password, string CenterID,*/ string Mobile, string total_amount, string HostTransactionId = "0", string Language = "ar")
-        //{
-
-        //    UserData LoginedUser = new Models.UserData();
-        //    LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
-        //    UserId = Convert.ToInt32(LoginedUser.UserId);
-        //    decimal added_money = 0;
-
-        //    decimal Amount = 0;
-        //    int DepositeId = 0;
-
-
-        //    int invoice_id = 0;
-        //    decimal total_inv = 0;
-        //    int NewRequestId = 0;
-        //    string TransactionId = "";
-
-        //    int RequestStatus = 1;
-
-        //    try
-        //    {
-
-
-        //        //if (Validates.Authenticate(UserName, Password, CenterID, out UserId))
-        //        //{
-        //        D = DB_Denomination.GetDenominationsDetails(ServId, 0, "0");
-        //        //DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, 0, "0"));
-        //        DenominationId = D.ID;
-        //        DenominationId = 364;
-        //        if (DenominationId != 0)
-        //        {
-        //            try
-        //            {
-
-
-
-        //                log_in.UserId = UserId.ToString();
-
-        //                log_in.CenterID = LoginedUser.AccountID;
-
-        //                DB_Fee.GetFees(DenominationId, decimal.Parse(total_amount), int.Parse(LoginedUser.AccountID), out added_money);
-
-        //                Amount = decimal.Parse(total_amount);
-        //                total_inv = Amount + added_money;
-
-
-
-        //                decimal cBalance = decimal.Parse(DB.ExecuteScalar(ConnectionString2, "GetCurrentBalance", int.Parse(LoginedUser.AccountID)).ToString());
-
-        //                if ((Amount < decimal.Parse(D.MinValue.ToString()) || Amount > decimal.Parse(D.MaxValue.ToString())))
-        //                {
-        //                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidAmount, 0, Language);
-
-        //                    DtMsg.Rows[0][1] = DB_MessageMapping.ReplaceMessage(DtMsg.Rows[0][1].ToString(), D.MinValue, D.MaxValue, D.Interval);
-        //                    log_in.Mobile = Mobile;
-
-
-        //                }
-
-        //                else
-        //                {
-        //                    if (total_inv <= cBalance)
-        //                    {
-        //                        ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(3, 1, Mobile, null, DenominationId, int.Parse(LoginedUser.UserId));
-
-        //                        //Logging Client Request
-        //                        L = new Logging("BillingAccount : " + Mobile + "-DenominationID:" + DenominationId + "-TotalAmount:" + total_amount + "-HostTransactionId:" + HostTransactionId, ProviderServiceRequestID, 1);
-        //                        L.Exeucte();
-
-        //                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "valid_invoice_mobinil", 7, Mobile));
-
-        //                        if (DepositeId == 0)
-        //                        {
-
-        //                            invoice_id = get_request_id(Mobile, UserId.ToString(), 1);
-        //                            NewRequestId = DB_Request.AddRequest(HostTransactionId, Convert.ToInt32(LoginedUser.AccountID), DenominationId, (float)Amount, Mobile, LoginedUser.ChannelIdentifier);
-        //                            api.ApiAccountsAccountIdBalancesBalanceTypeIdRequestsRequestIdPost(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, 1, new Models.SwaggerModels.HoldBalanceModel(amount: (double)total_inv));
-        //                            //Integeration.Instance.DenominationID = DenominationId;
-        //                            Integeration.Instance.GetPSC(PSC, DenominationId);
-
-        //                            //PSC[0] = "http://164.160.104.66:7001/Orange/bill";
-        //                            PaymentOrangeMobile POM = new PaymentOrangeMobile();
-        //                            POM.amount = (float)Amount;
-        //                            POM.billingAccount = Mobile;
-        //                            POM.requestId = NewRequestId.ToString();
-        //                            POM.isCompany = false;
-
-        //                            //Logging Provider Request
-        //                            L = new Logging(JsonConvert.SerializeObject(POM) + ":" + JsonConvert.SerializeObject(PSC), ProviderServiceRequestID, 3);
-        //                            L.Exeucte();
-
-
-        //                            //Connect Switch
-
-        //                            string responseString = IL_Middleware.Connect(POM, PSC, "", "Basic ");
-
-        //                            //Logging Provider Response
-        //                            L = new Logging(responseString,ProviderServiceRequestID, 4);
-        //                            L.Exeucte();
-
-        //                            //var client = new WebClientEx();
-        //                            //client.Timeout = int.Parse(PSC[1]);
-        //                            //client.Encoding = Encoding.UTF8;
-
-        //                            //var values = new NameValueCollection();
-        //                            //error = 1;
-        //                            //var response = client.UploadValues(PSC[0] + "request_id=" + invoice_id.ToString() + "&mobile=" + Mobile + "&userName=" + PSC[2] + "&password=" + PSC[3] + "&amount=" + Amount, values);
-
-        //                            //var responseString = Encoding.Default.GetString(response);
-        //                            error = 2;
-        //                            if (string.IsNullOrEmpty(responseString))
-        //                            {
-        //                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, Language);
-
-        //                                RequestStatus = 3;
-        //                                DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-
-        //                                Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
-        //                                log_in.AddedTime = DateTime.Now.ToString();
-        //                                log_in.Mobile = Mobile;
-
-        //                                DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(LoginedUser.UserId));
-        //                                DB.ExecuteNonQuery(ConnectionString2, "updateTE_log_Telecom", invoice_id, responseString.ToString());
-
-        //                            }
-        //                            else
-        //                            {
-        //                                if (Validates.CheckJSON(responseString))
-        //                                {
-        //                                    JObject o = JObject.Parse(responseString);
-
-        //                                    if (o["Code"].ToString() == "200" || o["Code"].ToString() == "201" )
-        //                                    {
-        //                                        try
-        //                                        {
-
-
-        //                                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Mobinil_egypt_send_V1",
-        //                                                                             "", Mobile.ToString(), DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
-        //                                                                             added_money
-        //                                                                             , 1,
-        //                                                                            UserId, ""));
-
-        //                                            RequestStatus = 2;
-        //                                            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-        //                                            Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay_update", responseString.ToString(), 7, DepositeId));
-        //                                            log_in.Code = "200";
-        //                                            if (o["Code"].ToString() == "200")
-        //                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
-
-        //                                            else
-        //                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
-
-        //                                            log_in.AddedTime = DateTime.Now.ToString();
-        //                                            log_in.Mobile = Mobile;
-
-        //                                            log_in.Amount = total_amount.ToString();
-        //                                            log_in.AddedMoney = added_money.ToString();
-        //                                            log_in.Total_Amount = (decimal.Parse(total_amount.ToString()) + added_money).ToString();
-        //                                            log_in.totalWithAddedMoney = (decimal.Parse(o["Total_Amount"].ToString()) + added_money).ToString();
-        //                                            log_in.Invoice_num = DepositeId.ToString();
-
-        //                                            TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
-        //                                                          added_money), Convert.ToDecimal(Amount), added_money, 0, DenominationId.ToString(), Convert.ToInt32(log_in.Invoice_num), "", false, NewRequestId).ToString();
-
-        //                                            log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
-        //                                            DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, int.Parse(LoginedUser.UserId));
-        //                                            Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
-        //                                            log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
-        //                                            Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), DenominationId, Convert.ToDecimal(Amount));
-        //                                            commission.Exeucte();
-        //                                        }
-        //                                        catch (System.Exception ex2)
-        //                                        {
-
-        //                                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, CommandType.Text, "select MAX(Id) from Invoice where cast(AddedTime as date)=cast(GETDATE() as date) and UserId='" + UserId + "'"));
-        //                                        }
-        //                                    }
-        //                                    else if (o["Code"].ToString() == "-100" || o["Code"].ToString() == "-102")
-        //                                    {
-        //                                        if (o["Code"].ToString() == "-102")
-        //                                        {
-        //                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidTelephoneNumber, 0, Language);
-
-        //                                        }
-        //                                        else if (o["Code"].ToString() == "-100")
-        //                                        {
-
-        //                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, Language);
-
-        //                                        }
-
-
-        //                                        RequestStatus = 3;
-
-        //                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-        //                                        log_in.AddedTime = DateTime.Now.ToString();
-        //                                        log_in.Mobile = Mobile;
-        //                                        Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
-
-        //                                        DB.ExecuteNonQuery(ConnectionString2, "updateTE_log_Telecom", invoice_id, responseString.ToString());
-        //                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(LoginedUser.UserId));
-        //                                    }
-        //                                    else
-        //                                    {
-        //                                        RequestStatus = 3;
-
-        //                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-        //                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, Language);
-        //                                        log_in.AddedTime = DateTime.Now.ToString();
-        //                                        log_in.Mobile = Mobile;
-        //                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(LoginedUser.UserId));
-        //                                        DB.ExecuteNonQuery(ConnectionString2, "updateTE_log_Telecom", invoice_id, responseString.ToString());
-        //                                        Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
-        //                                    }
-        //                                }
-        //                                else if(responseString.Contains("The operation has timed out"))
-        //                                {
-        //                                    try
-        //                                    {
-
-        //                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Mobinil_egypt_send_V1",
-        //                                                                                                                      "", Mobile.ToString(), DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
-        //                                                                                                                      added_money
-        //                                                                                                                      , 1,
-        //                                                                                                                     UserId, ""));
-
-        //                                        RequestStatus = 4;
-        //                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-        //                                        Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay_update", responseString.ToString(), 7, DepositeId));
-
-
-        //                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
-
-        //                                        log_in.AddedTime = DateTime.Now.ToString();
-        //                                        log_in.Mobile = Mobile;
-
-        //                                        log_in.Amount = total_amount.ToString();
-        //                                        log_in.AddedMoney = added_money.ToString();
-        //                                        log_in.Total_Amount = (decimal.Parse(total_amount.ToString()) + added_money).ToString();
-        //                                        log_in.totalWithAddedMoney = (decimal.Parse(total_amount.ToString()) + added_money).ToString();
-        //                                        log_in.Invoice_num = DepositeId.ToString();
-
-        //                                        TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
-        //                                                      added_money), Convert.ToDecimal(Amount), added_money, 0, DenominationId.ToString(), Convert.ToInt32(log_in.Invoice_num), "", false, NewRequestId).ToString();
-
-        //                                        log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
-        //                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, int.Parse(LoginedUser.UserId));
-        //                                        Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), DenominationId, Convert.ToDecimal(Amount));
-        //                                        commission.Exeucte();
-        //                                    }
-        //                                    catch (System.Exception ex2)
-        //                                    {
-
-        //                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, CommandType.Text, "select MAX(Id) from Invoice where cast(AddedTime as date)=cast(GETDATE() as date) and UserId='" + UserId + "'"));
-        //                                    }
-        //                                }
-
-        //                                else
-        //                                {
-        //                                    RequestStatus = 3;
-
-        //                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-        //                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, Language);
-        //                                    log_in.AddedTime = DateTime.Now.ToString();
-        //                                    log_in.Mobile = Mobile;
-        //                                    DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(LoginedUser.UserId));
-        //                                    DB.ExecuteNonQuery(ConnectionString2, "updateTE_log_Telecom", invoice_id, responseString.ToString());
-        //                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
-        //                                }
-        //                            }
-
-        //                        }
-        //                        else
-        //                        {
-        //                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidInterval, 0, Language);
-        //                            DtMsg.Rows[0][1] = DB_MessageMapping.ReplaceMessage(DtMsg.Rows[0][1].ToString(), D.MinValue, D.MaxValue, D.Interval);
-        //                            log_in.Mobile = Mobile;
-        //                            DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(LoginedUser.UserId));
-
-        //                        }
-
-
-
-
-        //                    }
-        //                    else
-        //                    {
-        //                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InsufficientBalance, 0, Language);
-        //                        log_in.Mobile = Mobile;
-
-
-        //                    }
-        //                }
-        //            }
-        //            catch (SqlException sqlex)
-        //            {
-        //                if (sqlex.Message.Contains("Cannot insert duplicate key"))
-
-        //                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.DupplicatedTrx, 0, Language);
-        //                else
-        //                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
-
-        //                log_in.Mobile = Mobile;
-
-
-
-        //            }
-        //        }
-        //        else
-        //        {
-        //            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.ServiceUnavailable, 0, Language);
-
-        //            log_in.Mobile = Mobile;
-        //        }
-        //        //}
-        //        //else
-        //        //{
-        //        //    log_in.Message = "بيانات غير صحيحة لدي الشركة قم بمراجعة موفر الخدمة!";
-        //        //    log_in.Code = "-203";
-        //        //    log_in.Mobile = Mobile;
-        //        //    RequestStatus = 3;
-        //        //    DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[UpdateRequestStatus]", RequestStatus, NewRequestId).ToString();
-        //        //}
-
-
-        //    }
-        //    catch (System.Exception ex)
-        //    {
-
-
-        //        if (ex.Message.ToString() == "The operation has timed out")
-        //        {
-        //            RequestStatus = 2;
-        //            DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Mobinil_egypt_send_V1",
-        //                                                                            "", Mobile.ToString(), DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
-        //                                                                            added_money, 1, UserId, ""));
-
-        //            Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay_update", ex.Message.ToString(), 7, DepositeId));
-        //            invoice_id = DepositeId;
-        //            TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
-        //                                                           added_money), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, DenominationId.ToString(), Convert.ToInt32(invoice_id), "", false, NewRequestId).ToString();
-        //            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-        //            Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), DenominationId, total_inv);
-        //            commission.Exeucte();
-        //        }
-        //        else
-        //        {
-        //            try
-        //            {
-        //                invoice_id = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "CheckPaymentTransaction", ServId, Mobile, total_amount).ToString());
-        //            }
-        //            catch
-        //            {
-        //            }
-        //        }
-
-        //        if (invoice_id != 0)
-        //        {
-        //            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
-        //        }
-        //        else
-        //        {
-        //            RequestStatus = 3;
-        //            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
-        //            DepositeId = Convert.ToInt32(DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "Exceptions_Log_History"
-        //                        , LoginedUser.AccountID, UserId, Mobile, log_in.Total_Amount, "Orange Api", DtMsg.Rows[0][1].ToString(), ex.Message.ToString(), invoice_id.ToString()));
-
-        //        }
-        //        log_in.AddedMoney = added_money.ToString();
-        //        log_in.Customer_Code = "";
-        //        log_in.Amount = Amount.ToString();
-        //        log_in.AddedMoney = added_money.ToString();
-        //        log_in.Total_Amount = (decimal.Parse(Amount.ToString()) + added_money).ToString();
-        //        log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + added_money).ToString();
-        //        log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
-
-        //        log_in.Mobile = Mobile;
-        //        log_in.AddedTime = DateTime.Now.ToString();
-        //        log_in.Invoice_num = invoice_id.ToString();
-        //        int status_action = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertLogIssue", LoginedUser.AccountID,
-        //                                              "", ex.Message + ":" + error + ":" + PSC[0], "Mobinil"));
-        //    }
-        //    log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
-        //    log_in.Message = DtMsg.Rows[0][1].ToString();
-        //    log_in.Code = DtMsg.Rows[0][0].ToString();
-        //    DB_Request.UpdateRequest(TransactionId, NewRequestId, "", RequestStatus, UserId);
-        //    log_in.TransactionId = TransactionId;
-        //    if (ProviderServiceRequestID != 0)
-        //    {
-        //        //Logging Client Response
-        //        L = new Logging(JsonConvert.SerializeObject(log_in), ProviderServiceRequestID, 2);
-        //        L.Exeucte();
-        //    }
-        //    return log_in;
-
-        //}
-
-
         [HttpGet]
         [Tokenization]
         public Mobinil Mobinil(/*String UserName, string Password, string CenterID, */string Mobile, string Language = "ar")
@@ -1151,7 +602,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/MobinilBillPayment?mobile={0}&totalAmount={1}&requesId={2}", mobile, totalAmount, requestId);
+                string BaseAddress = string.Format("http://localhost:8100/api/Orange/MobinilBillPayment?mobile={0}&totalAmount={1}&requesId={2}", mobile, totalAmount, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -1165,7 +616,41 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
-                    log_in = new JavaScriptSerializer().Deserialize<Mobinil>(response);
+                    OrangePaymentOutputDTO dataModel = JsonConvert.DeserializeObject<OrangePaymentOutputDTO>(response);
+
+                    var isSuccess = dataModel.statusCode == "100" || dataModel.statusCode == "101" ? true : false;
+
+                    var billAmount = isSuccess ? double.Parse(dataModel.requestedAmount) / 100 : 0;
+                    double addedMoney = 0;
+                    if (billAmount >= 1 && billAmount <= 60)
+                        addedMoney = 2;
+                    else if (billAmount > 60 && billAmount <= 120)
+                        addedMoney = 3;
+                    else if (billAmount > 120 && billAmount <= 180)
+                        addedMoney = 3.5;
+                    else if (billAmount > 180 && billAmount <= 240)
+                        addedMoney = 4;
+                    else if (billAmount > 240 && billAmount <= 1500)
+                        addedMoney = 4.5;
+                    else if (billAmount > 1500 && billAmount <= 1000000000)
+                        addedMoney = 5;
+
+                    log_in = new Mobinil()
+                    {
+                        Code = isSuccess ? "200" : "-1",
+                        Message = isSuccess ? "عمليه ناجحه" : dataModel?.statusDescription + " عملية فاشلة ",
+                        Customer_Code = string.Empty,
+                        Amount = isSuccess ? billAmount.ToString() : "0",
+                        AddedMoney = addedMoney.ToString(),
+                        Mobile = mobile,
+                        Request_id = dataModel.pgId,
+                        AddedTime = DateTime.Now.ToString(),
+                        ServId = "7",
+                        totalWithAddedMoney = (billAmount + addedMoney).ToString(),
+                        Total_Amount = (billAmount + addedMoney).ToString(),
+                        TransactionId = dataModel?.pgId
+                    };
+                    return log_in;
                 }
             }
 
@@ -1179,12 +664,12 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/MobinilBillInquiry?mobile={0}&requestId={1}", mobile, requestId);
+                string BaseAddress = string.Format("http://localhost:8100/api/Orange/MobinilBillInquiry?mobile={0}&requestId={1}", mobile, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
-                httpWebRequest.Timeout = 60000;
+                httpWebRequest.Timeout = 120000;
 
                 HttpStatusCode statusCode;
 
@@ -1193,7 +678,38 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
-                    log_in = new JavaScriptSerializer().Deserialize<Mobinil>(response);
+                    OrangeInquiryOutputDTO dataModel = JsonConvert.DeserializeObject<OrangeInquiryOutputDTO>(response);
+                    var isSuccess = dataModel.statusCode == "100" ? true : false;
+                    var billAmount = isSuccess ? double.Parse(dataModel.totalDueAmount) / 100 : 0;
+                    double addedMoney = 0;
+                    if (billAmount >= 1 && billAmount <= 60)
+                        addedMoney = 2;
+                    else if (billAmount > 60 && billAmount <= 120)
+                        addedMoney = 3;
+                    else if (billAmount > 120 && billAmount <= 180)
+                        addedMoney = 3.5;
+                    else if (billAmount > 180 && billAmount <= 240)
+                        addedMoney = 4;
+                    else if (billAmount > 240 && billAmount <= 1500)
+                        addedMoney = 4.5;
+                    else if (billAmount > 1500 && billAmount <= 1000000000)
+                        addedMoney = 5;
+
+                    log_in = new Mobinil()
+                    {
+                        Code = isSuccess ? "200" : "-1",
+                        Message = isSuccess ? "عمليه ناجحه" : dataModel.statusDescription + " عملية فاشلة ",
+                        Customer_Code = string.Empty,
+                        Amount = isSuccess ? billAmount.ToString() : "0",
+                        AddedMoney = addedMoney.ToString(),
+                        Mobile = mobile,
+                        Request_id = dataModel.pgId,
+                        AddedTime = DateTime.Now.ToString(),
+                        ServId = "7",
+                        totalWithAddedMoney = (billAmount + addedMoney).ToString(),
+                        Total_Amount = (billAmount + addedMoney).ToString()
+                    };
+
                 }
             }
 
@@ -1213,7 +729,7 @@ namespace MomknServices.Controllers
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
-                httpWebRequest.Timeout = 60000;
+                httpWebRequest.Timeout = 120000;
 
                 HttpStatusCode statusCode;
 
