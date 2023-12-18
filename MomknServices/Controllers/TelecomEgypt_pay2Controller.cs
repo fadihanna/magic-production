@@ -213,7 +213,7 @@ namespace MomknServices.Controllers
 
                                                             log_in.addedmoney = added_money.ToString();
                                                             log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + added_money).ToString();
-                                                            log_in.AddedTime = DateTime.Now.ToString();
+                                                            log_in.AddedTime = DateTime.Now.ToString("dd/MM/yyyy hh:mm tt");
                                                             log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
                                                             RequestStatus = 2;
                                                             DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);

@@ -375,7 +375,7 @@ namespace MomknServices.Controllers
                                         ValUPay.CenterID = LoginedUser.AccountID;
                                         ValUPay.UserId = UserId.ToString();
                                         DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
-                                        added_money = 20;
+                                        added_money = 23;
                                         ValUPay.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "ValU_send_V1Magic", RequestID, Single.Parse(Amount), UserId, MobileNumber, PassportNumber, SSN, CustomerId, added_money, ValUPay.TransactionId)).ToString();
                                         RequestStatus = 2;
                                         DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
