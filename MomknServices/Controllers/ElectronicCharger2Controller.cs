@@ -24,6 +24,11 @@ using Newtonsoft.Json;
 using System.Threading;
 using System.Linq;
 using System.Xml;
+using MomknServices.Classes.DAO;
+using MomknServices.Models.FawryDTO.Calcel;
+using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO;
+using System.Reflection;
+using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryRequestDTO;
 
 namespace MomknServices.Controllers
 {
@@ -109,7 +114,154 @@ namespace MomknServices.Controllers
             model.Response = msg;
             return model;
         }
+        private TopUpModel RenewOrangeGOQuoteFawry(string request_id, string mobile, string amount, string serial)// decimal totalAmount, string ExtraBillInfo, out string providerResponse, string extrabillingacctkey, string paymentRequestId) // api
+        {
+            BtechInquiryRes OrangeGOPakeges = GetRenewValue_Fawryinquiry(mobile);
+            string billTypeCode = "12271";
+            string providerResponse = "";
+            Guid newGuid = Guid.NewGuid();
+            string guidString = newGuid.ToString();
+            string paymentId = request_id + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy");
+            TopUpModel paymentRes = new TopUpModel();
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format(@"http://localhost:8100/api/Fawry/FawryCSPPayment");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+
+
+                var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                {
+                    requestId = guidString,
+                    billerRefInfo = OrangeGOPakeges.BillInfo,
+                    asyncRequestId = OrangeGOPakeges.InquiryId,
+                    billTypeCode = billTypeCode,
+                    posSerial = serial,
+                    amount = amount,
+                    billingAcct = mobile,
+                    extraBillingAcct = "",
+                    paymentId = paymentId
+                };
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+
+                    StringBuilder sb = new StringBuilder();
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    //string response = "{\n  \"Response\": {\n    \"SignonRs\": {\n      \"ServerDt\": \"2023-09-05T18:49:56.236\",\n      \"Language\": \"ar-eg\",\n      \"SignonProfile\": {\n        \"Sender\": \"MAGICPAY\",\n        \"Receiver\": \"MAGICPAY_INT\",\n        \"MsgCode\": \"PmtAddRs\",\n        \"Version\": \"MAGICPAY\"\n      }\n    },\n    \"PaySvcRs\": {\n      \"RqUID\": \"9b2a2ccc-b121-4e25-8242-7886c6c9b36f\",\n      \"AsyncRqUID\": \"9edb8e1b-74af-4595-9f19-d674bf4983f1\",\n      \"MsgRqHdr\": {\n        \"NetworkTrnInfo\": {\n          \"OriginatorCode\": \"MAGICPAY\",\n          \"TerminalId\": \"14055434\"\n        },\n        \"ClientTerminalSeqId\": \"24160050154556-09052023\",\n        \"CustomProperties\": {\n          \"CustomProperty\": [\n            {\n              \"Key\": \"CustRefNum\",\n              \"Value\": \"100004593495\"\n            },\n            {\n              \"Key\": \"TrxDate\",\n              \"Value\": \"Tue Sep 05 18:49:54.882 EEST 2023\"\n            }\n          ]\n        }\n      },\n      \"Status\": {\n        \"StatusCode\": 200,\n        \"Severity\": \"Info\",\n        \"StatusDesc\": \"Success.\"\n      },\n      \"PmtAddRs\": {\n        \"PmtInfoVal\": [\n          {\n            \"status\": {\n              \"StatusCode\": 200,\n              \"Severity\": \"Info\",\n              \"StatusDesc\": \"Success.\"\n            },\n            \"PmtTransId\": [\n              {\n                \"PmtId\": \"8034de15-b3fa-4993-8b79-65c2d14a69ca\",\n                \"PmtIdType\": \"FPTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:56.196\"\n              },\n              {\n                \"PmtId\": \"5ade73ee-eff6-412d-a404-267c3b42b69b\",\n                \"PmtIdType\": \"BNKPTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:54.882\"\n              },\n              {\n                \"PmtId\": \"8967759741\",\n                \"PmtIdType\": \"BNKDTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:55.166\"\n              },\n              {\n                \"PmtId\": \"100004593495\",\n                \"PmtIdType\": \"FCRN\",\n                \"CreatedDt\": \"2023-09-05T18:49:54.882\"\n              }\n            ],\n            \"PmtInfo\": {\n              \"CorrelationUID\": \"5ade73ee-eff6-412d-a404-267c3b42b69b\",\n              \"BillingAcct\": \"5167584\",\n              \"BillRefNumber\": \"89f1ff49-01d0-4b01-807a-ec1a9d11ec52\",\n              \"BillTypeCode\": 768,\n              \"BankId\": \"MAGICPAY\",\n              \"DeliveryMethod\": \"INT\",\n              \"CurAmt\": {\n                \"Amt\": 233.00,\n                \"CurCode\": \"EGP\"\n              },\n              \"FeesAmt\": {\n                \"Amt\": 9.50,\n                \"CurCode\": \"EGP\"\n              },\n              \"DepAccIdFrom\": {\n                \"AcctId\": \"14055434\",\n                \"AcctType\": \"Default\",\n                \"AcctCur\": \"EGP\",\n                \"Balance\": {\n                  \"Balance\": 50756.61,\n                  \"CurCode\": \"EGP\"\n                }\n              },\n              \"PmtMethod\": \"Cash\",\n              \"PrcDt\": \"2016-07-24\",\n              \"MerchantName\": \"MAGICPAY\"\n            }\n          }\n        ]\n      }\n    }\n  }\n}";// streamReader.ReadToEnd();
+                    providerResponse = response;
+                    var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
+                    fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
+
+                    if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                    {
+
+                        paymentRes = new TopUpModel()
+                        {
+                            Code = "200",
+                            Message = "عمليه ناجحه",
+                            ProviderTransactionId = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),// paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString() paymentId,
+                            msg = "تجديد باقة GO أورانج"
+                        };
+                    }
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+            return paymentRes;
+        }
+        private BtechInquiryRes GetRenewValue_Fawryinquiry(string mobile_no)
+        {
+            string extraBillingAcct = "";
+            BtechInquiryRes inquiryRes = new BtechInquiryRes();
+            try
+            {
+                Guid newGuid = Guid.NewGuid();
+                string guidString = newGuid.ToString();
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPInquiry");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+                var fawryCSPInquiryRequestInput = new FawryCSPInquiryRequestInput()
+                {
+                    requestId = guidString,
+                    billingAcct = mobile_no,
+                    billertypeCode = "12271",
+                    extraBillingAcct = extraBillingAcct
+                };
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryCSPInquiryRequestInput);
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+
+                    if (statusCode.ToString() == "OK")
+                    {
+                        MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root fawryRes = null;
+                        fawryRes = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root>(response);
+
+                        if (fawryRes != null && fawryRes.Response.PresSvcRs.Status.StatusCode == 200)
+                        {
+
+                            var customerName = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.ToString();
+                            var asyncRequestId = fawryRes.Response.PresSvcRs.AsyncRqUID.ToString();
+                            var originalAmount = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
+                            var fees = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt.FirstOrDefault(x => x.BillSummAmtCode == "Fees").CurAmt.Amt.ToString();                                  // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
+                            var billref = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillRefNumber.ToString();
+
+                            inquiryRes = new BtechInquiryRes()
+                            {
+                                Code = "200",
+                                Message = "عمليه ناجحه" + customerName,
+                                Amount = originalAmount,
+                                BillInfo = billref,
+                                InquiryId = asyncRequestId
+                            };
+                        }
+                        else
+                        {
+                            inquiryRes = new BtechInquiryRes()
+                            {
+                                Code = "-1",
+                                Message = "عمليه فاشلة"
+                            };
+                        }
+                    }
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+
+            return inquiryRes;
+        }
         private TopUpModel BeeRequest(string request_id, string mobile, string amount, int DenominationId, string providerID, string serviceID, string network_id)
         {
             TopUpModel model = new TopUpModel();
@@ -763,7 +915,7 @@ namespace MomknServices.Controllers
                     string serviceID = dt.Rows[0][2].ToString();
                     if (network_id == "1")
                     {
-                        if (unitsArray.Contains(int.Parse(serviceID)) || megaArray.Contains(int.Parse(serviceID)))
+                        if (unitsArray.Contains(int.Parse(serviceID)) || megaArray.Contains(int.Parse(serviceID)) || isRenew == "2")
                             Fees = 0;
                         else if (serviceID == "270" || serviceID == "271" || serviceID == "272")
                         {
@@ -775,7 +927,7 @@ namespace MomknServices.Controllers
                     else
                         Fees = GetServiceCharge(int.Parse(network_id), value);
 
-                    if (Fees == 0)
+                    if (Fees == 0 && isRenew != "2")
                         DB_Fee.GetFees(int.Parse(dt.Rows[0][0].ToString()), decimal.Parse(dt.Rows[0][1].ToString()), int.Parse(LoginedUser.AccountID), out Fees);
 
                     OriginalAmount = decimal.Parse(dt.Rows[0][1].ToString());
@@ -961,6 +1113,8 @@ namespace MomknServices.Controllers
                                                 {
                                                     if (isRenew == "1")
                                                         Modeltopup = RenewOrangeQuote(NewRequestId.ToString(), mobile_no.ToString(), OriginalAmount.ToString());
+                                                    else if (isRenew == "2")
+                                                        Modeltopup = RenewOrangeGOQuoteFawry(NewRequestId.ToString(), mobile_no.ToString(), OriginalAmount.ToString(), LoginedUser.ChannelIdentifier);
                                                     else
                                                     {
                                                         if (false)

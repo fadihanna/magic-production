@@ -218,6 +218,7 @@
   <ItemGroup>
     <Folder Include="App_Data\" />
     <Folder Include="Helpers\" />
+    <Folder Include="Views\FawryPayment\" />
     <Folder Include="Views\OrangeCorporet\" />
   </ItemGroup>
   <ItemGroup>
@@ -341,6 +342,7 @@
     <Compile Include="Controllers\EvoucherLastController.cs" />
     <Compile Include="Controllers\Evoucher_2Controller.cs" />
     <Compile Include="Controllers\Evoucher_centersController.cs" />
+    <Compile Include="Controllers\FawryPaymentController.cs" />
     <Compile Include="Controllers\GasCalculateFeesController.cs" />
     <Compile Include="Controllers\GasCardEfinanceController.cs" />
     <Compile Include="Controllers\GasInquiryController.cs" />
