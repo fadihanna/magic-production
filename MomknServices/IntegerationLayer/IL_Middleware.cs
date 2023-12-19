@@ -6,6 +6,8 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -24,6 +26,44 @@ namespace MomknServices.IntegerationLayer
     }
     public static class IL_Middleware
     {
+
+        public static void InsertTransactionLogMagic(RequestResponseLog requestResponseLog)
+        {
+            try
+            {
+                string connectionString = ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString;
+                using (SqlConnection con = new SqlConnection(connectionString))
+                {
+                    using (SqlCommand cmd = new SqlCommand("InsertTransactionLogMagic", con))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+
+                        cmd.Parameters.AddWithValue("@Id", requestResponseLog.Id);
+                        cmd.Parameters.AddWithValue("@RequestType", requestResponseLog.RequestType);
+                        cmd.Parameters.AddWithValue("@RequestTypeName", requestResponseLog.RequestTypeName);
+                        cmd.Parameters.AddWithValue("@ServiceID", requestResponseLog.ServiceID);
+                        cmd.Parameters.AddWithValue("@Mobile", requestResponseLog.Mobile);
+                        cmd.Parameters.AddWithValue("@TransactionID", requestResponseLog.TransactionID);
+                        cmd.Parameters.AddWithValue("@Request", requestResponseLog.Request);
+                        cmd.Parameters.AddWithValue("@Response", requestResponseLog.Response);
+                        cmd.Parameters.AddWithValue("@Amount", requestResponseLog.Amount);
+                        cmd.Parameters.AddWithValue("@Status", requestResponseLog.Status);
+                        cmd.Parameters.AddWithValue("@RequestID", requestResponseLog.RequestID);
+                        cmd.Parameters.AddWithValue("@ErrorCode", requestResponseLog.ErrorCode);
+                        cmd.Parameters.AddWithValue("@IsInsert", 1);
+
+                        con.Open();
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+
+            }
+            catch (System.Exception ex)
+            {
+                throw;
+            }
+        }
+
         public static decimal MagicCustomServiceFees(string code, decimal amount)
         {
             string serviceFeesFilePath = ConfigurationManager.AppSettings["ServiceFeesFilePath"];

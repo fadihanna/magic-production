@@ -137,7 +137,7 @@ namespace MomknServices.Controllers
                     {
                         Dictionary<string, string> Card = GetCardData(model.CardData);
 
-                        string URLAddress = string.Format("http://localhost:8200/api/Fawry/ElectricityInquiry");
+                        string URLAddress = string.Format("http://localhost:8100/api/Fawry/ElectricityInquiry");
 
                         ServicePointManager.ServerCertificateValidationCallback = new
                         RemoteCertificateValidationCallback
@@ -380,7 +380,7 @@ namespace MomknServices.Controllers
             string UserName = LoginedUser.UserName;
             string Password = model.Password;
             string CenterID = LoginedUser.AccountID;
-            string BillerTypeCode =  model.BillerID;// model.BillerTypeCode;"5001";//
+            string BillerTypeCode = model.BillerID;// model.BillerTypeCode;"5001";//
             string BillerId = "164"; //model.BillerID;//
             string TransactionId = "";
             int status = 4;
@@ -423,7 +423,7 @@ namespace MomknServices.Controllers
                             model.BillingAccount = DB_ProviderServiceRequest.GetProviderServiceRequestBillingAccountMagic(ProviderServiceRequestID, int.Parse(UserId.ToString()), DenominationId);
 
                             NewRequestId = DB_Request.AddRequest(model.HostTransactionId, Convert.ToInt32(CenterID), ServiceID, float.Parse(model.EfinancePaymentAmt), model.BillingAccount, LoginedUser.ChannelIdentifier);
-                            PaymentURLAddress = string.Format("http://localhost:8200/api/Fawry/ElectricityPayment");
+                            PaymentURLAddress = string.Format("http://localhost:8100/api/Fawry/ElectricityPayment");
                             ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(delegate { return true; });
 
                             var httpRequest = (HttpWebRequest)WebRequest.Create(PaymentURLAddress);
@@ -483,7 +483,7 @@ namespace MomknServices.Controllers
                                     {
                                         newGuid = Guid.NewGuid();
                                         string cancelRequestID = newGuid.ToString();
-                                        cancelURLAddress = string.Format("http://localhost:8200/api/Fawry/ElectricityCancel?BillerId=" + BillerId +
+                                        cancelURLAddress = string.Format("http://localhost:8100/api/Fawry/ElectricityCancel?BillerId=" + BillerId +
                                        "&billingAcct=" + model.BillingAccount +
                                        "&PosSerialNumber=" + LoginedUser.ChannelIdentifier + "&RequestId=" +
                                        cancelRequestID + "&mobile=" + model.Mobile +
@@ -509,7 +509,7 @@ namespace MomknServices.Controllers
                                             Message = "عمليه ناجحه",
                                             ProviderPaymentID = payment.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FCRN").FirstOrDefault().PmtId.ToString(), //model.Request_id_inquiry,
                                             Total_Amount = amt.ToString(),
-                                            TransactionId = model.Request_id_inquiry,
+                                            TransactionId = payment.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),//model.Request_id_inquiry,
                                             Account_number = "",
                                             TotalWithAddedMoney = (amt + fees).ToString(),
                                             Bill_Number = model.Bill_Number_val,
@@ -553,7 +553,7 @@ namespace MomknServices.Controllers
                                     newGuid = Guid.NewGuid();
                                     string cancelRequestID = newGuid.ToString();
 
-                                    cancelURLAddress = string.Format("http://localhost:8200/api/Fawry/ElectricityCancel?BillerId=" + BillerId +
+                                    cancelURLAddress = string.Format("http://localhost:8100/api/Fawry/ElectricityCancel?BillerId=" + BillerId +
                                     "&billingAcct=" + model.BillingAccount +
                                     "&PosSerialNumber=" + LoginedUser.ChannelIdentifier + "&RequestId=" +
                                     cancelRequestID + "&mobile=" + model.Mobile +
@@ -565,7 +565,7 @@ namespace MomknServices.Controllers
                                     DateTime chargeDate = DateTime.Now;
                                     int chargeQueue = Convert.ToInt32(
                                      DB.ExecuteScalar(ConnectionString2, "AddChargeQueue", CenterID, UserId,
-                                   JsonConvert.SerializeObject(model), JsonConvert.SerializeObject(result), PaymentURLAddress, cancelURLAddress, chargeDate.ToString(), model.Request_id_inquiry, Convert.ToDecimal(log_in.TotalWithAddedMoney)));
+                                   JsonConvert.SerializeObject(model), JsonConvert.SerializeObject(result), PaymentURLAddress, cancelURLAddress, chargeDate.ToString(), model.Request_id_inquiry, Convert.ToDecimal(log_in.TotalWithAddedMoney), DepositeId));
                                 }
                                 else
                                 {
@@ -662,6 +662,12 @@ namespace MomknServices.Controllers
             catch (WebException e)
             {
 
+                sb = new StringBuilder();
+                filePath = @"C:\DB\refund.txt";
+                sb.Append(Environment.NewLine + " exception1>>> " + e.Message + " StackTrace " + e.StackTrace);
+                File.AppendAllText(filePath, sb.ToString());
+                sb.Clear();
+
                 if (e.Response != null)
                 {
                     using (WebResponse response = e.Response)
@@ -716,7 +722,7 @@ namespace MomknServices.Controllers
         {
             try
             {
-                string cancelURL = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT CancelURL FROM CardQueue where PaymentId=" + paymentId).ToString();
+                string cancelURL = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT CancelURL FROM CardQueue where PaymentId=" + "'" + paymentId + "'").ToString();
                 ServicePointManager.ServerCertificateValidationCallback = new
                                RemoteCertificateValidationCallback
                                (
@@ -748,10 +754,24 @@ namespace MomknServices.Controllers
 
                     if (statusCode.ToString() == "OK" && cancel.Response.PaySvcRs.Status.StatusCode == "200")
                     {
-                        removeQueue(paymentId);
-                        //int refund = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "insertRefundTBLPortal", cancelCenter,"", amount));
-                        //int refundfinal = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "RefundFailedTrandactions", "رد عملية كارك الكهرباء "));
+                        int centerId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT CenterId FROM CardQueue where PaymentId = " + "'" + paymentId + "'"));
+                        sb = new StringBuilder();
+                        filePath = @"C:\DB\refund.txt";
+                        sb.Append(Environment.NewLine + " refund>>> " + cancelURL);
+                        File.AppendAllText(filePath, sb.ToString());
+                        sb.Clear();
 
+                        string invoiceId = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select InvoiceId from CardQueue where PaymentId =" + "'" + paymentId + "'").ToString();
+                        decimal income = 0.5m;// Convert.ToDecimal(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select income from invoice where id =" + "'" + invoiceId + "'"));
+                        int Qty = 1;
+                        decimal amount = Convert.ToDecimal(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT Amount FROM CardQueue where PaymentId = " + "'" + paymentId + "'"));
+
+                        var finalAmount = amount - income;
+                        int refund = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "insertRefundTBLPortal", centerId, "", finalAmount));
+                        string currentDate = DateTime.Now.ToString("d-M-yyyy");
+                        string Description = $"رد حركة شحن كارت كهرباء يوم {currentDate} عدد: {Qty} رقم عملية: {invoiceId} بقيمة ({amount}) مع خصم العمولة ({income}) رد حركات فاشلة";
+                        int refundfinal = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "RefundFailedTrandactions", Description));
+                        removeQueue(paymentId);
                     }
                     else if (statusCode.ToString() == "OK") // 200 httpstatus but timeout in response description
                     {
@@ -769,6 +789,12 @@ namespace MomknServices.Controllers
 
             catch (Exception ex)
             {
+                StringBuilder sb = new StringBuilder();
+                var filePath = @"C:\DB\refund.txt";
+                sb.Append(Environment.NewLine + " exception2>>> " + ex.Message + " StackTrace " + ex.StackTrace);
+                File.AppendAllText(filePath, sb.ToString());
+                sb.Clear();
+
                 return -1;
                 throw ex;
             }
@@ -779,7 +805,7 @@ namespace MomknServices.Controllers
             try
             {
                 var query = DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "delete from CardQueue where PaymentId = " + "'" + paymentId + "'");
-                var query2 = DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "update  CardHistory set IsSuccess = " + 0 + "where PaymentId = " + paymentId); // 0 failed trans and was canceled
+                var query2 = DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "update  CardHistory set IsSuccess = " + 0 + "where PaymentId = " + "'" + paymentId + "'"); // 0 failed trans and was canceled
             }
             catch (Exception e)
             {

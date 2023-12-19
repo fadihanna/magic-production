@@ -96,7 +96,7 @@ namespace MomknServices.Classes
 
                     httpWebRequest.ContentType = "application/json";
                     httpWebRequest.Method = "POST";
-                    httpWebRequest.Timeout = 60000;
+                    httpWebRequest.Timeout = 120000;
 
                     using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
                     {

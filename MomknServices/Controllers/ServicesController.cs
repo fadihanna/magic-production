@@ -3973,7 +3973,7 @@ namespace MomknServices.Controllers
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
-                httpWebRequest.Timeout = 60000;
+                httpWebRequest.Timeout = 120000;
 
                 HttpStatusCode statusCode;
 
@@ -5152,7 +5152,7 @@ namespace MomknServices.Controllers
                 directTopupPayment.parameterInput = PhoneNumber;
                 directTopupPayment.parameterInput2 = inputParameter2;
                 directTopupPayment.serviceId = serviceId;
-                directTopupPayment.ServiceVersion = 533;
+                directTopupPayment.ServiceVersion = 534;
                 directTopupPayment.chargeAmount = decimal.Parse(serviceCharge);
                 var request = string.Empty;
                 using (var streamWriter = new StreamWriter(http.GetRequestStream()))
@@ -6181,7 +6181,7 @@ namespace MomknServices.Controllers
                             ProviderTransactionID = paymentId,
                             TotalWithAddedMoney = (Model.Amount + decimal.Parse(fees)).ToString(),
                             Total_Amount = (Model.Amount + decimal.Parse(fees)).ToString(),
-                            TransactionId = paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString()
+                            TransactionId = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString()// paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString()
                         };
                     }
                     else

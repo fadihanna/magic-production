@@ -131,7 +131,7 @@ namespace MomknServices.Controllers
                             Code = "200",
                             Message = "عمليه ناجحه",
                             Invoices = myResponse.Invoices,
-                            TransactionId = paymentId,
+                            TransactionId = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),
                             Total_Amount = myResponse.Total_Amount
                         };
                     }
@@ -336,7 +336,7 @@ namespace MomknServices.Controllers
                         if (service_id == "645")
                             customFees = originalAmount * 0.0228m;
                         else
-                            customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, originalAmount);
+                            customFees = originalFees;
 
                         Amount = originalAmount + customFees;
 
@@ -591,7 +591,7 @@ namespace MomknServices.Controllers
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
-                httpWebRequest.Timeout = 60000;
+                httpWebRequest.Timeout = 120000;
 
                 HttpStatusCode statusCode;
 

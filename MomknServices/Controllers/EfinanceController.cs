@@ -331,7 +331,6 @@ namespace MomknServices.Controllers
         {
             try
             {
-                //in momkn 99007 is the service id 
                 int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewBeeServiceID", serviceID).ToString());
 
 
@@ -350,7 +349,49 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
+                    TransactionInqueryRequestOutputDTO inquiryResponse = JsonConvert.DeserializeObject<TransactionInqueryRequestOutputDTO>(response);
+                    decimal Fees = GetServiceCharge(newServiceID, inquiryResponse.data.amount);
+
                     log_in = new JavaScriptSerializer().Deserialize<electricityEfinance>(response);
+
+                    log_in = new electricityEfinance();
+                    log_in.Account_number = accountNumber;
+                    log_in.AccountName = inquiryResponse.data?.info_text.Split('\n')[0];
+                    log_in.Address = inquiryResponse.data?.info_text.Split('\n')[0];
+                    log_in.Due_Date = string.Empty;
+                    log_in.Bill_Number = string.Empty;       //
+                    log_in.Bills_Count = "1";// inquiryResponse.data?.info_text.Split(@"\n")[0];       //
+                    log_in.EPay_Bill_Record_ID = "";       //
+                    log_in.Bill_Number_val = string.Empty;       //
+                    log_in.Ref_Info = accountNumber;       //
+                    log_in.Default_Amount = inquiryResponse.data?.amount != null ? inquiryResponse.data?.amount.ToString() : null;
+                    log_in.EFinance_Fees = Fees.ToString(); //
+                    log_in.Request_id_inquiry = request_id.ToString();
+                    log_in.Code = inquiryResponse.data?.status == 2 || inquiryResponse.data?.status == 1 ? "200" : "-1";
+                    log_in.Message = log_in.Code == "200" ? "عمليه ناجحه" : inquiryResponse.data?.info_text;
+                    log_in.Amount = log_in.Default_Amount;
+                    log_in.AddedMoney = Fees.ToString();//
+                    var total = Math.Round(decimal.Parse((inquiryResponse.data?.amount + double.Parse(Fees.ToString())).ToString()), 3);
+                    log_in.Total_Amount = total.ToString();
+                    log_in.totalWithAddedMoney = log_in.Total_Amount;
+                    log_in.AddedTime = DateTime.Now.ToString();
+                    log_in.billingAccount = accountNumber;
+                    log_in.TransactionId = inquiryResponse.data.transaction_id;
+                    log_in.Request_id_inquiry = inquiryResponse.data.transaction_id;
+                    log_in.Request_id_payment = inquiryResponse.data.transaction_id;
+                    var Invoices = new List<paymentAmounts>();
+                    Invoices.Add(new paymentAmounts()
+                    {
+                        amount = log_in.Amount,
+                        currentCode = "818",
+                        minAmount = inquiryResponse.data?.min_amount.ToString(),
+                        shortDescEN = DateTime.Now.ToShortDateString(),
+                        shortDescAR = DateTime.Now.ToShortDateString(),
+                        paymentMode = "RANGE",
+                        sequence = log_in.Bills_Count
+                    });
+                    log_in.Invoices = Invoices;
+
                 }
             }
 
@@ -360,6 +401,49 @@ namespace MomknServices.Controllers
             }
             return log_in;
         }
+        public static decimal GetServiceCharge(int serviceId, double amount)
+        {
+            string baseAddress = "";
+            decimal result = 0;
+            try
+            {
+
+                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/GetServiceCharge";
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 40000;
+
+                GenerateCardTestInputDTO topupRequest = new GenerateCardTestInputDTO();
+                topupRequest.lang = "ar";
+                topupRequest.amount = amount;        //inquiry
+                topupRequest.service_id = serviceId;// newServiceID;
+                topupRequest.quantity = 0;
+
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(topupRequest).ToString();
+                    streamWriter.Write(json);
+                }
+
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    result = decimal.Parse(response);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                return 0;
+            }
+            // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
+            return result;
+        }
+
         private electricityEfinance Efinance_Inquiry_Result(Efinance_model Model, int request_id)
         {
             try

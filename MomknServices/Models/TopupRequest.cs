@@ -191,16 +191,47 @@ namespace MomknServices.Models
     }
 
     /*****************/
-
+    public class TOPUPElectronicChargerOutputDTO
+    {
+        public string TransactionId { get; set; }
+        public string Message { get; set; }
+        public string Invoice_num { get; set; }
+        public string Code { get; set; }
+        public string Mobile { get; set; }
+        public string Value { get; set; }
+        public string Service_name { get; set; }
+        public string totalWithAddedMoney { get; set; }
+        public string AddedTime { get; set; }
+        public string BalanceNow { get; set; }
+        public string ProviderTransactionId { get; set; }
+    }
+    public class RequestResponseLog
+    {
+        public int Id { get; set; }
+        public int RequestType { get; set; }
+        public string RequestTypeName { get; set; }
+        public string ServiceID { get; set; }
+        public string Mobile { get; set; }
+        public string TransactionID { get; set; }
+        public string Request { get; set; }
+        public string Response { get; set; }
+        public string Amount { get; set; }
+        public int Status { get; set; }
+        public string RequestID { get; set; }
+        public string ErrorCode { get; set; }
+    }
 
     public enum RequestType
     {
         Topup = 1,
         Voucher = 2,
         Bill = 3,
-        WEInternetExtension = 4
+        WEInternetExtension = 4,
+        Inquiry = 5,
+        Fees = 6,
+        Payment = 7
     }
-    
+
     public enum LogTypeID
     {
         MyRequestInquire = 1,
@@ -266,5 +297,13 @@ namespace MomknServices.Models
         public List<string> parameterInput { get; set; }
         public string externalId { get; set; }
         public bool IsPayAfterInquire { get; set; }
+    }
+    public class TransactionInqueryRequestOutputDTO
+    {
+        public bool success { get; set; }
+        public string language { get; set; }
+        public string action { get; set; }
+        public int version { get; set; }
+        public TransactionInqueryRequestDataOutputDTO data { get; set; }
     }
 }
