@@ -754,23 +754,23 @@ namespace MomknServices.Controllers
 
                     if (statusCode.ToString() == "OK" && cancel.Response.PaySvcRs.Status.StatusCode == "200")
                     {
-                        int centerId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT CenterId FROM CardQueue where PaymentId = " + "'" + paymentId + "'"));
-                        sb = new StringBuilder();
-                        filePath = @"C:\DB\refund.txt";
-                        sb.Append(Environment.NewLine + " refund>>> " + cancelURL);
-                        File.AppendAllText(filePath, sb.ToString());
-                        sb.Clear();
+                        //int centerId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT CenterId FROM CardQueue where PaymentId = " + "'" + paymentId + "'"));
+                        //sb = new StringBuilder();
+                        //filePath = @"C:\DB\refund.txt";
+                        //sb.Append(Environment.NewLine + " refund>>> " + cancelURL);
+                        //File.AppendAllText(filePath, sb.ToString());
+                        //sb.Clear();
 
-                        string invoiceId = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select InvoiceId from CardQueue where PaymentId =" + "'" + paymentId + "'").ToString();
-                        decimal income = 0.5m;// Convert.ToDecimal(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select income from invoice where id =" + "'" + invoiceId + "'"));
-                        int Qty = 1;
-                        decimal amount = Convert.ToDecimal(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT Amount FROM CardQueue where PaymentId = " + "'" + paymentId + "'"));
+                        //string invoiceId = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select InvoiceId from CardQueue where PaymentId =" + "'" + paymentId + "'").ToString();
+                        //decimal income = 0.5m;// Convert.ToDecimal(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select income from invoice where id =" + "'" + invoiceId + "'"));
+                        //int Qty = 1;
+                        //decimal amount = Convert.ToDecimal(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT Amount FROM CardQueue where PaymentId = " + "'" + paymentId + "'"));
 
-                        var finalAmount = amount - income;
-                        int refund = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "insertRefundTBLPortal", centerId, "", finalAmount));
-                        string currentDate = DateTime.Now.ToString("d-M-yyyy");
-                        string Description = $"رد حركة شحن كارت كهرباء يوم {currentDate} عدد: {Qty} رقم عملية: {invoiceId} بقيمة ({amount}) مع خصم العمولة ({income}) رد حركات فاشلة";
-                        int refundfinal = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "RefundFailedTrandactions", Description));
+                        //var finalAmount = amount - income;
+                        //int refund = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "insertRefundTBLPortal", centerId, "", finalAmount));
+                        //string currentDate = DateTime.Now.ToString("d-M-yyyy");
+                        //string Description = $"رد حركة شحن كارت كهرباء يوم {currentDate} عدد: {Qty} رقم عملية: {invoiceId} بقيمة ({amount}) مع خصم العمولة ({income}) رد حركات فاشلة";
+                        //int refundfinal = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "RefundFailedTrandactions", Description));
                         removeQueue(paymentId);
                     }
                     else if (statusCode.ToString() == "OK") // 200 httpstatus but timeout in response description

@@ -498,7 +498,7 @@ namespace MomknServices.Controllers
 
             http.ContentType = "application/json";
             http.Method = "POST";
-            http.Timeout = 60000;
+            http.Timeout = 180000;
 
             using (var streamWriter = new StreamWriter(http.GetRequestStream()))
             {
