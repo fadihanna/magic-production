@@ -39,7 +39,7 @@
       {
         "id": 4838,
         "name": "WE Home Internet",
-        "name_ar": "وي  الإنترنت المنزلي"
+        "name_ar": "فاتورة الانترنت المنزلي WE"
       },
       {
         "id": 4839,
@@ -93,8 +93,178 @@
       },
       {
         "id": 7692,
-        "name": "Bee Card",
-        "name_ar": "كارت بيي"
+        "name": "Basata Card",
+        "name_ar": "كارت بساطة"
+      },
+      {
+        "id": 9648,
+        "name": "Dixipay",
+        "name_ar": "دكس باى"
+      },
+      {
+        "id": 10499,
+        "name": "Wolfteam Arabic",
+        "name_ar": "وولف تيم عربي"
+      },
+      {
+        "id": 24367,
+        "name": "Cairo University",
+        "name_ar": "جامعة القاهرة"
+      },
+      {
+        "id": 24368,
+        "name": "Ain Shams University",
+        "name_ar": "جامعة عين شمس"
+      },
+      {
+        "id": 24369,
+        "name": "Mansoura University",
+        "name_ar": "جامعة المنصورة"
+      },
+      {
+        "id": 24370,
+        "name": "Suez Canal University",
+        "name_ar": "جامعة قناة السويس"
+      },
+      {
+        "id": 24371,
+        "name": "South Valley University",
+        "name_ar": "جامعة جنوب الوادي"
+      },
+      {
+        "id": 24372,
+        "name": "Fayoum University",
+        "name_ar": "جامعة الفيوم"
+      },
+      {
+        "id": 29758,
+        "name": "Forsan Al Majd",
+        "name_ar": "فرسان المجد"
+      },
+      {
+        "id": 32396,
+        "name": "Google Play",
+        "name_ar": "جوجل بلاي"
+      },
+      {
+        "id": 36782,
+        "name": "South Cairo Electricity",
+        "name_ar": "شركة جنوب القاهرة لتوزيع الكهرباء"
+      },
+      {
+        "id": 38495,
+        "name": "World of Warcraft 'WOW' – European Server",
+        "name_ar": "ورلد اوف ورلدكرافت  'واو'  - سيرفر أوروبي"
+      },
+      {
+        "id": 50523,
+        "name": "We Landline",
+        "name_ar": "فاتورة الخط الأرضي WE"
+      },
+      {
+        "id": 58226,
+        "name": "EgyptAir",
+        "name_ar": "مصر للطيران"
+      },
+      {
+        "id": 63065,
+        "name": "Skype",
+        "name_ar": "سكايب"
+      },
+      {
+        "id": 63178,
+        "name": "Tahya Misr",
+        "name_ar": "صندوق تحيا مصر"
+      },
+      {
+        "id": 65305,
+        "name": "Amazon",
+        "name_ar": "أمازون"
+      },
+      {
+        "id": 65308,
+        "name": "eBay",
+        "name_ar": "اي باي"
+      },
+      {
+        "id": 65344,
+        "name": "Rappelz",
+        "name_ar": "رابيلز"
+      },
+      {
+        "id": 65352,
+        "name": "Conquer",
+        "name_ar": "كونكر"
+      },
+      {
+        "id": 65359,
+        "name": "Razer (Rixty)",
+        "name_ar": "رازر (ريكستي)"
+      },
+      {
+        "id": 65364,
+        "name": "Nintendo e-Shop",
+        "name_ar": "نينتندو"
+      },
+      {
+        "id": 65369,
+        "name": "Karma Coins",
+        "name_ar": "كارما كوين"
+      },
+      {
+        "id": 65379,
+        "name": "Steam Card",
+        "name_ar": "ستيم"
+      },
+      {
+        "id": 66356,
+        "name": "Websites",
+        "name_ar": "مواقع"
+      },
+      {
+        "id": 71964,
+        "name": "Green Mind",
+        "name_ar": "جرين مايند"
+      },
+      {
+        "id": 76885,
+        "name": "ElCinema.com",
+        "name_ar": "السينما.كوم"
+      },
+      {
+        "id": 79319,
+        "name": "Easy Pay 4 Net",
+        "name_ar": "إيزي باي فور نت"
+      },
+      {
+        "id": 80215,
+        "name": "BCFE",
+        "name_ar": "المؤسسة المصرية لمكافحة سرطان الثدي"
+      },
+      {
+        "id": 80609,
+        "name": "Travel Start",
+        "name_ar": "ترافيل ستارت"
+      },
+      {
+        "id": 85603,
+        "name": "Mubasher - DirectFN",
+        "name_ar": "مباشر – دايركت اف ان"
+      },
+      {
+        "id": 85633,
+        "name": "Bait El zakat",
+        "name_ar": "بيت الزكاة والصدقات المصري"
+      },
+      {
+        "id": 88463,
+        "name": "Vodafone Recharge",
+        "name_ar": "فودافون شحن رصيد"
+      },
+      {
+        "id": 88464,
+        "name": "Etisalat Recharge",
+        "name_ar": "اتصالات شحن رصيد"
       },
       {
         "id": 9648,
@@ -334,12 +504,12 @@
       {
         "id": 110646,
         "name": "WE Cards",
-        "name_ar": "كروت المصرية للإتصالات"
+        "name_ar": "كروت WE"
       },
       {
         "id": 110833,
         "name": "WE Recharge",
-        "name_ar": "المصرية للإتصالات شحن رصيد"
+        "name_ar": "شحن موبیل WE"
       },
       {
         "id": 131055,
@@ -875,11 +1045,6 @@
         "id": 660586,
         "name": "Shubra Al-Khair Association",
         "name_ar": "جمعية شبرا الخير"
-      },
-      {
-        "id": 660587,
-        "name": "GIG Insurance",
-        "name_ar": "جى اى جى للتأمين"
       },
       {
         "id": 660588,
