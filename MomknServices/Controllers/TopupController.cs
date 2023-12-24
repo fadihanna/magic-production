@@ -10,6 +10,7 @@ using System.Net;
 using System.IO;
 using System.Web.Script.Serialization;
 using System.Linq;
+using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryRequestDTO;
 
 namespace MomknServices.Controllers
 {
@@ -158,6 +159,24 @@ namespace MomknServices.Controllers
                         };
                     }
                 }
+                else if (network_id == "1" && value == "2")//GO Pakeges frm Fawry
+                {
+                    echarge_log = GetRenewValue_Fawry(mobile);
+                    if (echarge_log != null && echarge_log.Code == "200")
+                    {
+                        echarge_log.Message = echarge_log.Message + " " + "لتجديد الباقة سيتم الشحن بمبلغ ";
+                    }
+                    else
+                    {
+                        echarge_log = new TopupValue()
+                        {
+                            Code = "-1",
+                            Amount = string.Empty,
+                            Message = "عفوا لا يمكن التجديد لهذا الرقم",
+                            Value = string.Empty
+                        };
+                    }
+                }
                 else if (network_id == "2" && value == "1")
                 {
                     int serviceID = 613599;//vodafone flex topup renewal
@@ -267,6 +286,86 @@ namespace MomknServices.Controllers
             // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
             return topupValue;
         }
+        private TopupValue GetRenewValue_Fawry(string mobile_no)
+        {
+            string extraBillingAcct = "";
+            TopupValue inquiryRes = new TopupValue();
+            try
+            {
+                Guid newGuid = Guid.NewGuid();
+                string guidString = newGuid.ToString();
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPInquiry");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+                var fawryCSPInquiryRequestInput = new FawryCSPInquiryRequestInput()
+                {
+                    requestId = guidString,
+                    billingAcct = mobile_no,
+                    billertypeCode = "12271",
+                    extraBillingAcct = extraBillingAcct
+                };
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryCSPInquiryRequestInput);
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+
+                    if (statusCode.ToString() == "OK")
+                    {
+                        MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root fawryRes = null;
+                        fawryRes = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root>(response);
+
+                        if (fawryRes != null && fawryRes.Response.PresSvcRs.Status.StatusCode == 200)
+                        {
+
+                            var customerName = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.ToString();
+                            var asyncRequestId = fawryRes.Response.PresSvcRs.AsyncRqUID.ToString();
+                            var originalAmount = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
+                            var fees = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt.FirstOrDefault(x => x.BillSummAmtCode == "Fees").CurAmt.Amt.ToString();                                  // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
+                            var billref = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillRefNumber.ToString();
+
+                            inquiryRes = new TopupValue()
+                            {
+                                Code = "200",
+                                Message = customerName.Replace(";", Environment.NewLine).Replace("Days", "يوم"),
+                                Amount = originalAmount,
+                                Value = Convert.ToString(decimal.Parse(fees) + decimal.Parse(originalAmount))
+                            };
+                        }
+                        else
+                        {
+                            inquiryRes = new TopupValue()
+                            {
+                                Code = "-1",
+                                Message = "عمليه فاشلة"
+
+                            };
+
+                        }
+
+
+                    }
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+
+            return inquiryRes;
+        }
+
         private TopUpResponse InquiryBee(int request_id, string Tele_number, int denominationId, int number)
         {
             TopUpModel model = new TopUpModel();

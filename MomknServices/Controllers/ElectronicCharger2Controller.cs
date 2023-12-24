@@ -595,7 +595,7 @@ namespace MomknServices.Controllers
                         TopUpResponse response = new JavaScriptSerializer().Deserialize<TopUpResponse>(responseString);
 
                         msg = statusCode.ToString() + " " + responseString;
-                        model.Code = (response.success == true && (response.StatusText == "ناجح" || response?.StatusText?.ToLower() == "success")) ? "200" : "-3";// o["statusCode"].ToString();
+                        model.Code = (response.success == true && (response.StatusText == "ناجح" || response.StatusText == "جديد" || response?.StatusText?.ToLower() == "success" || response?.StatusText == "IN_PROGRESS" || response?.StatusText == "NEW" || response?.StatusText?.ToLower() == "success")) ? "200" : "-3";// o["statusCode"].ToString();
                         model.Message = responseString;
                         model.ServiceCharge = response.chargeAmount;
                         model.status_text = response.StatusText;
@@ -1117,7 +1117,7 @@ namespace MomknServices.Controllers
                                                         Modeltopup = RenewOrangeGOQuoteFawry(NewRequestId.ToString(), mobile_no.ToString(), OriginalAmount.ToString(), LoginedUser.ChannelIdentifier);
                                                     else
                                                     {
-                                                        if (false)
+                                                        if (false)//D.ID==181 && network_id=="3"etisalat
                                                         {
                                                             Modeltopup = Bee(NewRequestId.ToString(), mobile_no.ToString(), amount_bee.ToString(), D.ID, DPC.Value, service_id_beee.ToString(), network_id);
                                                         }
