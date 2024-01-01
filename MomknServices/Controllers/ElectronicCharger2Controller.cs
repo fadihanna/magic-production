@@ -596,7 +596,7 @@ namespace MomknServices.Controllers
 
                         msg = statusCode.ToString() + " " + responseString;
                         model.Code = (response.success == true && (response.StatusText == "ناجح" || response.StatusText == "جديد" || response?.StatusText?.ToLower() == "success" || response?.StatusText == "IN_PROGRESS" || response?.StatusText == "NEW" || response?.StatusText?.ToLower() == "success")) ? "200" : "-3";// o["statusCode"].ToString();
-                        model.Message = responseString;
+                        model.Message = model.Code == "200"? "عملية ناجحة": "عملية فاشلة";
                         model.ServiceCharge = response.chargeAmount;
                         model.status_text = response.StatusText;
                         model.Success = response.success;
@@ -1117,7 +1117,7 @@ namespace MomknServices.Controllers
                                                         Modeltopup = RenewOrangeGOQuoteFawry(NewRequestId.ToString(), mobile_no.ToString(), OriginalAmount.ToString(), LoginedUser.ChannelIdentifier);
                                                     else
                                                     {
-                                                        if (false)//D.ID==181 && network_id=="3"etisalat
+                                                        if (false)//D.ID==181 && network_id=="3"etisalat    //D.ID == 144 && network_id == "2" Vodafone
                                                         {
                                                             Modeltopup = Bee(NewRequestId.ToString(), mobile_no.ToString(), amount_bee.ToString(), D.ID, DPC.Value, service_id_beee.ToString(), network_id);
                                                         }

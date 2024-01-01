@@ -2623,7 +2623,7 @@ namespace MomknServices.Controllers
                             var amount = inquiryResponse.Invoices[0].Amount;
                             TotalAmount = amount + Fees;
 
-                            if (ServiceID == 777 || ServiceID == 910 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907)
+                            if (ServiceID == 777 || ServiceID == 968 || ServiceID == 910 || ServiceID == 901 || ServiceID == 902 || ServiceID == 903 || ServiceID == 904 || ServiceID == 905 || ServiceID == 906 || ServiceID == 907)
                             {
                                 Fees = GetServiceCharge(int.Parse(D.NameAr), double.Parse(Model.Amount.ToString()));
                                 amount = Model.Amount;
@@ -3605,6 +3605,14 @@ namespace MomknServices.Controllers
                     }
                     catch (SqlException sqlex)
                     {
+                        if (ServiceID == 651)
+                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "ServiceOnLine_sendMagic", LoginedUser.AccountID, Model.Amount, UserId, Model.BillingAccount, DS.OldServiceId, TotalAmount, Fees, string.Empty, string.Empty, paymentResponse.TransactionId).ToString());
+                        else
+                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinanceService_sendInsuranceMagic",
+                                                            (ServiceID.ToString()), Model.BillingAccount, string.Empty,
+                                                             "", "", paymentResponse.Total_Amount, paymentResponse.AddedMoney, 1,
+                                                             LoginedUser.UserId, "200", paymentResponse.Message, paymentResponse.TransactionId, string.Empty, "", NewRequestId, customerName));
+
                         if (sqlex.Message.Contains(""))
                         {
                             if (sqlex.Message.Contains("Cannot insert duplicate key"))
@@ -3614,6 +3622,30 @@ namespace MomknServices.Controllers
                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Model.Language);
                         }
                         DB_Request.UpdateRequestStatus(3, NewRequestId);
+                        foreach (SqlError error in sqlex.Errors)
+                        {
+                            StringBuilder sb = new StringBuilder();
+                            var filePath = @"C:\DB\exception.txt";
+                            sb.Append(Environment.NewLine + "==SqlException sqlex " + NewRequestId + "==" + error.Number + "==" + error.Message);
+                            File.AppendAllText(filePath, sb.ToString());
+                            sb.Clear();
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        if (ex.Message.Contains(""))
+                        {
+                            if (ex.Message.Contains("Cannot insert duplicate key"))
+                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.DupplicatedTrx, 0, Model.Language);
+                            else
+                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Model.Language);
+                        }
+                        DB_Request.UpdateRequestStatus(3, NewRequestId);
+                        StringBuilder sb = new StringBuilder();
+                        var filePath = @"C:\DB\exception.txt";
+                        sb.Append(Environment.NewLine + "== Exception ex " + NewRequestId + "==" + ex.Message);
+                        File.AppendAllText(filePath, sb.ToString());
+                        sb.Clear();
                     }
                 }
                 else
