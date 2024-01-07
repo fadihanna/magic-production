@@ -339,7 +339,7 @@ namespace MomknServices.Controllers
                     DenominationId = D.ID;
                     // DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, 0, "0"));
                     DB_Fee.GetFees(DenominationId, decimal.Parse(Amount), int.Parse(LoginedUser.AccountID), out added_money);
-
+                    added_money = 23;
                     if (DenominationId != 0)
                     {
                         try
