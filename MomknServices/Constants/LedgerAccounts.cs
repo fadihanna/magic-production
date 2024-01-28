@@ -17,6 +17,7 @@ namespace MomknServices.Constants
     {
         public const string University = "Uni"; //university
         public const string Railway = "Railway"; //university
+        public const string Talabat = "Talabat"; //Talabat
         public const string PrePaidElectricity = "PrePaidElectricity"; //university
     }
 }

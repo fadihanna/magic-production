@@ -578,7 +578,7 @@ namespace MomknServices.Controllers
         {
             string inputParameter = string.Empty;
             string inputParameter2 = string.Empty;
-            if (ServiceID == 986 || ServiceID == 991)//Tanmya
+            if (ServiceID == 986 || ServiceID == 991 || ServiceID == 970)//Tanmya
             {
                 model.BillingAccount = model.NationalId;
                 inputParameter = model.BillingAccount;
@@ -729,6 +729,8 @@ namespace MomknServices.Controllers
                                 string paymentId = NewRequestId + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy");
 
                                 paymentResponse = FawryCommonPayment_API(int.Parse(D.OldDenominationID), model, PaymentrequestID, Fees.ToString(), model.Amount.ToString(), NewRequestId, LoginedUser.ChannelIdentifier, /*mobile,*/paymentId);
+                                if (ServiceID == 986)
+                                    paymentResponse.Description = " رقم الحساب " + paymentResponse.BillingAccount + " " + paymentResponse.Description;
 
                                 DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertCallBackWE", NewRequestId, D.ID, model.BillingAccount);
 
@@ -1821,22 +1823,49 @@ namespace MomknServices.Controllers
                                 L = new Logging(JsonConvert.SerializeObject(paymentResponse), ProviderServiceRequestID, 4);
                                 L.Exeucte();
 
+                                int retryCount = 5; // Set the number of retries based on your requirement
+                                bool success = false;
                                 if (paymentResponse.Code == "200")
                                 {
-                                    SPR.ProviderTransactionID = ServiceID + "-" + NewRequestId.ToString();
+                                    while (retryCount > 0 && !success)
+                                    {
+                                        try
+                                        {
+                                            SPR.ProviderTransactionID = ServiceID + "-" + NewRequestId.ToString();
 
-                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, CI.Name);
-                                    DB_Request.UpdateRequestStatus(2, NewRequestId);
+                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, CI.Name);
+                                            DB_Request.UpdateRequestStatus(2, NewRequestId);
 
-                                    DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinanceService_sendInsuranceMagic",
-                                                                        (ServiceID.ToString()), Model.BillingAccount, string.Empty,
-                                                                         "", "", paymentResponse.Total_Amount, paymentResponse.AddedMoney, 1,
-                                                                         LoginedUser.UserId, "200", paymentResponse.Message, paymentResponse.TransactionId, string.Empty, "", int.Parse(paymentResponse.TransactionId), customerName));
+                                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinanceService_sendInsuranceMagic",
+                                                                                (ServiceID.ToString()), Model.BillingAccount, string.Empty,
+                                                                                 "", "", paymentResponse.Total_Amount, paymentResponse.AddedMoney, 1,
+                                                                                 LoginedUser.UserId, "200", paymentResponse.Message, paymentResponse.TransactionId, string.Empty, "", int.Parse(paymentResponse.TransactionId), customerName));
+                                            if (DepositeId > 0)
+                                                success = true;
 
-                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), TotalAmount, Model.Amount, decimal.Parse(paymentResponse.AddedMoney), 0, ServiceID.ToString(), DepositeId, "", false, NewRequestId).ToString();
-                                    Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, Model.Amount);
-                                    commission.Exeucte();
-                                    DB_Request.UpdateRequest(TransactionId, NewRequestId, "", 2, UserId);
+                                            TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), TotalAmount, Model.Amount, decimal.Parse(paymentResponse.AddedMoney), 0, ServiceID.ToString(), DepositeId, "", false, NewRequestId).ToString();
+                                            Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, Model.Amount);
+                                            commission.Exeucte();
+                                            DB_Request.UpdateRequest(TransactionId, NewRequestId, "", 2, UserId);
+                                        }
+                                        catch (SqlException sqlex)
+                                        {
+                                            //deadlock
+                                            if (sqlex.Number == 1205)
+                                            {
+                                                retryCount--;
+                                                Thread.Sleep(2000); //  short duration before retrying
+                                            }
+                                            else
+                                            {
+                                                StringBuilder sb = new StringBuilder();
+                                                var filePath = @"C:\DB\exception.txt";
+                                                sb.Append(Environment.NewLine + "==SqlException sqlex " + NewRequestId + "==" + sqlex.Number + "==" + sqlex.Message);
+                                                File.AppendAllText(filePath, sb.ToString());
+                                                sb.Clear();
+                                            }
+                                        }
+                                    }
                                 }
                                 else if (paymentResponse.Code == "-300")
                                 {
@@ -1863,6 +1892,12 @@ namespace MomknServices.Controllers
                     }
                     catch (SqlException sqlex)
                     {
+                        Thread.Sleep(3000);
+                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinanceService_sendInsuranceMagic",
+                                                            (ServiceID.ToString()), Model.BillingAccount, string.Empty,
+                                                             "", "", paymentResponse.Total_Amount, paymentResponse.AddedMoney, 1,
+                                                             LoginedUser.UserId, "200", paymentResponse.Message, paymentResponse.TransactionId, string.Empty, "", int.Parse(paymentResponse.TransactionId), customerName));
+
                         if (sqlex.Message.Contains(""))
                         {
                             if (sqlex.Message.Contains("Cannot insert duplicate key"))
@@ -1872,6 +1907,30 @@ namespace MomknServices.Controllers
                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Model.Language);
                         }
                         DB_Request.UpdateRequestStatus(3, NewRequestId);
+                        foreach (SqlError error in sqlex.Errors)
+                        {
+                            StringBuilder sb = new StringBuilder();
+                            var filePath = @"C:\DB\exception.txt";
+                            sb.Append(Environment.NewLine + "==SqlException sqlex " + NewRequestId + "==" + error.Number + "==" + error.Message);
+                            File.AppendAllText(filePath, sb.ToString());
+                            sb.Clear();
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        if (ex.Message.Contains(""))
+                        {
+                            if (ex.Message.Contains("Cannot insert duplicate key"))
+                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.DupplicatedTrx, 0, Model.Language);
+                            else
+                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Model.Language);
+                        }
+                        DB_Request.UpdateRequestStatus(3, NewRequestId);
+                        StringBuilder sb = new StringBuilder();
+                        var filePath = @"C:\DB\exception.txt";
+                        sb.Append(Environment.NewLine + "== Exception ex " + NewRequestId + "==" + ex.Message);
+                        File.AppendAllText(filePath, sb.ToString());
+                        sb.Clear();
                     }
                 }
                 else
@@ -3556,27 +3615,55 @@ namespace MomknServices.Controllers
                                 L = new Logging(JsonConvert.SerializeObject(paymentResponse), ProviderServiceRequestID, 4);
                                 L.Exeucte();
 
+                                int retryCount = 5; // Set the number of retries based on your requirement
+                                bool success = false;
+
                                 if (paymentResponse.Code == "200")
                                 {
-                                    SPR.ProviderTransactionID = ServiceID + "-" + NewRequestId.ToString();
-                                    DB_ProviderServiceRequest.UpdateCallBackWEMagic(NewRequestId);
+                                    while (retryCount > 0 && !success)
+                                    {
+                                        try
+                                        {
+                                            SPR.ProviderTransactionID = ServiceID + "-" + NewRequestId.ToString();
+                                            DB_ProviderServiceRequest.UpdateCallBackWEMagic(NewRequestId);
 
-                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, CI.Name);
-                                    DB_Request.UpdateRequestStatus(2, NewRequestId);
+                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, CI.Name);
+                                            DB_Request.UpdateRequestStatus(2, NewRequestId);
 
-                                    if (ServiceID == 651)
-                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "ServiceOnLine_sendMagic", LoginedUser.AccountID, Model.Amount, UserId, Model.BillingAccount, DS.OldServiceId, TotalAmount, Fees, string.Empty, string.Empty, paymentResponse.TransactionId).ToString());
-                                    else
-                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinanceService_sendInsuranceMagic",
-                                                                        (ServiceID.ToString()), Model.BillingAccount, string.Empty,
-                                                                         "", "", paymentResponse.Total_Amount, paymentResponse.AddedMoney, 1,
-                                                                         LoginedUser.UserId, "200", paymentResponse.Message, paymentResponse.TransactionId, string.Empty, "", NewRequestId, customerName));
+                                            if (ServiceID == 651)
+                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "ServiceOnLine_sendMagic", LoginedUser.AccountID, Model.Amount, UserId, Model.BillingAccount, DS.OldServiceId, TotalAmount, Fees, string.Empty, string.Empty, paymentResponse.TransactionId).ToString());
+                                            else
+                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinanceService_sendInsuranceMagic",
+                                                                                (ServiceID.ToString()), Model.BillingAccount, string.Empty,
+                                                                                 "", "", paymentResponse.Total_Amount, paymentResponse.AddedMoney, 1,
+                                                                                 LoginedUser.UserId, "200", paymentResponse.Message, paymentResponse.TransactionId, string.Empty, "", NewRequestId, customerName));
+                                            if (DepositeId > 0)
+                                                success = true;
 
-                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), TotalAmount, Model.Amount, decimal.Parse(paymentResponse.AddedMoney), 0, ServiceID.ToString(), DepositeId, "", false, NewRequestId).ToString();
-                                    Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, Model.Amount);
-                                    commission.Exeucte();
-                                    DB_Request.UpdateRequest(TransactionId, NewRequestId, "", 2, UserId);
+                                            TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), TotalAmount, Model.Amount, decimal.Parse(paymentResponse.AddedMoney), 0, ServiceID.ToString(), DepositeId, "", false, NewRequestId).ToString();
+                                            Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, Model.Amount);
+                                            commission.Exeucte();
+                                            DB_Request.UpdateRequest(TransactionId, NewRequestId, "", 2, UserId);
 
+                                        }
+                                        catch (SqlException sqlex)
+                                        {
+                                            //deadlock
+                                            if (sqlex.Number == 1205)
+                                            {
+                                                retryCount--;
+                                                Thread.Sleep(2000); //  short duration before retrying
+                                            }
+                                            else
+                                            {
+                                                StringBuilder sb = new StringBuilder();
+                                                var filePath = @"C:\DB\exception.txt";
+                                                sb.Append(Environment.NewLine + "==SqlException sqlex " + NewRequestId + "==" + sqlex.Number + "==" + sqlex.Message);
+                                                File.AppendAllText(filePath, sb.ToString());
+                                                sb.Clear();
+                                            }
+                                        }
+                                    }
                                 }
 
                                 else if (paymentResponse.Code == "-300")
@@ -3605,6 +3692,7 @@ namespace MomknServices.Controllers
                     }
                     catch (SqlException sqlex)
                     {
+                        Thread.Sleep(4000);
                         if (ServiceID == 651)
                             DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "ServiceOnLine_sendMagic", LoginedUser.AccountID, Model.Amount, UserId, Model.BillingAccount, DS.OldServiceId, TotalAmount, Fees, string.Empty, string.Empty, paymentResponse.TransactionId).ToString());
                         else

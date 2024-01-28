@@ -230,7 +230,21 @@ namespace MomknServices.Controllers
 
                     if (!string.IsNullOrEmpty(databaseRes))
                     {
-                        response = databaseRes;
+                        BulkVoucherResponse bulkVoucherResponse = JsonConvert.DeserializeObject<BulkVoucherResponse>(databaseRes);
+
+                        MomkenOrangeVoucherResponseDTO momkenOrangeVoucherResponseDTO = new MomkenOrangeVoucherResponseDTO()
+                        {
+                            code = 200,
+                            message = "عملية ناجحة",
+                            pin = bulkVoucherResponse.vouchers[0].pin,
+                            providerID = 1,
+                            providerTransactionID = bulkVoucherResponse.vouchers[0].providerTransactionID,
+                            expireDate = DateTime.Now.ToShortDateString(),
+                            providerResponse = string.Empty,
+                            serialNumber = bulkVoucherResponse.vouchers[0].serial,
+                            requestID = NewRequestId.ToString()
+                        };
+                        response = JsonConvert.SerializeObject(momkenOrangeVoucherResponseDTO);
 
                         JObject o = JObject.Parse(response);
                         voucher.ReponseMessage = response;
@@ -273,9 +287,9 @@ namespace MomknServices.Controllers
                         else
                         {
                             var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
-                            
+
                             statusCode = httpResponse.StatusCode;
-                            
+
                             using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                             {
                                 response = streamReader.ReadToEnd();
@@ -388,7 +402,7 @@ namespace MomknServices.Controllers
 
                     bool valid3 = ValidateSales(int.Parse(LoginedUser.AccountID));
                     //this is to disable 9 voucher
-                    if (D != null && D.ID != 0 && valid3 && D.ID != 39)
+                    if (D != null && D.ID != 0 && valid3 && D.ID != 39 && D.ID != 1003 && D.ID != 1011)
                     {
                         DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                         DPC = DB_DenominationProviderConfiguration.GetDenominationProviderConfigurationDetails(D.ID);

@@ -142,5 +142,32 @@
         "percentage": false
       }
     ]
+  },
+  {
+    "Code": "Talabat",
+    "DefaultFees": 2,
+    "Fees": [
+      {
+        "from": 1,
+        "to": 500,
+        "charge": 1,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 500,
+        "to": 1000,
+        "charge": 1.5,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 1000,
+        "to": 1000000000,
+        "charge": 2,
+        "slap": 0.0,
+        "percentage": false
+      }
+    ]
   }
 ]

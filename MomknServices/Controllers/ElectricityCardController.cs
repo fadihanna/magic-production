@@ -368,12 +368,6 @@ namespace MomknServices.Controllers
         [Tokenization]
         public ElectricityCardEfinancePayment Payment([FromBody] Efinance_Card_paymentlast model)
         {
-            StringBuilder sb = new StringBuilder();
-            var filePath = @"C:\DB\Electricitycard.txt";
-            sb.Append(Environment.NewLine + " ElectricityCArd Payment Init>>> " + new JavaScriptSerializer().Serialize(model));
-            File.AppendAllText(filePath, sb.ToString());
-            sb.Clear();
-
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
             int UserId = Convert.ToInt32(LoginedUser.UserId);
@@ -468,13 +462,6 @@ namespace MomknServices.Controllers
                                 L = new Logging(JsonConvert.SerializeObject(result), ProviderServiceRequestID, 4);
                                 L.Exeucte();
 
-                                sb = new StringBuilder();
-                                sb.Append(Environment.NewLine + " ElectricityCArd Payment>>> " + PaymentURLAddress);
-                                sb.Append(Environment.NewLine + " ElectricityCArd Payment JSON>>> " + new JavaScriptSerializer().Serialize(electricityPaymentInputDTO));
-                                sb.Append(Environment.NewLine + " ElectricityCArd Payment>>> " + result);
-                                File.AppendAllText(filePath, sb.ToString());
-                                sb.Clear();
-
                                 if (statusCode.ToString() == "OK")
                                 {
                                     var payment = new JavaScriptSerializer().Deserialize<ElectricityPaymentResRoot>(result);
@@ -491,11 +478,6 @@ namespace MomknServices.Controllers
                                        model.vendorIdentifier + "&sectorIdentifier=" +
                                        model.sectorIdentifier + "&meterIdentifier=" +
                                        model.meterIdentifier + "&amount=" + amt + "&billerTypeCode=" + BillerTypeCode + "&paymentId=" + model.Request_id_inquiry);
-
-                                        sb = new StringBuilder();
-                                        sb.Append(Environment.NewLine + " cancelURLAddress>>> " + cancelURLAddress);
-                                        File.AppendAllText(filePath, sb.ToString());
-                                        sb.Clear();
 
                                         string ProviderResponse = DB_Log.GetLog(Convert.ToInt32(model.EPay_Bill_Record_ID), 2);
                                         var electricityCardFawry = JsonConvert.DeserializeObject<ElectricityCardEfinance>(ProviderResponse);
@@ -616,12 +598,6 @@ namespace MomknServices.Controllers
 
             var PmtID = model.PmtID ?? model.Request_id_inquiry;
 
-            StringBuilder sb = new StringBuilder();
-            var filePath = @"C:\DB\Electricitycard.txt";
-            sb.Append(Environment.NewLine + " ElectricityCArd Cancel Init>>> " + new JavaScriptSerializer().Serialize(model));
-            File.AppendAllText(filePath, sb.ToString());
-            sb.Clear();
-
             try
             {
                 var cancelResponse = CancelPayment(PmtID);
@@ -662,12 +638,6 @@ namespace MomknServices.Controllers
             catch (WebException e)
             {
 
-                sb = new StringBuilder();
-                filePath = @"C:\DB\refund.txt";
-                sb.Append(Environment.NewLine + " exception1>>> " + e.Message + " StackTrace " + e.StackTrace);
-                File.AppendAllText(filePath, sb.ToString());
-                sb.Clear();
-
                 if (e.Response != null)
                 {
                     using (WebResponse response = e.Response)
@@ -695,12 +665,6 @@ namespace MomknServices.Controllers
             MainResponse M = new Models.MainResponse();
             try
             {
-                StringBuilder sb = new StringBuilder();
-                var filePath = @"C:\DB\elecconfirm.txt";
-                sb.Append(Environment.NewLine + " confirm>>> " + paymentId);
-                File.AppendAllText(filePath, sb.ToString());
-                sb.Clear();
-
                 var query = DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "delete from CardQueue where PaymentId = " + "'" + paymentId + "'");
 
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
@@ -743,24 +707,12 @@ namespace MomknServices.Controllers
                 {
                     string result = streamReader.ReadToEnd();
 
-                    StringBuilder sb = new StringBuilder();
-                    var filePath = @"C:\DB\Electricitycard.txt";
-                    sb.Append(Environment.NewLine + " ElectricityCArd Cancel>>> " + cancelURL);
-                    sb.Append(Environment.NewLine + " ElectricityCArd Cancel>>> " + result);
-                    File.AppendAllText(filePath, sb.ToString());
-                    sb.Clear();
-
                     var cancel = new JavaScriptSerializer().Deserialize<ElectricityCancelResRoot>(result);
 
                     if (statusCode.ToString() == "OK" && cancel.Response.PaySvcRs.Status.StatusCode == "200")
                     {
                         int centerId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT CenterId FROM CardQueue where PaymentId = " + "'" + paymentId + "'"));
-                        sb = new StringBuilder();
-                        filePath = @"C:\DB\refund.txt";
-                        sb.Append(Environment.NewLine + " refund>>> " + cancelURL);
-                        File.AppendAllText(filePath, sb.ToString());
-                        sb.Clear();
-
+                        
                         string invoiceId = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select InvoiceId from CardQueue where PaymentId =" + "'" + paymentId + "'").ToString();
                         decimal income = 0.5m;// Convert.ToDecimal(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select income from invoice where id =" + "'" + invoiceId + "'"));
                         int Qty = 1;
@@ -775,10 +727,6 @@ namespace MomknServices.Controllers
                     }
                     else if (statusCode.ToString() == "OK") // 200 httpstatus but timeout in response description
                     {
-                        sb = new StringBuilder();
-                        sb.Append(Environment.NewLine + " statusCode>>> " + result);
-                        File.AppendAllText(filePath, sb.ToString());
-                        sb.Clear();
                         removeQueue(paymentId);
                         //int refund = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "insertRefundTBLPortal", cancelCenter, "", amount));
                         //int refundfinal = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "RefundFailedTrandactions", "رد عملية كارك الكهرباء"));

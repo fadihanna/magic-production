@@ -24,6 +24,8 @@ using System.Globalization;
 using Newtonsoft.Json;
 using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryRequestDTO;
 using FawryInquiryResponse = MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root;
+using MomknServices.IntegerationLayer;
+using MomknServices.Constants;
 
 namespace MomknServices.Controllers
 {
@@ -72,7 +74,6 @@ namespace MomknServices.Controllers
             UserId = Convert.ToInt32(LoginedUser.UserId);
             string BillReference = model.BillReference;
             string BillerId = model.BillerId;
-            decimal Fees = 0;
             string msg = "";
             S.ID = ServId.ToString();
             S.Name = "CashIn";
@@ -114,14 +115,16 @@ namespace MomknServices.Controllers
                             Amount = inquiryResponse.TotalAmount.ToString();
                             Response.AccountName = inquiryResponse.Description;
                             Response.AllowPartial = "true";
-                            Response.Total_Amount = inquiryResponse.TotalAmount.ToString();
+                            Response.Total_Amount = Amount;
                             Response.AllowOpen = "true";
                             Response.Ref_Info = inquiryResponse.pmtrefInfo;
                             Response.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
 
-                            DB_Fee.GetFees(DenominationId, decimal.Parse(Response.Total_Amount), int.Parse(CenterID), out Fees);
-                            Response.AddedMoney = Fees.ToString();
-                            Response.TotalWithAddedMoney = decimal.Parse(Amount) + Fees.ToString() + "";
+                            //DB_Fee.GetFees(DenominationId, decimal.Parse(Response.Total_Amount), int.Parse(CenterID), out Fees);
+                            var customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.Talabat, inquiryResponse.TotalAmount);
+
+                            Response.AddedMoney = customFees.ToString();
+                            Response.TotalWithAddedMoney = (inquiryResponse.TotalAmount + customFees).ToString();
                             Response.Code = "200";
                             Response.ServId = ServId.ToString();
                         }
@@ -186,7 +189,9 @@ namespace MomknServices.Controllers
             string CenterID = LoginedUser.AccountID;
             int InqRequestID = int.Parse(model.RequestId);
             string Amount = model.Amount;
-            decimal added_money = 0;
+            var customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.Talabat, decimal.Parse(model.Amount));
+
+            decimal added_money = customFees;
             //Change
             int ServiceID = 242; // change george/////////////////////////////////////////////////////
 
@@ -197,7 +202,7 @@ namespace MomknServices.Controllers
 
             D = DB_Denomination.GetDenominationsDetails(ServId, 0, BillerId);
             //string added_money = DB.ExecuteScalar(ConnectionString2, "Get_fees_values", ServId, CenterID, float.Parse(Amount)).ToString();
-            DB_Fee.GetFees(D.ID, decimal.Parse(Amount), int.Parse(CenterID), out added_money);
+            //DB_Fee.GetFees(D.ID, decimal.Parse(Amount), int.Parse(CenterID), out added_money);
             decimal total_inv = 0, cBalance = 0;
             DataModelRes data = new DataModelRes();
             try
@@ -282,12 +287,12 @@ namespace MomknServices.Controllers
                                             Response.Ref_Info = sIPayRes.ProviderPaymentID;
                                             DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
                                             Response.Invoice_num = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "CashIn_send_V1Magic", RequestID, Amount, UserId, Response.Ref_Info, BillerId, Response.AccountName, added_money, sIPayRes.TransactionId)).ToString();
-                                            TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
-                                                            added_money), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, DenominationId.ToString(), Convert.ToInt32(Response.Invoice_num), "", false, NewRequestId).ToString();
+                                            TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), total_inv
+                                                , Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, DenominationId.ToString(), Convert.ToInt32(Response.Invoice_num), "", false, NewRequestId).ToString();
 
                                             //confirm api
 
-                                            Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(CenterID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
+                                            //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(CenterID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
 
                                             Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), DenominationId, Convert.ToDecimal(Amount));
                                             commission.Exeucte();

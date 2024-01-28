@@ -58,7 +58,21 @@ namespace MomknServices.Controllers
                 //    Fees.Code = DtMsg.Rows[0][0].ToString();
                 //}
                 //else
-                Fees = GetBillServicesFees(int.Parse(ServId), Amount);
+
+                if (ServId == "176")
+                {
+                    Fees = new FeesModel()
+                    {
+                        Amount = Amount,
+                        Fees = "23",
+                        Code = "200",
+                        Message = "عمليه ناجحه",
+                        CenterID = LoginedUser.AccountID,
+                        TotalAmount = (decimal.Parse(Amount) + 23).ToString()
+                    };
+                }
+                else
+                    Fees = GetBillServicesFees(int.Parse(ServId), Amount);
                 //DB_Fee.GetFees(DenominationId, Convert.ToDecimal(Amount), int.Parse(LoginedUser.AccountID), out added_money);
                 //DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
                 //Fees.Amount = Amount;
