@@ -56,6 +56,19 @@ namespace MomknServices.Models
 
     }
 
+    public class NavigationService
+    {
+        public int Id { get; set; }
+        public string DisplayName { get; set; }
+        public string Tags { get; set; }
+        public int DenominationId { get; set; }
+        public int BillerId { get; set; }
+
+        public int ProviderId { get; set; }
+        public int CategoryId { get; set; }
+        public int SearchCategoryId { get; set; }
+        public int ServiceId { get; set; }
+    }
     public class ServiceDenomination
     {
 

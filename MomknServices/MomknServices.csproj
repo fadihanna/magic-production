@@ -218,6 +218,7 @@
   <ItemGroup>
     <Folder Include="App_Data\" />
     <Folder Include="Helpers\" />
+    <Folder Include="Views\AirServices\" />
     <Folder Include="Views\FawryPayment\" />
     <Folder Include="Views\OrangeCorporet\" />
   </ItemGroup>
@@ -294,6 +295,7 @@
     <Compile Include="Controllers\AccountController.cs" />
     <Compile Include="Controllers\accountsController.cs" />
     <Compile Include="Controllers\AddCenterController.cs" />
+    <Compile Include="Controllers\AirServicesController.cs" />
     <Compile Include="Controllers\aloController.cs" />
     <Compile Include="Controllers\BalanceReportController.cs" />
     <Compile Include="Controllers\BalanceReport_centerController.cs" />

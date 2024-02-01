@@ -478,7 +478,20 @@ namespace MomknServices.Controllers
                                        model.vendorIdentifier + "&sectorIdentifier=" +
                                        model.sectorIdentifier + "&meterIdentifier=" +
                                        model.meterIdentifier + "&amount=" + amt + "&billerTypeCode=" + BillerTypeCode + "&paymentId=" + model.Request_id_inquiry);
+                                        
+                                        if (string.IsNullOrEmpty(payment.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtInfo.ExtraBillInfo)
+                                          || string.IsNullOrEmpty(payment.Response.PaySvcRs.MsgRqHdr.CustomProperties.CustomProperty.FirstOrDefault(x => x.Key == "CardMetadata").Value))
+                                        {
+                                            int chargeQueue = Convert.ToInt32(
+                                           DB.ExecuteScalar(ConnectionString2, "AddChargeQueue", CenterID, UserId,
+                                          JsonConvert.SerializeObject(model), JsonConvert.SerializeObject(result), PaymentURLAddress, cancelURLAddress, DateTime.Now.ToString(), model.Request_id_inquiry, Convert.ToDecimal(log_in.TotalWithAddedMoney), 0));
 
+                                            // cancel
+                                            int cancelResult = CancelPayment(model.Request_id_inquiry);
+                                            log_in.Code = "-1";
+                                            log_in.Message = "العملية الغيت";
+                                            return log_in;
+                                        }
                                         string ProviderResponse = DB_Log.GetLog(Convert.ToInt32(model.EPay_Bill_Record_ID), 2);
                                         var electricityCardFawry = JsonConvert.DeserializeObject<ElectricityCardEfinance>(ProviderResponse);
 
@@ -721,7 +734,7 @@ namespace MomknServices.Controllers
                         var finalAmount = amount - income;
                         int refund = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "insertRefundTBLPortal", centerId, "", finalAmount));
                         string currentDate = DateTime.Now.ToString("d-M-yyyy");
-                        string Description = $"رد حركة شحن كارت كهرباء يوم {currentDate} عدد: {Qty} رقم عملية: {invoiceId} بقيمة ({amount}) مع خصم العمولة ({income}) رد حركات فاشلة";
+                        string Description = $"رد حركة شحن كارت كهرباء يوم | AUTO_REFUND {currentDate} عدد: {Qty} رقم عملية: {invoiceId} بقيمة ({amount}) مع خصم العمولة ({income}) رد حركات فاشلة";
                         int refundfinal = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "RefundFailedTrandactions", Description));
                         removeQueue(paymentId);
                     }

@@ -170,7 +170,7 @@ namespace MomknServices.Controllers
                                             {
                                                 DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Water_egypt_sendMagic",
                                                                                  service_id, account_number, AccountName,
-                                                                                 "", Due_Date, Amount, decimal.Parse(log_in.AddedMoney), 1,
+                                                                                 "", Due_Date, decimal.Parse(log_in.Total_Amount), decimal.Parse(log_in.AddedMoney), 1,
                                                                                  UserId, msg, msg, model.billingAccount, msg.ToString(), "", log_in.Invoice_num));
 
 
@@ -389,7 +389,6 @@ namespace MomknServices.Controllers
                         Total_Amount = (decimal.Parse(paymentRequest.Default_Amount) + Fees).ToString(),
                         TransactionId = dataModel.data != null ? dataModel.data?.transaction_id : null
                     };
-                    log_in = new JavaScriptSerializer().Deserialize<electricityEfinance>(response);
                     StringBuilder sb = new StringBuilder();
                     var filePath = @"C:\DB\waterpost.txt";
                     sb.Append(Environment.NewLine + " Request Payment >> " + new JavaScriptSerializer().Serialize(paymentRequest));

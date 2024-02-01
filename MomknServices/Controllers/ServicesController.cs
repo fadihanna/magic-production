@@ -166,7 +166,7 @@ namespace MomknServices.Controllers
                 return I = ZahaInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 638)
                 return I = WEMobileInquiry(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987
+            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 || ServiceID == 997
                 || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992 || ServiceID == 994 || ServiceID == 995)
                 return I = Fawry_CommonInquiry(LoginedUser, ServiceID, Model);
             else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 508)
@@ -291,7 +291,7 @@ namespace MomknServices.Controllers
                 };
 
             }
-            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987
+            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 || ServiceID == 997
                 || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992 || ServiceID == 994 || ServiceID == 995)
             {
                 F = FawryFees_Common(Model, ServiceID, UserId);
@@ -445,7 +445,7 @@ namespace MomknServices.Controllers
                 return Response = WEMobilePayment(LoginedUser, ServiceID, Model);
             else if (ServiceID == 513 || ServiceID == 514 || ServiceID == 990 || ServiceID == 646 || ServiceID == 504)     //else if (ServiceID == 786 || ServiceID == 784 || ServiceID == 644)
                 return Response = KhalesPayment(LoginedUser, ServiceID, Model);
-            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987
+            else if (ServiceID == 976 || ServiceID == 985 || ServiceID == 986 || ServiceID == 987 || ServiceID == 997
                 || ServiceID == 988 || ServiceID == 989 || ServiceID == 970 || ServiceID == 991 || ServiceID == 992 || ServiceID == 994 || ServiceID == 995)
                 return Response = FawryPayment_Common(LoginedUser, ServiceID, Model);
             else if (ServiceID == 911 || ServiceID == 912 || ServiceID == 508)
@@ -1815,6 +1815,13 @@ namespace MomknServices.Controllers
 
                                 NewRequestId = DB_Request.AddRequest(Model.HostTransactionId, Convert.ToInt32(LoginedUser.AccountID), ServiceID, float.Parse(Model.Amount.ToString()), Model.BillingAccount, LoginedUser.ChannelIdentifier);
 
+                                if (ServiceID == 786)
+                                {
+                                    if (Model.Amount != inquiryResponse.Invoices.FirstOrDefault().Amount)
+                                    {
+                                        return null;
+                                    }
+                                }
                                 paymentResponse = InsurancePayment(Model, ServiceID.ToString());//new JavaScriptSerializer().Deserialize<SIPayRes>("{\n    \"TransactionId\": \"11509361\",\n    \"Invoice_num\": \"13799861\",\n    \"Code\": \"200\",\n    \"عمليه ناجحه\": \"Message \",\n    \"AddedTime\": \"03/07/2022 06:03:34 PM\",\n    \"BalanceNow\": \"122716.085\",\n    \"TotalWithAddedMoney\": \"1333\",\n    \"Total_Amount\": \"13\",\n    \"AddedMoney\": \"10\",\n    \"ProviderTransactionID\": \"12120574\",\n    \"Data\": []\n  }");// 
 
                                 DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertCallBackWE", NewRequestId, D.ID, Model.BillingAccount);
