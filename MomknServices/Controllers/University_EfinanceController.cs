@@ -462,7 +462,7 @@ namespace MomknServices.Controllers
                 decimal totalAmount = payAmt.Sum(x => decimal.Parse(x.Amt));
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8903/SequenceFees/{0}/{1}", requestId, ePayBillRecID);
+                string BaseAddress = string.Format("http://localhost:8200/api/Efinance/SequenceFees");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -471,9 +471,19 @@ namespace MomknServices.Controllers
 
                 using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
                 {
-                    string json_new = new JavaScriptSerializer().Serialize(payAmt);
-                    streamWriter.Write(json_new);
+                    var json = new
+                    {
+                        EPayBillRecID = ePayBillRecID,
+                        RequestID = requestId,
+                        payAmts = payAmt
+                    };
+
+                    //string json_new = new JavaScriptSerializer().Serialize(payAmt);
+                    //    streamWriter.Write(json_new);
+                    streamWriter.Write(JsonConvert.SerializeObject(json));
+
                 }
+
 
                 HttpStatusCode statusCode;
 
@@ -491,15 +501,17 @@ namespace MomknServices.Controllers
                     L = new Logging(JsonConvert.SerializeObject(response) + ":" + "EfinanaceFees", ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
                     L.Exeucte();
 
-                    Models.EfinanceFees.EFBPS fees = null;
-                    var serializer = new XmlSerializer(typeof(MomknServices.Models.EfinanceFees.EFBPS));
+                    /* Models.EfinanceFees.EFBPS fees = null;
+                     var serializer = new XmlSerializer(typeof(MomknServices.Models.EfinanceFees.EFBPS));
 
-                    using (TextReader reader = new StringReader(response))
-                    {
-                        fees = (Models.EfinanceFees.EFBPS)serializer.Deserialize(reader);
-                    }
+                     using (TextReader reader = new StringReader(response))
+                     {
+                         fees = (Models.EfinanceFees.EFBPS)serializer.Deserialize(reader);
+                     }*/
+                    Models.MomknServices.Models.EfinancePrepaidCardFees.EFBPSResponse fees = new JavaScriptSerializer().Deserialize<Models.MomknServices.Models.EfinancePrepaidCardFees.EFBPSResponse>(response);
 
-                    if (fees != null && fees.BankSvcRs.Status != null && fees.BankSvcRs.Status.StatusCode == 0)
+
+                    if (fees != null && fees.BankSvcRs.Status != null && fees.BankSvcRs.Status.StatusCode == "0")
                     {
                         var feesAmt = fees.BankSvcRs.FeeInqRs.FeesAmt.Amt;
 
@@ -536,12 +548,24 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8903/Enquiry/{0}/{1}/{2}/{3}", ServiceID, serviceType, billingAccount, requestId);
+                string BaseAddress = "http://localhost:8200/api/Efinance/PostEnquireBills";
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
-                httpWebRequest.Method = "GET";
+                httpWebRequest.Method = "POST";
                 httpWebRequest.Timeout = 120000;
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    var json = new
+                    {
+                        BillingAcct = billingAccount,
+                        ServiceType = serviceType,
+                        BillerID = ServiceID.ToString(),
+                        RequestID = requestId
+                    };
+                    streamWriter.Write(JsonConvert.SerializeObject(json));
+                }
 
                 HttpStatusCode statusCode;
 
@@ -556,15 +580,10 @@ namespace MomknServices.Controllers
                     sb.Append(Environment.NewLine + " Response Inquire >> " + response);
                     File.AppendAllText(filePath, sb.ToString());
                     sb.Clear();
-                    Models.Efinance.EFBPS insurance = null;
-                    var serializer = new XmlSerializer(typeof(Models.Efinance.EFBPS));
+                    Models.Efinance.EFBPS insurance = JsonConvert.DeserializeObject<Models.Efinance.EFBPS>(response);
 
-                    using (TextReader reader = new StringReader(response))
-                    {
-                        insurance = (Models.Efinance.EFBPS)serializer.Deserialize(reader);
-                    }
 
-                    L = new Logging(JsonConvert.SerializeObject(insurance), ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
+                    L = new Logging(response, ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
                     L.Exeucte();
 
                     if (insurance != null && insurance.BankSvcRs.Status != null && insurance.BankSvcRs.Status.StatusCode == 0)

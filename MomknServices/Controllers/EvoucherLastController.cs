@@ -238,7 +238,7 @@ namespace MomknServices.Controllers
                             message = "عملية ناجحة",
                             pin = bulkVoucherResponse.vouchers[0].pin,
                             providerID = 1,
-                            providerTransactionID = bulkVoucherResponse.vouchers[0].providerTransactionID,
+                            providerTransactionID = bulkVoucherResponse.vouchers[0].transactionId,
                             expireDate = DateTime.Now.ToShortDateString(),
                             providerResponse = string.Empty,
                             serialNumber = bulkVoucherResponse.vouchers[0].serial,

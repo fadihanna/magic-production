@@ -8,7 +8,15 @@ namespace MomknServices.Models
 
     public class Bill
     {
-       public List<string> CustomerDataList { get; set; }
+
+        private string customFlag;
+        public string CustomFlag
+        {
+            get { return customFlag; }
+            set { customFlag = value; }
+        }
+        public List<data> data { get; set; }
+        public List<string> CustomerDataList { get; set; }
         private string rowNumber;
         public string RowNumber
         {

@@ -176,16 +176,28 @@ namespace MomknServices.Controllers
                 }
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8903/SequencePayment/{0}/{1}/{2}/{3}/{4}/{5}/{6}/{7}", requestId, epayBillRec, request, refInfo, billingAcct, billNumber, myResponse.AddedMoney, ServiceID);
+                string BaseAddress = string.Format("http://localhost:8200/api/Efinance/SequencePayment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";
                 httpWebRequest.Timeout = 120000;
+                var json = new
+                {
+                    RequestID = requestId,
+                    EPayBillRecID = epayBillRec,
+                    PmtID = request.ToString(),
+                    PmtRefInfo = refInfo,
+                    BillingAcct = billingAcct,
+                    BillNumber = billNumber,
+                    FeesAmt = myResponse.AddedMoney,
+                    BillerID = ServiceID.ToString(),
+                    payAmts = payAmtList
+                };
 
                 using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
                 {
-                    string json_new = new JavaScriptSerializer().Serialize(payAmtList);
+                    string json_new = new JavaScriptSerializer().Serialize(json);
                     streamWriter.Write(json_new);
                 }
                 HttpStatusCode statusCode;
@@ -196,14 +208,15 @@ namespace MomknServices.Controllers
                 {
                     string response = streamReader.ReadToEnd();//"<EFBPS> <SignonRq> <ClientDt>2022-11-16T15:49:24</ClientDt> <LanguagePref>ar-eg</LanguagePref> <SignonProfile> <Sender>EPAY</Sender> <Receiver>55554</Receiver> <MsgCode>RPADVRS</MsgCode> </SignonProfile> </SignonRq> <BankSvcRs> <Status> <StatusCode>0</StatusCode> <ShortDesc>Payment Advice Accepted</ShortDesc> </Status> <RqUID>2gbzu0-20024415-3292123311405059</RqUID> <PmtAdviceRs> <PmtRecAdviceStatus> <PmtTransId> <PmtId>202299002528871093</PmtId> <PmtIdType>EPTN</PmtIdType> </PmtTransId> <SettlDt>2022-11-17T00:00:00</SettlDt> </PmtRecAdviceStatus> </PmtAdviceRs> </BankSvcRs> </EFBPS>";// 
 
-                    var serializer = new XmlSerializer(typeof(Models.EfinancePay.EFBPS));
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\LogUniv2.txt";
+                    sb.Append(Environment.NewLine + " Request payment >> " + BaseAddress);
+                    sb.Append(Environment.NewLine + " Response payment >> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+                    efRes = JsonConvert.DeserializeObject<Models.EfinancePay.EFBPS>(response);
 
-                    using (TextReader reader = new StringReader(response))
-                    {
-                        efRes = (Models.EfinancePay.EFBPS)serializer.Deserialize(reader);
-                    }
-
-                    L = new Logging(JsonConvert.SerializeObject(efRes), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                    L = new Logging(response, ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
                     L.Exeucte();
 
                     if (efRes != null && efRes.BankSvcRs.Status != null && efRes.BankSvcRs.Status.StatusCode == 0)

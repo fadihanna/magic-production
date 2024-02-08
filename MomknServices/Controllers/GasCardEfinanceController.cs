@@ -111,7 +111,7 @@ namespace MomknServices.Controllers
 
                         try
                         {
-                            string URLAddress = string.Format("http://localhost:8100/api/Efinance/PreEnquireBillGas?requestID=" + requestID + "&BillingAcct=" + billingAccount + "&cardBuffer=" + CardData + "&IMIE=" + IMIE + "&SN=" + SN + "&billerId=" + BillerID + "&billerType=" + serviceType);
+                            string URLAddress = string.Format("http://localhost:8200/api/Efinance/PreEnquireBillGas?requestID=" + requestID + "&BillingAcct=" + billingAccount + "&cardBuffer=" + CardData + "&IMIE=" + IMIE + "&SN=" + SN + "&billerId=" + BillerID + "&billerType=" + serviceType);
 
                             ServicePointManager.ServerCertificateValidationCallback = new
                             RemoteCertificateValidationCallback
@@ -328,7 +328,7 @@ namespace MomknServices.Controllers
                 var ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, billingAccount, null, ServiceID, UserId);
 
 
-                string URLAddress = string.Format("http://localhost:8100/api/Efinance/FeesInquiry?RequestID=" + requestID + "&EPayBillRecID=" + TransactionID + "&Amt=" + amount);
+                string URLAddress = string.Format("http://localhost:8200/api/Efinance/FeesInquiry?RequestID=" + requestID + "&EPayBillRecID=" + TransactionID + "&Amt=" + amount);
                 ServicePointManager.ServerCertificateValidationCallback = new
                     RemoteCertificateValidationCallback
                     (
@@ -478,7 +478,7 @@ namespace MomknServices.Controllers
                             NewRequestId = DB_Request.AddRequest(model.HostTransactionId, Convert.ToInt32(CenterID), ServiceID, float.Parse(model.EfinancePaymentAmt), model.BillingAccount, LoginedUser.ChannelIdentifier);
 
 
-                            PaymentURLAddress = string.Format("http://localhost:8100/api/Efinance/PrePaidPayment?RequestID=" + PaymentrequestID + "&EPayBillRecID=" + ePay_Bill_Record_ID + "&PmtID=" + pmtid + "&BillNumber=" + model.Bill_Number_val + "&PmtRefInfo=" + paymentRefInfo + "&PayAmt=" + amt + "&FeesAmt=" + fees + "&BillingAcct=" + model.BillingAccount + "&BillerID=" + model.BillerID);
+                            PaymentURLAddress = string.Format("http://localhost:8200/api/Efinance/PrePaidPayment?RequestID=" + PaymentrequestID + "&EPayBillRecID=" + ePay_Bill_Record_ID + "&PmtID=" + pmtid + "&BillNumber=" + model.Bill_Number_val + "&PmtRefInfo=" + paymentRefInfo + "&PayAmt=" + amt + "&FeesAmt=" + fees + "&BillingAcct=" + model.BillingAccount + "&BillerID=" + model.BillerID);
 
 
                             L = new Logging("GasCardPaymentRequest: >> " + PaymentURLAddress, ProviderServiceRequestID, 1);
@@ -575,7 +575,7 @@ namespace MomknServices.Controllers
 
                                 var cancelRequestID = DateTime.Now.ToString("MMddyyyymmss");
 
-                                string cancelURLAddress = string.Format("http://localhost:8100/api/Efinance/CancelPayment?RequestID=" + cancelRequestID +
+                                string cancelURLAddress = string.Format("http://localhost:8200/api/Efinance/CancelPayment?RequestID=" + cancelRequestID +
                                 "&EPayBillRecID=" + model.EPay_Bill_Record_ID +
                                 "&PmtID=" + pmtid + "&BillNumber=" +
                                 model.Bill_Number_val + "&PmtRefInfo=" +

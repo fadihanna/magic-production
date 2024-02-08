@@ -280,7 +280,7 @@ namespace MomknServices.Controllers
         {
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
-
+            model.Mobile = string.IsNullOrEmpty(model.Mobile) ? "0128" + GetData.GenerateRandomNumeric(7).ToString() : model.Mobile;
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
             string UserId = LoginedUser.UserId;
             string UserName = LoginedUser.UserName;
@@ -370,6 +370,7 @@ namespace MomknServices.Controllers
         {
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
+            model.Mobile = string.IsNullOrEmpty(model.Mobile) ? "0128" + GetData.GenerateRandomNumeric(7).ToString() : model.Mobile;
             int UserId = Convert.ToInt32(LoginedUser.UserId);
             string UserName = LoginedUser.UserName;
             string Password = model.Password;
@@ -478,7 +479,7 @@ namespace MomknServices.Controllers
                                        model.vendorIdentifier + "&sectorIdentifier=" +
                                        model.sectorIdentifier + "&meterIdentifier=" +
                                        model.meterIdentifier + "&amount=" + amt + "&billerTypeCode=" + BillerTypeCode + "&paymentId=" + model.Request_id_inquiry);
-                                        
+
                                         if (string.IsNullOrEmpty(payment.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtInfo.ExtraBillInfo)
                                           || string.IsNullOrEmpty(payment.Response.PaySvcRs.MsgRqHdr.CustomProperties.CustomProperty.FirstOrDefault(x => x.Key == "CardMetadata").Value))
                                         {
@@ -722,20 +723,22 @@ namespace MomknServices.Controllers
 
                     var cancel = new JavaScriptSerializer().Deserialize<ElectricityCancelResRoot>(result);
 
-                    if (statusCode.ToString() == "OK" && cancel.Response.PaySvcRs.Status.StatusCode == "200")
+                    if (cancel.Response.PaySvcRs.Status.StatusCode == "200" || cancel.Response.PaySvcRs.Status.StatusCode == "2602")
                     {
                         int centerId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT CenterId FROM CardQueue where PaymentId = " + "'" + paymentId + "'"));
-                        
+
                         string invoiceId = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select InvoiceId from CardQueue where PaymentId =" + "'" + paymentId + "'").ToString();
                         decimal income = 0.5m;// Convert.ToDecimal(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select income from invoice where id =" + "'" + invoiceId + "'"));
                         int Qty = 1;
                         decimal amount = Convert.ToDecimal(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT Amount FROM CardQueue where PaymentId = " + "'" + paymentId + "'"));
-
-                        var finalAmount = amount - income;
-                        int refund = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "insertRefundTBLPortal", centerId, "", finalAmount));
-                        string currentDate = DateTime.Now.ToString("d-M-yyyy");
-                        string Description = $"رد حركة شحن كارت كهرباء يوم | AUTO_REFUND {currentDate} عدد: {Qty} رقم عملية: {invoiceId} بقيمة ({amount}) مع خصم العمولة ({income}) رد حركات فاشلة";
-                        int refundfinal = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "RefundFailedTrandactions", Description));
+                        if (amount != 0)
+                        {
+                            var finalAmount = amount - income;
+                            int refund = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "insertRefundTBLPortal", centerId, "", finalAmount));
+                            string currentDate = DateTime.Now.ToString("d-M-yyyy");
+                            string Description = $"رد حركة شحن كارت كهرباء يوم | AUTO_REFUND {currentDate} عدد: {Qty} رقم عملية: {invoiceId} بقيمة ({amount}) مع خصم العمولة ({income}) رد حركات فاشلة";
+                            int refundfinal = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "RefundFailedTrandactions", Description));
+                        }
                         removeQueue(paymentId);
                     }
                     else if (statusCode.ToString() == "OK") // 200 httpstatus but timeout in response description
