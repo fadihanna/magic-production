@@ -208,11 +208,14 @@ namespace MomknServices.Controllers
                     }
                     else
                     {
-                        if (false)
+                        string[] demaghTanya = { "452", "453", "454", "455", "456", "457" };
+                        string[] megaX = { "469", "470", "471", "472", "473" };
+                        string[] video = { "474", "475", "476", "477", "478" };
+                        if (demaghTanya.Contains(serviceID))
                         {
                             int newServiceID = 0;
                             var oldDenominationID = dt.Rows[0][0].ToString();
-                            if (network_id == "3" && oldDenominationID != "181")
+                            if (network_id == "3" && !demaghTanya.Contains(serviceID) && oldDenominationID != "181")
                             {
                                 newServiceID = 0;
                             }
@@ -226,7 +229,11 @@ namespace MomknServices.Controllers
                         {
                             var feeResponse = GetServiceCharge(int.Parse(network_id), value);
                             var oldDenominationID = dt.Rows[0][0].ToString();
-                            if (network_id == "3" && int.Parse(oldDenominationID) >= 139)
+                            if (serviceID == "6")
+                            {
+                                Fees = decimal.Parse(value) * .4286m;
+                            }
+                            else if (network_id == "3" && int.Parse(oldDenominationID) >= 139)
                             {
                                 return feeResponse;
                             }

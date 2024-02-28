@@ -66,14 +66,53 @@ namespace MomknServices.Controllers
                 int previousChunkLength = (i - 1) * 1024;
                 if (chunkLength > cardData.Length)
                     chunkLength = cardData.Length;
-                String chunkData = cardData.Substring(previousChunkLength, Math.Min(chunkLength, cardData.Length - previousChunkLength));
-
+                int cutLength = Math.Min(chunkLength, cardData.Length - previousChunkLength);
+                if (cutLength > 1024)
+                {
+                    cutLength = 1024;
+                }
+                String chunkData = cardData.Substring(previousChunkLength, cutLength);
                 cardBuffers.Add(meterFeedbackKey, chunkData);
-
             }
             return cardBuffers;
         }
 
+
+        /*        public Dictionary<string, string> GetCardData(string cardData)
+                {
+                    Dictionary<string, string> cardBuffers = new Dictionary<string, string>();
+
+                    if (cardData.Length < 1024)
+                    {
+                        cardBuffers.Add("ESCFBT01", cardData);
+                        return cardBuffers;
+                    }
+
+                    int chunksNum;
+
+                    if (cardData.Length % 1024 == 0)
+                        chunksNum = cardData.Length / 1024;
+                    else
+                    {
+                        chunksNum = (cardData.Length / 1024) + 1;
+                    }
+
+                    for (int i = 1; i <= chunksNum; i++)
+                    {
+                        String meterFeedbackKey = "ESCFBT0";
+                        meterFeedbackKey += i;
+                        int chunkLength = i * 1024;
+                        int previousChunkLength = (i - 1) * 1024;
+                        if (chunkLength > cardData.Length)
+                            chunkLength = cardData.Length;
+                        String chunkData = cardData.Substring(previousChunkLength, Math.Min(chunkLength, cardData.Length - previousChunkLength));
+
+                        cardBuffers.Add(meterFeedbackKey, chunkData);
+
+                    }
+                    return cardBuffers;
+                }
+        */
         [HttpPost]
         [Tokenization]
         public ElectricityCardEfinance Inquiry([FromBody] Efinance_Card_model model) // fawry electricity card

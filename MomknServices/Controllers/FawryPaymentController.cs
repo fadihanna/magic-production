@@ -24,6 +24,7 @@ using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO;
 using System.Text;
 using RouteAttribute = System.Web.Http.RouteAttribute;
 using MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryRequestDTO;
+using System.Threading;
 
 namespace MomknServices.Controllers
 {
@@ -244,56 +245,45 @@ namespace MomknServices.Controllers
                             L = new Logging(JsonConvert.SerializeObject(paymentResponse), ProviderServiceRequestID, 4);
                             L.Exeucte();
 
+                            int retryCount = 5; // Set the number of retries based on your requirement
+                            bool success = false;
                             if (paymentResponse.Code == "200")
                             {
-                                if (!string.IsNullOrEmpty(paymentResponse.TransactionId))
+                                while (retryCount > 0 && !success)
                                 {
-                                    SPR.ProviderTransactionID = ServiceID + "-" + NewRequestId.ToString();
-
-                                    DB_ProviderServiceRequest.UpdateCallBackWEMagic(NewRequestId);
-                                    DataSet ds = DB.ExecuteDataset(ConnectionString2, "SelectCallBackWE", NewRequestId);
-                                    if (ds.Tables.Count > 0)
+                                    try
                                     {
-                                        if (ds.Tables[0].Rows.Count > 0)
+                                        SPR.ProviderTransactionID = ServiceID + "-" + NewRequestId.ToString();
+                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, CI.Name);
+                                        DB_Request.UpdateRequestStatus(2, NewRequestId);
+
+                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinancePayment_sendMagic", LoginedUser.AccountID, TotalAmount, UserId, model.BillingAccount, DS.OldServiceId, TotalAmount, Fees, string.Empty, paymentResponse.Description, paymentResponse.TransactionId).ToString());
+                                        if (DepositeId > 0)
+                                            success = true;
+
+                                        TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), TotalAmount, model.Amount, decimal.Parse(paymentResponse.AddedMoney), 0, ServiceID.ToString(), DepositeId, "", false, NewRequestId).ToString();
+                                        //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
+                                        Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, model.Amount);
+                                        commission.Exeucte();
+                                        DB_Request.UpdateRequest(TransactionId, NewRequestId, "", 2, UserId);
+                                    }
+                                    catch (SqlException sqlex)
+                                    {
+                                        //deadlock
+                                        if (sqlex.Number == 1205)
                                         {
-                                            if (true)
-                                            {
-                                                if (ds.Tables[0].Rows[0][0].ToString() == "2" || ds.Tables[0].Rows[0][0].ToString() == "4")
-                                                {
-                                                    if (ds.Tables[0].Rows[0][0].ToString() == "4")
-                                                    {
-                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, CI.Name);
-                                                        DB_Request.UpdateRequestStatus(4, NewRequestId);
-                                                    }
-                                                    else
-                                                    {
-                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, CI.Name);
-                                                        DB_Request.UpdateRequestStatus(2, NewRequestId);
-                                                    }
-
-                                                    DepositeId =  Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinancePayment_sendMagic", LoginedUser.AccountID, TotalAmount, UserId, model.BillingAccount, DS.OldServiceId, TotalAmount, Fees, string.Empty, paymentResponse.Description, paymentResponse.TransactionId).ToString());
-
-                                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), TotalAmount, model.Amount, decimal.Parse(paymentResponse.AddedMoney), 0, ServiceID.ToString(), DepositeId, "", false, NewRequestId).ToString();
-                                                    //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
-                                                    Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, model.Amount);
-                                                    commission.Exeucte();
-                                                    DB_Request.UpdateRequest(TransactionId, NewRequestId, "", 2, UserId);
-                                                }
-                                                else
-                                                {
-                                                    DtMsg = DB_MessageMapping.GetMessage(int.Parse(ds.Tables[0].Rows[0][1].ToString()), DS.ServiceProviderID, CI.Name);
-                                                    DB_Request.UpdateRequestStatus(3, NewRequestId);
-                                                }
-                                            }
+                                            retryCount--;
+                                            Thread.Sleep(2000); //  short duration before retrying
+                                        }
+                                        else
+                                        {
+                                            StringBuilder sb = new StringBuilder();
+                                            var filePath = @"C:\DB\exception.txt";
+                                            sb.Append(Environment.NewLine + "==SqlException sqlex " + NewRequestId + "==" + sqlex.Number + "==" + sqlex.Message);
+                                            File.AppendAllText(filePath, sb.ToString());
+                                            sb.Clear();
                                         }
                                     }
-
-                                }
-                                else
-                                {
-                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, CI.Name);
-                                    DB_Request.UpdateRequestStatus(3, NewRequestId);
-                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
                                 }
                             }
 
@@ -322,6 +312,9 @@ namespace MomknServices.Controllers
                     }
                     catch (SqlException sqlex)
                     {
+                        Thread.Sleep(3000);
+                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinancePayment_sendMagic", LoginedUser.AccountID, TotalAmount, UserId, model.BillingAccount, DS.OldServiceId, TotalAmount, Fees, string.Empty, paymentResponse.Description, paymentResponse.TransactionId).ToString());
+
                         if (sqlex.Message.Contains(""))
                         {
                             if (sqlex.Message.Contains("Cannot insert duplicate key"))
@@ -332,7 +325,16 @@ namespace MomknServices.Controllers
 
 
                         }
+
                         DB_Request.UpdateRequestStatus(3, NewRequestId);
+                        foreach (SqlError error in sqlex.Errors)
+                        {
+                            StringBuilder sb = new StringBuilder();
+                            var filePath = @"C:\DB\exception.txt";
+                            sb.Append(Environment.NewLine + "==SqlException sqlex " + NewRequestId + "==" + error.Number + "==" + error.Message);
+                            File.AppendAllText(filePath, sb.ToString());
+                            sb.Clear();
+                        }
                     }
                 }
                 else

@@ -60,7 +60,7 @@ namespace MomknServices.Controllers
         {
             //voucher 10 and voucher fakka 10 from bee
             //if (model.Service_ID == "221" || model.Service_ID == "4740" || model.Service_ID == "7202")
-            if (false)
+            if (model.Service_ID == "4761")
             {
                 UserData LoginedUser = new Models.UserData();
                 LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
@@ -226,12 +226,12 @@ namespace MomknServices.Controllers
                                                                         لشحن 450 فليكس اطلب *858*2*كود الشحن#
                                                                         رصيد عادي اطلب *858*1*كود الشحن#";
                                                         }
-                                                        
-                                                    string fakka = string.Empty;
-                                                    if (Amount <= 15 && network_id == "2")
-                                                        fakka = " فكه "; 
-                                                    else if (Amount < 10 && network_id == "1")
-                                                        fakka = " اكسترا ";
+
+                                                        string fakka = string.Empty;
+                                                        if (Amount <= 15 && network_id == "2")
+                                                            fakka = " فكه ";
+                                                        else if (Amount < 10 && network_id == "1")
+                                                            fakka = " اكسترا ";
 
                                                         echarge_log.Value = Amount.ToString();
 
@@ -391,12 +391,12 @@ namespace MomknServices.Controllers
                                                                         لشحن 450 فليكس اطلب *858*2*كود الشحن#
                                                                         رصيد عادي اطلب *858*1*كود الشحن#";
                                                         }
-                                                        
-                                                    string fakka = string.Empty;
-                                                    if (Amount <= 15 && network_id == "2")
-                                                        fakka = " فكه "; 
-                                                    else if (Amount < 10 && network_id == "1")
-                                                        fakka = " اكسترا ";
+
+                                                        string fakka = string.Empty;
+                                                        if (Amount <= 15 && network_id == "2")
+                                                            fakka = " فكه ";
+                                                        else if (Amount < 10 && network_id == "1")
+                                                            fakka = " اكسترا ";
 
                                                         echarge_log.Value = Amount.ToString();
 
@@ -746,7 +746,7 @@ namespace MomknServices.Controllers
                                                     }
                                                     string fakka = string.Empty;
                                                     if (Amount <= 15 && network_id == "2")
-                                                        fakka = " فكه "; 
+                                                        fakka = " فكه ";
                                                     else if (Amount < 10 && network_id == "1")
                                                         fakka = " اكسترا ";
 

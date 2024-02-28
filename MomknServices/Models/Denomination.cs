@@ -26,6 +26,7 @@ namespace MomknServices.Models
         public int BillPaymentModeID { get; set; }
 
         public string PathClass { get; set; }
+        public int Partner { get; set; }
     }
 
 

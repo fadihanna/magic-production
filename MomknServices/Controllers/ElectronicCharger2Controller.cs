@@ -545,10 +545,7 @@ namespace MomknServices.Controllers
             responseString = "";
             try
             {
-                //Integeration.Instance.DenominationID = DenominationId;
-                Integeration.Instance.GetPSC(PSC, DenominationId);
-                //PSC[0] = "http://164.160.104.66:7001/Topup/";
-                baseAddress = PSC[0];
+                baseAddress = "http://localhost:8100/api/TransactionPaymentRequest/TransactionRequest";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -596,7 +593,7 @@ namespace MomknServices.Controllers
 
                         msg = statusCode.ToString() + " " + responseString;
                         model.Code = (response.success == true && (response.StatusText == "ناجح" || response.StatusText == "جديد" || response?.StatusText?.ToLower() == "success" || response?.StatusText == "IN_PROGRESS" || response?.StatusText == "NEW" || response?.StatusText?.ToLower() == "success")) ? "200" : "-3";// o["statusCode"].ToString();
-                        model.Message = model.Code == "200"? "عملية ناجحة": "عملية فاشلة";
+                        model.Message = model.Code == "200" ? "عملية ناجحة" : "عملية فاشلة";
                         model.ServiceCharge = response.chargeAmount;
                         model.status_text = response.StatusText;
                         model.Success = response.success;
@@ -755,6 +752,74 @@ namespace MomknServices.Controllers
             model.Response = msg;
             return model;
         }
+        private TopUpModel E_charge_Fawry(string request_id, string mobile, string amount, string serial, string billTypeCode)// decimal totalAmount, string ExtraBillInfo, out string providerResponse, string extrabillingacctkey, string paymentRequestId) // api
+        {
+
+            string providerResponse = "";
+            string amountwithtax = string.Format("{0:0.##}", (decimal.Parse(amount) * 1.4286m));
+            Guid newGuid = Guid.NewGuid();
+            string guidString = newGuid.ToString();
+            string paymentId = request_id + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy");
+            TopUpModel paymentRes = new TopUpModel();
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format(@"http://localhost:8100/api/Fawry/FawryCSPPayment");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+
+                var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                {
+                    requestId = guidString,
+                    billTypeCode = billTypeCode,
+                    posSerial = serial,
+                    amount = amountwithtax,
+                    billingAcct = mobile,
+                    paymentId = paymentId
+                };
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+
+                    StringBuilder sb = new StringBuilder();
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    //string response = "{\n  \"Response\": {\n    \"SignonRs\": {\n      \"ServerDt\": \"2023-09-05T18:49:56.236\",\n      \"Language\": \"ar-eg\",\n      \"SignonProfile\": {\n        \"Sender\": \"MAGICPAY\",\n        \"Receiver\": \"MAGICPAY_INT\",\n        \"MsgCode\": \"PmtAddRs\",\n        \"Version\": \"MAGICPAY\"\n      }\n    },\n    \"PaySvcRs\": {\n      \"RqUID\": \"9b2a2ccc-b121-4e25-8242-7886c6c9b36f\",\n      \"AsyncRqUID\": \"9edb8e1b-74af-4595-9f19-d674bf4983f1\",\n      \"MsgRqHdr\": {\n        \"NetworkTrnInfo\": {\n          \"OriginatorCode\": \"MAGICPAY\",\n          \"TerminalId\": \"14055434\"\n        },\n        \"ClientTerminalSeqId\": \"24160050154556-09052023\",\n        \"CustomProperties\": {\n          \"CustomProperty\": [\n            {\n              \"Key\": \"CustRefNum\",\n              \"Value\": \"100004593495\"\n            },\n            {\n              \"Key\": \"TrxDate\",\n              \"Value\": \"Tue Sep 05 18:49:54.882 EEST 2023\"\n            }\n          ]\n        }\n      },\n      \"Status\": {\n        \"StatusCode\": 200,\n        \"Severity\": \"Info\",\n        \"StatusDesc\": \"Success.\"\n      },\n      \"PmtAddRs\": {\n        \"PmtInfoVal\": [\n          {\n            \"status\": {\n              \"StatusCode\": 200,\n              \"Severity\": \"Info\",\n              \"StatusDesc\": \"Success.\"\n            },\n            \"PmtTransId\": [\n              {\n                \"PmtId\": \"8034de15-b3fa-4993-8b79-65c2d14a69ca\",\n                \"PmtIdType\": \"FPTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:56.196\"\n              },\n              {\n                \"PmtId\": \"5ade73ee-eff6-412d-a404-267c3b42b69b\",\n                \"PmtIdType\": \"BNKPTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:54.882\"\n              },\n              {\n                \"PmtId\": \"8967759741\",\n                \"PmtIdType\": \"BNKDTN\",\n                \"CreatedDt\": \"2023-09-05T18:49:55.166\"\n              },\n              {\n                \"PmtId\": \"100004593495\",\n                \"PmtIdType\": \"FCRN\",\n                \"CreatedDt\": \"2023-09-05T18:49:54.882\"\n              }\n            ],\n            \"PmtInfo\": {\n              \"CorrelationUID\": \"5ade73ee-eff6-412d-a404-267c3b42b69b\",\n              \"BillingAcct\": \"5167584\",\n              \"BillRefNumber\": \"89f1ff49-01d0-4b01-807a-ec1a9d11ec52\",\n              \"BillTypeCode\": 768,\n              \"BankId\": \"MAGICPAY\",\n              \"DeliveryMethod\": \"INT\",\n              \"CurAmt\": {\n                \"Amt\": 233.00,\n                \"CurCode\": \"EGP\"\n              },\n              \"FeesAmt\": {\n                \"Amt\": 9.50,\n                \"CurCode\": \"EGP\"\n              },\n              \"DepAccIdFrom\": {\n                \"AcctId\": \"14055434\",\n                \"AcctType\": \"Default\",\n                \"AcctCur\": \"EGP\",\n                \"Balance\": {\n                  \"Balance\": 50756.61,\n                  \"CurCode\": \"EGP\"\n                }\n              },\n              \"PmtMethod\": \"Cash\",\n              \"PrcDt\": \"2016-07-24\",\n              \"MerchantName\": \"MAGICPAY\"\n            }\n          }\n        ]\n      }\n    }\n  }\n}";// streamReader.ReadToEnd();
+                    providerResponse = response;
+                    var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
+                    fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
+
+                    if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                    {
+
+                        paymentRes = new TopUpModel()
+                        {
+                            Code = "200",
+                            Message = "عمليه ناجحه",
+                            ProviderTransactionId = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),// paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString() paymentId,
+                            msg = "شحن على الهواء"
+                        };
+                    }
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+            }
+            return paymentRes;
+        }
+
         private TopUpModel Khadamaty_Charge(string RequestID, string PhoneNumber, string TotalAmount)
         {
             TopUpModel topUpModel = new TopUpModel();
@@ -898,7 +963,7 @@ namespace MomknServices.Controllers
             int ServiceId = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetTopUpServId", "TopUp", get_network_name(network_id, 0)).ToString());
             service_id_beee = return_Service_bee(network_id, value_amount.ToString());
 
-            D = DB_Denomination.GetDenominationsDetails(ServiceId, decimal.Parse(value), service_id_beee.ToString());
+            D = DB_Denomination.GetDenominationsDetailsCustom(ServiceId, decimal.Parse(value), service_id_beee.ToString());
             bool valid3 = ValidateSales(int.Parse(LoginedUser.AccountID));
             //this is to remove 9,7 charge
             if (D != null && valid3 && D.ID != 156 && D.ID != 161 && D.ID != 39 && D.ID != 1003 && D.ID != 1011)
@@ -912,6 +977,10 @@ namespace MomknServices.Controllers
                     //DB_Fee.GetFees(int.Parse(dt.Rows[0][0].ToString()), decimal.Parse(dt.Rows[0][1].ToString()), int.Parse(LoginedUser.AccountID), out Fees);
                     int[] megaArray = { 118, 119, 120, 121, 122, 132, 133, 134, 181, 182, 183, 208, 209, 210, 215 };
                     int[] unitsArray = { 123, 124, 125, 126, 127, 135, 136, 137, 178, 179, 180, 211, 212, 213, 216 };
+                    int[] bee_demaghTanya = { 452, 453, 454, 455, 456, 457 };
+                    int[] bee_megaX = { 469, 470, 471, 472, 473 };
+                    int[] bee_video = { 474, 475, 476, 477, 478 };
+
                     string serviceID = dt.Rows[0][2].ToString();
                     if (network_id == "1")
                     {
@@ -923,6 +992,11 @@ namespace MomknServices.Controllers
                         }
                         else
                             Fees = decimal.Parse(value) * .4286m;
+                    }
+                    else if (network_id == "3")
+                    {
+                        if (bee_demaghTanya.Contains(int.Parse(serviceID)))
+                            Fees = 0;
                     }
                     else
                         Fees = GetServiceCharge(int.Parse(network_id), value);
@@ -1117,9 +1191,16 @@ namespace MomknServices.Controllers
                                                         Modeltopup = RenewOrangeGOQuoteFawry(NewRequestId.ToString(), mobile_no.ToString(), OriginalAmount.ToString(), LoginedUser.ChannelIdentifier);
                                                     else
                                                     {
-                                                        if (false)//D.ID==181 && network_id=="3"etisalat    //D.ID == 144 && network_id == "2" Vodafone
+                                                        int[] demaghTanya = { 1310, 1311, 1312, 1313, 1314, 1315 };
+                                                        int[] megaX = { 1325, 1326, 1327, 1328, 1329 };
+                                                        int[] video = { 1330, 1331, 1332, 1333, 1334 };
+                                                        if (false)
                                                         {
                                                             Modeltopup = Bee(NewRequestId.ToString(), mobile_no.ToString(), amount_bee.ToString(), D.ID, DPC.Value, service_id_beee.ToString(), network_id);
+                                                        }
+                                                        else if (demaghTanya.Contains(D.ID) || megaX.Contains(D.ID) || video.Contains(D.ID))//D.ID==181 && network_id=="3"etisalat    //D.ID == 144 && network_id == "2" Vodafone
+                                                        {
+                                                            Modeltopup = Bee(NewRequestId.ToString(), mobile_no.ToString(), OriginalAmount.ToString(), D.ID, DPC.Value, service_id_beee.ToString(), network_id);
                                                         }
                                                         else
                                                         {
@@ -1127,6 +1208,8 @@ namespace MomknServices.Controllers
                                                                 Modeltopup = E_charge_Orange(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString(), DPC.Value, service_id_beee.ToString(), int.Parse(network_id), OriginalAmount);
                                                             else if (network_id == "4")//We
                                                                 Modeltopup = Khadamaty_Charge(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString());
+                                                            //else if (network_id == "2" && D.ID == 144) //fawry
+                                                            //    Modeltopup = E_charge_Fawry(NewRequestId.ToString(), mobile_no.ToString(), OriginalAmount.ToString(), LoginedUser.ChannelIdentifier, D.NameAr);
                                                             else // ٍVodafone & Etisalat
                                                                 Modeltopup = E_charge_Bee(NewRequestId.ToString(), mobile_no.ToString(), value_amount.ToString(), D.ID, DPC.Value, service_id_beee.ToString(), int.Parse(network_id), OriginalAmount);
                                                         }

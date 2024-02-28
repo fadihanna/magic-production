@@ -31,6 +31,38 @@ namespace MomknServices.DBLayer
             return dt=ds.Tables[0];
             return null;
         }
+        public static Denomination GetDenominationsDetailsPartner(int OldServiceId, decimal Value, string BillerId)
+        {
+
+
+            DataSet ds = null;
+            //[Name],[Value],[ServiceID],[OldDenominationID],[PaymentTypeID],[Status],[CurrencyID],[APIValue],[MinValue],[MaxValue],[Interval]
+            ds = DB.ExecuteDataset(DB_Connection.DB_Connect(), "GetDenominationsDetailsPartner", OldServiceId, Value, BillerId);
+            if (ds.Tables.Count > 0)
+                if (ds.Tables[0].Rows.Count > 0)
+                {
+                    Denomination D = new Denomination();
+                    D.ID = int.Parse(ds.Tables[0].Rows[0][0].ToString());
+                    D.Name = ds.Tables[0].Rows[0][1].ToString();
+                    D.Value = decimal.Parse(ds.Tables[0].Rows[0][2].ToString());
+                    D.ServiceID = int.Parse(ds.Tables[0].Rows[0][3].ToString());
+                    D.OldDenominationID = ds.Tables[0].Rows[0][4].ToString();
+                    D.PaymentTypeID = int.Parse(ds.Tables[0].Rows[0][5].ToString());
+                    D.Status = int.Parse(ds.Tables[0].Rows[0][6].ToString());
+                    D.CurrencyID = int.Parse(ds.Tables[0].Rows[0][7].ToString());
+                    D.APIValue = decimal.Parse(ds.Tables[0].Rows[0][8].ToString());
+                    D.MinValue = decimal.Parse(ds.Tables[0].Rows[0][9].ToString());
+                    D.MaxValue = decimal.Parse(ds.Tables[0].Rows[0][10].ToString());
+                    D.Interval = int.Parse(ds.Tables[0].Rows[0][11].ToString());
+                    if (!string.IsNullOrEmpty(ds.Tables[0].Rows[0][12].ToString()))
+                    {
+                        D.Partner = int.Parse(ds.Tables[0].Rows[0][12].ToString());
+                    }
+                    return D;
+                }
+            return null;
+        }
+
         public static Denomination GetDenominationsDetails(int OldServiceId, decimal Value,string BillerId)
         {
 

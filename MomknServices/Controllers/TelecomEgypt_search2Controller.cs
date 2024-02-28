@@ -15,6 +15,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using System.Net.Http;
+using System.Configuration;
 
 namespace MomknServices.Controllers
 {
@@ -27,6 +28,7 @@ namespace MomknServices.Controllers
         string[] PSC = new string[4];
         string js_file = "";
         DenominationServiceProvider DS;
+        Denomination D;
 
 
 
@@ -131,27 +133,13 @@ namespace MomknServices.Controllers
                 log_in.phoneNumber = Tele_code + "" + Tele_number;
 
             }
-            //else if (!(Tele_code + Tele_number).Equals("0225654225"))
-            //{
-
-
-            //    log_in.message = " من فضلك ادخل رقم صحيح !";
-            //    log_in.returnMessage = " من فضلك ادخل رقم صحيح !";
-            //    log_in.returnCode = "-3";
-            //    log_in.phoneNumber = Tele_code + "" + Tele_number;
-
-            //}
             else
             {
-
-                //string added_money = DB.ExecuteScalar(ConnectionString2, "Getaddedmoney", ServId).ToString();
                 decimal added_money = 0;
                 try
                 {
-
-                    //if (Validates.Authenticate(UserName, Password, CenterID, out UserId))
-                    //{
                     DenominationId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[SelectDenominationId]", ServId, 0, 0));
+                    D = DB_Denomination.GetDenominationsDetailsPartner(ServId, 0, "0");
 
                     DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(DenominationId);
                     if (DenominationId != 0)
@@ -162,59 +150,108 @@ namespace MomknServices.Controllers
                         }
                         else if (type == 1)
                         {
-
-                            ReqId = return_request_id(Tele_code, Tele_number, UserId.ToString());
-
-                            //result = search_telecom(Tele_code, Tele_number, UserId.ToString(), provider_company);
-
-                            //result = "{\"ServiceId\":1,\"BillerStatus\":\"Succeded\",\"Amount\":75.25,\"BillRefNumber\":null,\"AsyncRqUID\":null,\"ExtraBillInfo\":null,\"Fees\":3.37,\"BillInfo\":[{\"Item\":\"AccountName\",\"value\":\"محمد عبدالرازق احمد حسنين على الكبير\"},{\"Item\":\"Billdate\",\"value\":\"202001\"},{\"Item\":\"PaymentReturnCode\",\"value\":\"Succeded\"},{\"Item\":\"PhoneNumber\",\"value\":\"00225654225\"}],\"StatusCode\":1,\"StatusDescription\":\"عملية ناجحة\"}";
-                            khadamatyInquiryResponse _khadamatyInquiryResponse = new khadamatyInquiryResponse();
-                            _khadamatyInquiryResponse = search_telecom(Tele_code, Tele_number);
-                            //  topUpRes = WEInquiryBee(0, Tele_code , Tele_number, 50524, 0);//Bee Bill Payment Id
-
-
-                            string js_file = new JavaScriptSerializer().Serialize(_khadamatyInquiryResponse).ToString();
-                            if (Validates.CheckJSON(js_file))
+                            if (D.Partner == 3)//bee
                             {
-                                if ((_khadamatyInquiryResponse.BillerStatus == "عملية ناجحة" || _khadamatyInquiryResponse.BillerStatus == "Succeded") && (_khadamatyInquiryResponse.StatusDescription == "عملية ناجحة"))
-                                {
-                                    //DB_Fee.GetFees(DenominationId, decimal.Parse(o["amount"].ToString()), int.Parse(LoginedUser.AccountID), out added_money);
-                                    added_money = _khadamatyInquiryResponse.Fees;// GetServiceCharge("0", 50524,)
-                                    log_in.accountName = Tele_code + Tele_number; //o["customerName"].ToString();
-                                    log_in.phoneNumber = Tele_code + Tele_number;
-                                    log_in.invoiceTotal = _khadamatyInquiryResponse.Amount.ToString();// o["amount"].ToString();
-                                    log_in.totalWithAddedMoney = (decimal.Parse(log_in.invoiceTotal) + added_money).ToString();
-                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
-                                    log_in.Tele_code = Tele_code;
-                                    log_in.Tele_number = Tele_number;
-                                    log_in.addedmoney = added_money.ToString();
-                                    log_in.AddedTime = DateTime.Now.ToString();
-                                    log_in.brn = ReqId.ToString();
+                                DenominationId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[SelectDenominationId]", ServId, 0, 0));
 
+                                DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(DenominationId);
+                                if (DenominationId != 0)
+                                {
+                                    if (!Validates.CheckLandLineNumber(Tele_code + Tele_number) || !Validates.CheckEmptyString(Tele_code) || !Validates.CheckEmptyString(Tele_number))
+                                    {
+                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidTelephoneNumber, 0, Language);
+                                    }
+                                    else if (type == 1)
+                                    {
+
+                                        ReqId = return_request_id(Tele_code, Tele_number, UserId.ToString());
+
+                                        topUpRes = WEInquiryBee(0, Tele_code, Tele_number, 50524, 0);//Bee Bill Payment Id
+
+
+                                        string js_file = new JavaScriptSerializer().Serialize(topUpRes).ToString();
+                                        if (Validates.CheckJSON(js_file))
+                                        {
+                                            //JObject o = JObject.Parse(js_file);
+                                            if (topUpRes.success == true && (topUpRes.StatusText == "ناجح" || topUpRes?.StatusText?.ToLower() == "success"))
+                                            {
+                                                //DB_Fee.GetFees(DenominationId, decimal.Parse(o["amount"].ToString()), int.Parse(LoginedUser.AccountID), out added_money);
+                                                added_money = topUpRes.chargeAmount;// GetServiceCharge("0", 50524,)
+                                                log_in.accountName = Tele_code + Tele_number; //o["customerName"].ToString();
+                                                log_in.phoneNumber = Tele_code + Tele_number;
+                                                log_in.invoiceTotal = topUpRes.amount.ToString();// o["amount"].ToString();
+                                                log_in.totalWithAddedMoney = (decimal.Parse(log_in.invoiceTotal) + added_money).ToString();
+                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+                                                log_in.Tele_code = Tele_code;
+                                                log_in.Tele_number = Tele_number;
+                                                log_in.addedmoney = added_money.ToString();
+                                                log_in.AddedTime = DateTime.Now.ToString();
+                                                log_in.brn = topUpRes.inquiry_transaction_id;
+
+                                            }
+                                            else
+                                            {
+                                                DtMsg = DB_MessageMapping.GetMessage(int.Parse(topUpRes.Code.ToString()), DS.ServiceProviderID, Language);
+                                                DtMsg.Rows[0][1] = DtMsg.Rows[0][1].ToString().Replace("MSG", topUpRes.StatusText.ToString());
+                                                log_in.invoiceTotal = "";
+                                                log_in.accountName = "";
+                                                log_in.phoneNumber = Tele_code + Tele_number;
+
+
+                                            }
+                                        }
+                                    }
                                 }
-                                else if (_khadamatyInquiryResponse.BillerStatus.Trim() == "لا توجد فواتير على العميل")
+                            }
+                            else if (D.Partner == 4)//khadamty 
+                            {
+                                ReqId = return_request_id(Tele_code, Tele_number, UserId.ToString());
+
+                                khadamatyInquiryResponse _khadamatyInquiryResponse = new khadamatyInquiryResponse();
+                                _khadamatyInquiryResponse = search_telecom(Tele_code, Tele_number);
+
+
+                                string js_file = new JavaScriptSerializer().Serialize(_khadamatyInquiryResponse).ToString();
+                                if (Validates.CheckJSON(js_file))
                                 {
-                                    DtMsg = DB_MessageMapping.GetMessage(int.Parse("-43"), DS.ServiceProviderID, Language);
+                                    if ((_khadamatyInquiryResponse.BillerStatus == "عملية ناجحة" || _khadamatyInquiryResponse.BillerStatus == "Succeded") && (_khadamatyInquiryResponse.StatusDescription == "عملية ناجحة"))
+                                    {
+                                        //DB_Fee.GetFees(DenominationId, decimal.Parse(o["amount"].ToString()), int.Parse(LoginedUser.AccountID), out added_money);
+                                        added_money = _khadamatyInquiryResponse.Fees;// GetServiceCharge("0", 50524,)
+                                        log_in.accountName = Tele_code + Tele_number; //o["customerName"].ToString();
+                                        log_in.phoneNumber = Tele_code + Tele_number;
+                                        log_in.invoiceTotal = _khadamatyInquiryResponse.Amount.ToString();// o["amount"].ToString();
+                                        log_in.totalWithAddedMoney = (decimal.Parse(log_in.invoiceTotal) + added_money).ToString();
+                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+                                        log_in.Tele_code = Tele_code;
+                                        log_in.Tele_number = Tele_number;
+                                        log_in.addedmoney = added_money.ToString();
+                                        log_in.AddedTime = DateTime.Now.ToString();
+                                        log_in.brn = ReqId.ToString();
 
-                                    DtMsg.Rows[0][1] = _khadamatyInquiryResponse.BillerStatus;
-                                    log_in.phoneNumber = Tele_code + Tele_number;
-                                }
-                                else if (_khadamatyInquiryResponse.BillerStatus.Contains("خطأ"))
-                                {
-                                    DtMsg = DB_MessageMapping.GetMessage(int.Parse("-43"), DS.ServiceProviderID, Language);
+                                    }
+                                    else if (_khadamatyInquiryResponse.BillerStatus.Trim() == "لا توجد فواتير على العميل")
+                                    {
+                                        DtMsg = DB_MessageMapping.GetMessage(int.Parse("-43"), DS.ServiceProviderID, Language);
 
-                                    DtMsg.Rows[0][1] = _khadamatyInquiryResponse.StatusDescription;
-                                    log_in.phoneNumber = Tele_code + Tele_number;
-                                }
-                                else
-                                {
-                                    DtMsg = DB_MessageMapping.GetMessage(int.Parse(topUpRes.Code.ToString()), DS.ServiceProviderID, Language);
-                                    DtMsg.Rows[0][1] = DtMsg.Rows[0][1].ToString().Replace("MSG", topUpRes.StatusText.ToString());
-                                    log_in.invoiceTotal = "";
-                                    log_in.accountName = "";
-                                    log_in.phoneNumber = Tele_code + Tele_number;
+                                        DtMsg.Rows[0][1] = _khadamatyInquiryResponse.BillerStatus;
+                                        log_in.phoneNumber = Tele_code + Tele_number;
+                                    }
+                                    else if (_khadamatyInquiryResponse.BillerStatus.Contains("خطأ"))
+                                    {
+                                        DtMsg = DB_MessageMapping.GetMessage(int.Parse("-43"), DS.ServiceProviderID, Language);
 
-
+                                        DtMsg.Rows[0][1] = _khadamatyInquiryResponse.StatusDescription;
+                                        log_in.phoneNumber = Tele_code + Tele_number;
+                                    }
+                                    else
+                                    {
+                                        DtMsg = DB_MessageMapping.GetMessage(int.Parse(topUpRes.Code.ToString()), DS.ServiceProviderID, Language);
+                                        DtMsg.Rows[0][1] = DtMsg.Rows[0][1].ToString().Replace("MSG", topUpRes.StatusText.ToString());
+                                        log_in.invoiceTotal = "";
+                                        log_in.accountName = "";
+                                        log_in.phoneNumber = Tele_code + Tele_number;
+                                    }
                                 }
                             }
                         }
