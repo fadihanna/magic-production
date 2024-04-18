@@ -342,11 +342,16 @@ namespace MomknServices.Controllers
                                         //cls = checkEligibility_valid(request_id_inquiry, account_number, int.Parse(service_id), UserId, Bill_Number_val, ePay_Bill_Record_ID, ePay_Bill_Record_ID, paymentRefInfo, billingAccount);
                                         model.request_id_inquiry = request_id_inquiry;
                                         model.Due_Date = DateTime.Now.ToString();
-                                        model.paymentRefInfo = NewRequestId.ToString();
+                                        model.paymentRefInfo = service_id != "99021" ? NewRequestId.ToString() : model.paymentRefInfo;
 
                                         //string isBeeService = ConfigurationManager.AppSettings["IsBeeService"];
                                         //if (isBeeService == "1" && service_id != "99019")
-                                        Beesend_invoice(model);
+                                        if (service_id == "99021")
+                                            send_invoice(model);
+                                        else if (service_id == "99019")
+                                            Beesend_invoice(model);
+                                        else
+                                            MasarySwitchPayment(model);
                                         //else
                                         //    send_invoice(model);
 
@@ -357,7 +362,8 @@ namespace MomknServices.Controllers
 
                                             try
                                             {
-
+                                                if (service_id == "99021")
+                                                    log_in.AddedMoney = "0";
                                                 //if (string.IsNullOrEmpty(AccountName))
                                                 //    AccountName = "";
                                                 //msg = cls.MessageDetails;
@@ -695,6 +701,165 @@ namespace MomknServices.Controllers
             {
             }
             return log_in;
+        }
+        private SIPayRes MasarySwitchPayment(Efinance_paymentlast paymentList)
+        {
+            int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewMasaryServiceID", paymentList.service_id).ToString());
+            string baseAddress;
+            SIPayRes payRes = new SIPayRes();
+
+            string amount = paymentList.Default_Amount;
+            string responseSerivce = "";
+            decimal Fees = MasaryGetServiceCharge(newServiceID, double.Parse(amount));
+
+            try
+            {
+                baseAddress = @"http://localhost:8100/api/Masary/TransactionPaymentRequest"; //PSC[0];
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 180000;
+
+                DirectTopupPayment directTopupPayment = new DirectTopupPayment();
+                directTopupPayment.amount = decimal.Parse(amount);
+                directTopupPayment.externalId = paymentList.paymentRefInfo;
+                directTopupPayment.inquiry_transaction_id = paymentList.request_id_inquiry;
+                directTopupPayment.lang = "ar";
+                directTopupPayment.parameterInput = paymentList.account_number;
+                directTopupPayment.serviceId = newServiceID;
+                directTopupPayment.ServiceVersion = 534;
+                directTopupPayment.chargeAmount = Fees;
+                var request = string.Empty;
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(directTopupPayment).ToString();
+                    streamWriter.Write(json);
+                    request = json;
+                }
+
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    responseSerivce = streamReader.ReadToEnd();
+                    DirectPaymnentResponse response = new JavaScriptSerializer().Deserialize<DirectPaymnentResponse>(responseSerivce);
+                    if (response.success && (response.data?.status_text == "ناجح" || response.data?.status == "SUCCESS" || response.data?.status == "IN_PROGRESS"
+                        || response.data?.status == "NEW" || response.data?.status_text?.ToLower() == "success"))////o["success"].ToString() == "true"
+                    {
+                        log_in = new electricityEfinance()
+                        {
+                            Account_number = paymentList.account_number,
+                            AccountName = response?.data?.details_list?.Count > 0 ? string.Join(",",
+                                    response?.data?.details_list.FirstOrDefault()
+                                    .Select(x => new
+                                    {
+                                        desc = x.key.Replace("customer_id", "رقم العميل")
+                                                    .Replace("customer_name", "اسم العميل")
+                                                    .Replace("customer_address", "العنوان")
+                                                    .Replace("total_unpaid_amount", "المتبقي")
+                                                    .Replace("esdar_month", "شهر")
+                                                    .Replace("esdar_year", "سنة") + ": " + x.value + Environment.NewLine
+                                    })
+                                    .Select(x => x.desc)) : "عملية ناجحة",
+                            Address = paymentList.Address,
+                            Due_Date = DateTime.Now.ToShortDateString(),
+                            Bill_Number = response?.data != null ? response?.data?.transaction_id : null,
+                            Bills_Count = "1",
+                            AddedMoney = Fees.ToString(),
+                            AddedTime = DateTime.Now.ToString(),
+                            Amount = paymentList.Default_Amount,
+                            Default_Amount = paymentList.Default_Amount,
+                            billingAccount = paymentList.account_number,
+                            Bill_Number_val = response?.data != null ? response?.data?.transaction_id : null,
+                            Code = (response?.data != null && response?.data.status == "SUCCESS"
+                            || response?.data.status?.ToLower() == "success"
+                            || response?.data?.status == "NEW"
+                            || response?.data?.status.ToLower() == "new"
+                            || response?.data?.status == "IN_PROGRESS") ? "200" : "-1",
+                            EFinance_Fees = Fees.ToString(),
+                            EPay_Bill_Record_ID = response?.data != null ? response?.data?.transaction_id : null,
+                            Invoice_num = response?.data != null ? response?.data?.transaction_id : null,
+                            Message = (response?.data != null && response?.data.status == "SUCCESS"
+                            || response?.data.status?.ToLower() == "success"
+                            || response?.data?.status == "NEW"
+                            || response?.data?.status.ToLower() == "new"
+                            || response?.data?.status == "IN_PROGRESS") ? "عمليه ناجحه" : "عملية فاشلة",
+                            Request_id_inquiry = paymentList.paymentRefInfo,
+                            Request_id_payment = response?.data != null ? response?.data?.transaction_id : null,
+                            totalWithAddedMoney = (decimal.Parse(paymentList.Default_Amount) + Fees).ToString(),
+                            Total_Amount = (decimal.Parse(paymentList.Default_Amount) + Fees).ToString(),
+                            TransactionId = response?.data != null ? response?.data?.transaction_id : null
+                        };
+                    }
+                    else
+                    {
+                        payRes = new SIPayRes()
+                        {
+                            AddedMoney = Fees.ToString(),
+                            BillingAccount = paymentList.account_number,
+                            Code = "-1",
+                            Description = "عملية فاشلة",
+                            Message = "عملية فاشلة",
+                        };
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                responseSerivce = ex.Message;
+                payRes = new SIPayRes()
+                {
+                    AddedMoney = Fees.ToString(),
+                    BillingAccount = paymentList.account_number,
+                    Code = "-1",
+                    Description = "عملية فاشلة",
+                    Message = "عملية فاشلة",
+                };
+            }
+            return payRes;
+        }
+        public static decimal MasaryGetServiceCharge(int serviceId, double amount)
+        {
+            string baseAddress = "";
+            decimal result = 0;
+            try
+            {
+                baseAddress = @"http://localhost:8100/api/Masary/GetServiceCharge";
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 40000;
+
+                GenerateCardTestInputDTO topupRequest = new GenerateCardTestInputDTO();
+                topupRequest.lang = "ar";
+                topupRequest.amount = amount;        //inquiry
+                topupRequest.service_id = serviceId;// newServiceID;
+                topupRequest.quantity = 0;
+
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(topupRequest).ToString();
+                    streamWriter.Write(json);
+                }
+
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    result = decimal.Parse(response);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                return 0;
+            }
+            // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
+            return result;
         }
         private electricityEfinance send_invoice(Efinance_paymentlast paymentRequest)
         {

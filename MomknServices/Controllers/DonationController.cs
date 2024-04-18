@@ -321,7 +321,10 @@ namespace MomknServices.Controllers
 
 
                                     DB_Fee.GetFees(D.ID, decimal.Parse(value), int.Parse(log_in.CenterID), out added_money);
-
+                                    if (D.ServiceID == 148)
+                                    {
+                                        added_money = 4.50M;
+                                    }
                                     Amount = decimal.Parse(value);
                                     total_inv = Amount + added_money;
 
@@ -360,8 +363,17 @@ namespace MomknServices.Controllers
                                                 ds = DB.ExecuteDataset(ConnectionString2, "GetDonationByServiceID", Service_ID);
                                                 var serviceId = ds.Tables[0].Rows[0]["Name_en"].ToString();
                                                 var serviceType = ds.Tables[0].Rows[0]["ServiceType"].ToString();
-
-                                                if (string.IsNullOrEmpty(serviceId))
+                                                if (D.ServiceID == 148)
+                                                {
+                                                    log_in.Code = "200";
+                                                    log_in.TransactionId = NewRequestId.ToString();
+                                                }
+                                                else if (provider.Contains("57357") || provider.Contains("مصر الخير") || provider.Contains("جمعية الاورمان"))
+                                                {
+                                                    log_in = BeePayment(Mobile, Name_person, NewRequestId.ToString(), Amount.ToString(), int.Parse(Service_ID));
+                                                    added_money = decimal.Parse(log_in.AddedMoney);
+                                                }
+                                                else if (string.IsNullOrEmpty(serviceId))
                                                 {
                                                     log_in = DonationMomkn(provider, Service_ID, value, Name_person, Mobile);
                                                 }
@@ -1145,6 +1157,104 @@ namespace MomknServices.Controllers
 
         private Mobinil BeePayment(string mobile, string name, string requestId, string Amount, int serviceID)
         {
+            if (serviceID == 176)
+            {
+                serviceID = 158660;
+            }
+            else if (serviceID == 177)
+            {
+                serviceID = 158656;
+            }
+            else if (serviceID == 77)
+            {
+                serviceID = 274324;
+            }
+            else if (serviceID == 178)
+            {
+                serviceID = 158657;
+            }
+            else if (serviceID == 178)
+            {
+                serviceID = 158658;
+            }
+            else if (serviceID == 180)
+            {
+                serviceID = 158659;
+            }
+            else if (serviceID == 84227)
+            {
+                serviceID = 319;
+            }
+            else if (serviceID == 84236)
+            {
+                serviceID = 323;
+            }
+            else if (serviceID == 69)
+            {
+                serviceID = 305;
+            }
+            else if (serviceID == 68)
+            {
+                serviceID = 305;
+            }
+            else if (serviceID == 72)
+            {
+                serviceID = 304;
+            }
+            else if (serviceID == 70)
+            {
+                serviceID = 293;
+            }
+            else if (serviceID == 67)
+            {
+                serviceID = 306;
+            }
+            else if (serviceID == 84)
+            {
+                serviceID = 322;
+            }
+            else if (serviceID == 84227)
+            {
+                serviceID = 319;
+            }
+            else if (serviceID == 84236)
+            {
+                serviceID = 323;
+            }
+            else if (serviceID == 69)
+            {
+                serviceID = 305;
+            }
+            else if (serviceID == 70)
+            {
+                serviceID = 293;
+            }
+            else if (serviceID == 67)
+            {
+                serviceID = 306;
+            }
+            else if (serviceID == 84)
+            {
+                serviceID = 322;
+            }
+            else if (serviceID == 84233)
+            {
+                serviceID = 327;
+            }
+            else if (serviceID == 84238)
+            {
+                serviceID = 325;
+            }
+            else if (serviceID == 84237)
+            {
+                serviceID = 326;
+            }
+            else if (serviceID == 78)
+            {
+                serviceID = 319;
+            }
+
+
 
             string action_result = "";
             int insertdId = 0;
@@ -1225,5 +1335,6 @@ namespace MomknServices.Controllers
 
             return LogIN1;
         }
+
     }
 }

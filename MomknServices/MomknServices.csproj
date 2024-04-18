@@ -372,6 +372,7 @@
     <Compile Include="Controllers\PetrotradeController.cs" />
     <Compile Include="Controllers\PlanBPayController.cs" />
     <Compile Include="Controllers\ProfitReportController.cs" />
+    <Compile Include="Controllers\RailWayBookingController.cs" />
     <Compile Include="Controllers\RefundController.cs" />
     <Compile Include="Controllers\ReportsController.cs" />
     <Compile Include="Controllers\ReturnBanksController.cs" />
@@ -524,6 +525,10 @@
     <Compile Include="Models\PlaceList.cs" />
     <Compile Include="Models\PlanB.cs" />
     <Compile Include="Models\ProviderList.cs" />
+    <Compile Include="Models\Railway\InquirePurchaseTicketDTO.cs" />
+    <Compile Include="Models\Railway\LockTicketRequestDTO.cs" />
+    <Compile Include="Models\Railway\PurchaseTicketDTO.cs" />
+    <Compile Include="Models\Railway\RailwayDTO.cs" />
     <Compile Include="Models\RefundReason.cs" />
     <Compile Include="Models\SchoolFees.cs" />
     <Compile Include="Models\Serv.cs" />

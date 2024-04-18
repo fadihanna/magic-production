@@ -186,8 +186,8 @@ namespace MomknServices.Controllers
                     {
                         Code = "200",
                         Amount = topupValue.amount.ToString(),
-                        Message = "  المبلغ الكلي لتجديد الباقة " + Math.Round(topupValue.amount + (topupValue.amount * 0.4286m), 2).ToString() + "جنيه" + Environment.NewLine + "لتجديد الباقة سيتم الشحن بمبلغ ",
-                        Value = (topupValue.amount * 0.4286m).ToString()
+                        Message = "  المبلغ الكلي لتجديد الباقة " + Math.Round(topupValue.amount + (topupValue.amount * 0.429m), 2).ToString() + "جنيه" + Environment.NewLine + "لتجديد الباقة سيتم الشحن بمبلغ ",
+                        Value = (topupValue.amount * 0.429m).ToString()
                     };
                 }
                 else

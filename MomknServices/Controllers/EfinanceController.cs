@@ -14,6 +14,7 @@ using MomknServices.Classes;
 using System.Web;
 using MomknServices.DBLayer;
 using System.Configuration;
+using System.Text.RegularExpressions;
 
 namespace MomknServices.Controllers
 {
@@ -143,10 +144,16 @@ namespace MomknServices.Controllers
                     if (DenominationId != 0)
                     {
                         request_id = get_request_id(account_number, int.Parse(service_id), UserId);
-                        //Efinance_Inquiry_Result(model, request_id);
+
                         //string isBeeService = ConfigurationManager.AppSettings["IsBeeService"];
                         //if (isBeeService == "1" && service_id != "99019")
-                        BeeElectricityInquiry(request_id, account_number, int.Parse(model.service_id));
+                        if (service_id == "99021")
+                            Efinance_Inquiry_Result(model, request_id);
+                        else if (service_id == "99019")
+                            BeeElectricityInquiry(request_id, account_number, int.Parse(model.service_id));
+                        else
+                            MasarySwitchInquiry(request_id, account_number, int.Parse(model.service_id));
+                        //BeeElectricityInquiry(request_id, account_number, int.Parse(model.service_id));
                         //else
                         //    Efinance_Inquiry_Result(model, request_id);
 
@@ -409,6 +416,142 @@ namespace MomknServices.Controllers
             {
 
                 baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/GetServiceCharge";
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 40000;
+
+                GenerateCardTestInputDTO topupRequest = new GenerateCardTestInputDTO();
+                topupRequest.lang = "ar";
+                topupRequest.amount = amount;        //inquiry
+                topupRequest.service_id = serviceId;// newServiceID;
+                topupRequest.quantity = 0;
+
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(topupRequest).ToString();
+                    streamWriter.Write(json);
+                }
+
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    result = decimal.Parse(response);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                return 0;
+            }
+            // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
+            return result;
+        }
+
+        private InquiryResponse MasarySwitchInquiry(int request_id, string accountNumber, int serviceId)
+        {
+            int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewMasaryServiceID", serviceId).ToString());
+
+            string responseString = "", baseAddress = "";
+            InquiryResponse inquiryResponse = null;
+            try
+            {
+                baseAddress = @"http://localhost:8100/api/Masary/TransactionRequest";// PSC[0];
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 120000;
+
+                TopupRequest topupRequest = new TopupRequest();
+                topupRequest.lang = "ar";
+                topupRequest.amount = 0;        //inquiry
+                topupRequest.serviceId = newServiceID;// newServiceID;
+                topupRequest.externalId = request_id.ToString();
+                topupRequest.parameterInput = accountNumber.ToString();
+                topupRequest.parameterInput2 = string.Empty;
+
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(topupRequest).ToString();
+                    streamWriter.Write(json);
+                }
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    responseString = streamReader.ReadToEnd();
+                    var response = new JavaScriptSerializer().Deserialize<TopUpResponse>(responseString);
+
+                    string amount = "";
+                    string infoText = response.InfoText;
+                    string pattern = @"القيمة المستحقة للفاتورة (\d+(\.\d+)?)";
+                    Match match = Regex.Match(infoText, pattern);
+                    amount = match.Groups[1].Value;
+                    var amountValue = decimal.Parse(amount);
+
+                    decimal Fees = MasaryGetServiceCharge(newServiceID, double.Parse(amount));
+
+                    log_in = new electricityEfinance();
+                    log_in.Account_number = accountNumber;
+                    log_in.AccountName = response.InfoText.Split('\n')[0];
+                    log_in.Address = response.InfoText.Split('\n')[0];
+                    log_in.Due_Date = string.Empty;
+                    log_in.Bill_Number = string.Empty;       //
+                    log_in.Bills_Count = "1";// inquiryResponse.data?.info_text.Split(@"\n")[0];       //
+                    log_in.EPay_Bill_Record_ID = "";       //
+                    log_in.Bill_Number_val = string.Empty;       //
+                    log_in.Ref_Info = accountNumber;       //
+                    log_in.Default_Amount = amount;
+                    log_in.EFinance_Fees = Fees.ToString(); //
+                    log_in.Request_id_inquiry = request_id.ToString();
+                    log_in.Code = response.success && (response.StatusText == "ناجح" || response.StatusText?.ToLower() == "success" || response.StatusText == "IN_PROGRESS"
+                        || response.StatusText?.ToLower() == "new") ? "200" : "-1";
+                    log_in.Message = log_in.Code == "200" ? "عمليه ناجحه" : response.InfoText;
+                    log_in.Amount = log_in.Default_Amount;
+                    log_in.AddedMoney = Fees.ToString();//
+                    var total = Math.Round((amountValue + Fees), 3);
+                    log_in.Total_Amount = total.ToString();
+                    log_in.totalWithAddedMoney = log_in.Total_Amount;
+                    log_in.AddedTime = DateTime.Now.ToString();
+                    log_in.billingAccount = accountNumber;
+                    log_in.TransactionId = response.inquiry_transaction_id;
+                    log_in.Request_id_inquiry = response.inquiry_transaction_id;
+                    log_in.Request_id_payment = response.inquiry_transaction_id;
+                    var Invoices = new List<paymentAmounts>();
+                    Invoices.Add(new paymentAmounts()
+                    {
+                        amount = log_in.Amount,
+                        currentCode = "818",
+                        minAmount = log_in.Amount,
+                        shortDescEN = DateTime.Now.ToShortDateString(),
+                        shortDescAR = DateTime.Now.ToShortDateString(),
+                        paymentMode = "RANGE",
+                        sequence = log_in.Bills_Count
+                    });
+                    log_in.Invoices = Invoices;
+
+                    return inquiryResponse;
+                }
+            }
+            catch (System.Exception ex)
+            {
+                return null;
+            }
+            return inquiryResponse;
+        }
+        public static decimal MasaryGetServiceCharge(int serviceId, double amount)
+        {
+            string baseAddress = "";
+            decimal result = 0;
+            try
+            {
+                baseAddress = @"http://localhost:8100/api/Masary/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";

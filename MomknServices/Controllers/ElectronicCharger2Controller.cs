@@ -275,7 +275,7 @@ namespace MomknServices.Controllers
                 //Integeration.Instance.DenominationID = DenominationId;
                 Integeration.Instance.GetPSC(PSC, DenominationId);
                 //PSC[0] = "http://164.160.104.66:7001/Topup/";
-                baseAddress = PSC[0];
+                baseAddress = @"http://localhost:8100/api/Masary/TransactionRequest";// PSC[0];
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -545,7 +545,7 @@ namespace MomknServices.Controllers
             responseString = "";
             try
             {
-                baseAddress = "http://localhost:8100/api/TransactionPaymentRequest/TransactionRequest";
+                baseAddress = "http://localhost:8100/api/Masary/TransactionRequest";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -841,7 +841,7 @@ namespace MomknServices.Controllers
 
             http.ContentType = "application/json";
             http.Method = "POST";
-            http.Timeout = 60000;
+            http.Timeout = 180000;
             try
             {
                 using (var streamWriter = new StreamWriter(http.GetRequestStream()))
@@ -1240,7 +1240,7 @@ namespace MomknServices.Controllers
                                                     }
                                                     if (network_id == "2" && isRenew == "1")
                                                     {
-                                                        amt = amt + (amt * 0.4286m);
+                                                        amt = amt + (amt * 0.429m);
                                                     }
                                                     DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertElectronicChargeMagic",
                                                     get_network_name(network_id, 0), mobile_no.ToString(), OriginalAmount, amt, response, code_reg, UserId, query_result, ServId, Modeltopup.ProviderTransactionId).ToString());

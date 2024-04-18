@@ -269,6 +269,7 @@ namespace MomknServices.Controllers
                 var curAmount = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.CurAmt;
                 var billNumber = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.BillNumber;
                 var refInfo = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.BillRefInfo;
+                refInfo = !string.IsNullOrEmpty(refInfo) ? refInfo : "0";
                 var epayBillRec = insurance.BankSvcRs.BillInqRs.BillRec.EPayBillRecID;
                 var billingAcct = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.AccountId.BillingAcct;
 
@@ -277,21 +278,33 @@ namespace MomknServices.Controllers
                 var invoiceData = new paymentAmounts();
                 foreach (var item in curAmt)
                 {
-                    PayAmt payAmt = new PayAmt() { Amt = item.OriginalAmt, CurCode = "818", Sequence = item.Sequence.ToString() };
+                    PayAmt payAmt = new PayAmt() { Amt = item.AmtDue, CurCode = "818", Sequence = item.Sequence.ToString() };
                     payAmtList.Add(payAmt);
                 }
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8903/SequencePayment/{0}/{1}/{2}/{3}/{4}/{5}/{6}/{7}", requestId, epayBillRec, request, refInfo, billingAcct, billNumber, myResponse.AddedMoney, ServiceID);
+                string BaseAddress = string.Format("http://45.240.88.121:8100/api/Efinance/SequencePayment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";
                 httpWebRequest.Timeout = 120000;
+                var json = new
+                {
+                    RequestID = requestId,
+                    EPayBillRecID = epayBillRec,
+                    PmtID = request.ToString(),
+                    PmtRefInfo = refInfo,
+                    BillingAcct = billingAcct,
+                    BillNumber = billNumber,
+                    FeesAmt = myResponse.AddedMoney,
+                    BillerID = ServiceID.ToString(),
+                    payAmts = payAmtList
+                };
 
                 using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
                 {
-                    string json_new = new JavaScriptSerializer().Serialize(payAmtList);
+                    string json_new = new JavaScriptSerializer().Serialize(json);
                     streamWriter.Write(json_new);
                 }
                 HttpStatusCode statusCode;
@@ -301,14 +314,10 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();//"<EFBPS> <SignonRq> <ClientDt>2022-11-16T15:49:24</ClientDt> <LanguagePref>ar-eg</LanguagePref> <SignonProfile> <Sender>EPAY</Sender> <Receiver>55554</Receiver> <MsgCode>RPADVRS</MsgCode> </SignonProfile> </SignonRq> <BankSvcRs> <Status> <StatusCode>0</StatusCode> <ShortDesc>Payment Advice Accepted</ShortDesc> </Status> <RqUID>2gbzu0-20024415-3292123311405059</RqUID> <PmtAdviceRs> <PmtRecAdviceStatus> <PmtTransId> <PmtId>202299002528871093</PmtId> <PmtIdType>EPTN</PmtIdType> </PmtTransId> <SettlDt>2022-11-17T00:00:00</SettlDt> </PmtRecAdviceStatus> </PmtAdviceRs> </BankSvcRs> </EFBPS>";// 
-                    var serializer = new XmlSerializer(typeof(Models.EfinancePay.EFBPS));
 
-                    using (TextReader reader = new StringReader(response))
-                    {
-                        efRes = (Models.EfinancePay.EFBPS)serializer.Deserialize(reader);
-                    }
+                    efRes = JsonConvert.DeserializeObject<Models.EfinancePay.EFBPS>(response);
 
-                    L = new Logging(JsonConvert.SerializeObject(efRes), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                    L = new Logging(response, ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
                     L.Exeucte();
 
                     if (efRes != null && efRes.BankSvcRs.Status != null && efRes.BankSvcRs.Status.StatusCode == 0)

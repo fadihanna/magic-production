@@ -108,36 +108,43 @@
     "Fees": [
       {
         "from": 1,
-        "to": 50,
-        "charge": 2.5,
+        "to": 150,
+        "charge": 5,
         "slap": 0.0,
         "percentage": false
       },
       {
-        "from": 50,
-        "to": 100,
-        "charge": 3.5,
+        "from": 150,
+        "to": 350,
+        "charge": 8,
         "slap": 0.0,
         "percentage": false
       },
       {
-        "from": 100,
-        "to": 200,
-        "charge": 4.75,
+        "from": 350,
+        "to": 600,
+        "charge": 10,
         "slap": 0.0,
         "percentage": false
       },
       {
-        "from": 200,
-        "to": 500,
-        "charge": 7,
+        "from": 600,
+        "to": 1000,
+        "charge": 14,
         "slap": 0.0,
         "percentage": false
       },
       {
-        "from": 500,
-        "to": 100000,
-        "charge": 9.25,
+        "from": 1000,
+        "to": 3000,
+        "charge": 18,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 3000,
+        "to": 50000,
+        "charge": 20,
         "slap": 0.0,
         "percentage": false
       }

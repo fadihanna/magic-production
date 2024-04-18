@@ -176,7 +176,7 @@ namespace MomknServices.Controllers
                 }
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8200/api/Efinance/SequencePayment");
+                string BaseAddress = string.Format("http://45.240.88.121:8100/api/Efinance/SequencePayment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

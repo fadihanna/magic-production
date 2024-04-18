@@ -268,18 +268,30 @@ namespace MomknServices.Controllers
                         //var fees = GetServicesFees(ServId, total_amount);
                         var amount = decimal.Parse(total_amount);
                         decimal addedMoney = 0;
-                        if (amount >= 1 && amount <= 60)
-                            addedMoney = 2;
-                        else if (amount > 60 && amount <= 120)
-                            addedMoney = 3;
-                        else if (amount > 120 && amount <= 180)
-                            addedMoney = 3.5m;
-                        else if (amount > 180 && amount <= 240)
-                            addedMoney = 4;
-                        else if (amount > 240 && amount <= 1500)
+                        if (amount >= 1 && amount <= 100)
                             addedMoney = 4.5m;
-                        else if (amount > 1500 && amount <= 1000000000)
-                            addedMoney = 5;
+                        else if (amount > 100 && amount <= 125)
+                            addedMoney = 5.5m;
+                        else if (amount > 125 && amount <= 150)
+                            addedMoney = 6;
+                        else if (amount > 150 && amount <= 175)
+                            addedMoney = 6.5m;
+                        else if (amount > 175 && amount <= 200)
+                            addedMoney = 7;
+                        else if (amount > 200 && amount <= 250)
+                            addedMoney = 8;
+                        else if (amount > 250 && amount <= 350)
+                            addedMoney = 9;
+                        else if (amount > 350 && amount <= 500)
+                            addedMoney = 12;
+                        else if (amount > 500 && amount <= 1000)
+                            addedMoney = 14;
+                        else if (amount > 1000 && amount <= 5000)
+                            addedMoney = 17;
+                        else if (amount > 5000)
+                            addedMoney = 20;
+                        else
+                            addedMoney = 4.5m;
 
                         added_money = addedMoney;
 
@@ -622,18 +634,30 @@ namespace MomknServices.Controllers
 
                     var billAmount = isSuccess ? double.Parse(dataModel.requestedAmount) / 100 : 0;
                     double addedMoney = 0;
-                    if (billAmount >= 1 && billAmount <= 60)
-                        addedMoney = 2;
-                    else if (billAmount > 60 && billAmount <= 120)
-                        addedMoney = 3;
-                    else if (billAmount > 120 && billAmount <= 180)
-                        addedMoney = 3.5;
-                    else if (billAmount > 180 && billAmount <= 240)
-                        addedMoney = 4;
-                    else if (billAmount > 240 && billAmount <= 1500)
+                    if (billAmount >= 1 && billAmount <= 100)
                         addedMoney = 4.5;
-                    else if (billAmount > 1500 && billAmount <= 1000000000)
-                        addedMoney = 5;
+                    else if (billAmount > 100 && billAmount <= 125)
+                        addedMoney = 5.5;
+                    else if (billAmount > 125 && billAmount <= 150)
+                        addedMoney = 6;
+                    else if (billAmount > 150 && billAmount <= 175)
+                        addedMoney = 6.5;
+                    else if (billAmount > 175 && billAmount <= 200)
+                        addedMoney = 7;
+                    else if (billAmount > 200 && billAmount <= 250)
+                        addedMoney = 8;
+                    else if (billAmount > 250 && billAmount <= 350)
+                        addedMoney = 9;
+                    else if (billAmount > 350 && billAmount <= 500)
+                        addedMoney = 12;
+                    else if (billAmount > 500 && billAmount <= 1000)
+                        addedMoney = 14;
+                    else if (billAmount > 1000 && billAmount <= 5000)
+                        addedMoney = 17;
+                    else if (billAmount > 5000)
+                        addedMoney = 20;
+                    else
+                        addedMoney = 4.5;
 
                     log_in = new Mobinil()
                     {
@@ -682,18 +706,30 @@ namespace MomknServices.Controllers
                     var isSuccess = dataModel.statusCode == "100" ? true : false;
                     var billAmount = isSuccess ? double.Parse(dataModel.totalDueAmount) / 100 : 0;
                     double addedMoney = 0;
-                    if (billAmount >= 1 && billAmount <= 60)
-                        addedMoney = 2;
-                    else if (billAmount > 60 && billAmount <= 120)
-                        addedMoney = 3;
-                    else if (billAmount > 120 && billAmount <= 180)
-                        addedMoney = 3.5;
-                    else if (billAmount > 180 && billAmount <= 240)
-                        addedMoney = 4;
-                    else if (billAmount > 240 && billAmount <= 1500)
+                    if (billAmount >= 1 && billAmount <= 100)
                         addedMoney = 4.5;
-                    else if (billAmount > 1500 && billAmount <= 1000000000)
-                        addedMoney = 5;
+                    else if (billAmount > 100 && billAmount <= 125)
+                        addedMoney = 5.5;
+                    else if (billAmount > 125 && billAmount <= 150)
+                        addedMoney = 6;
+                    else if (billAmount > 150 && billAmount <= 175)
+                        addedMoney = 6.5;
+                    else if (billAmount > 175 && billAmount <= 200)
+                        addedMoney = 7;
+                    else if (billAmount > 200 && billAmount <= 250)
+                        addedMoney = 8;
+                    else if (billAmount > 250 && billAmount <= 350)
+                        addedMoney = 9;
+                    else if (billAmount > 350 && billAmount <= 500)
+                        addedMoney = 12;
+                    else if (billAmount > 500 && billAmount <= 1000)
+                        addedMoney = 14;
+                    else if (billAmount > 1000 && billAmount <= 5000)
+                        addedMoney = 17;
+                    else if (billAmount > 5000)
+                        addedMoney = 20;
+                    else
+                        addedMoney = 4.5;
 
                     log_in = new Mobinil()
                     {

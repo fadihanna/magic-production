@@ -14,6 +14,7 @@ using MomknServices.DBLayer;
 using System.Web;
 using Newtonsoft.Json;
 using System.Configuration;
+using System.Text.RegularExpressions;
 
 namespace MomknServices.Controllers
 {
@@ -36,7 +37,7 @@ namespace MomknServices.Controllers
             decimal result = 0;
             try
             {
-                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/GetServiceCharge";
+                baseAddress = @"http://localhost:8100/api/Masary/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -121,10 +122,17 @@ namespace MomknServices.Controllers
                             DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[TE_proc_log]",
                                                                           "TEDATA", Tele_code + Tele_number, Amount, "", 0, UserId
                                                                          , log_in.ServId, 19));
-                            if (D.Partner == 3)//bee
+
+                            if (D.Partner == 7)//Masary
                             {
-                                var response = WEInquiryBee(NewRequestId, (Tele_code + Tele_number), newServiceID, int.Parse(Tele_number));
-                                added_money = response.chargeAmount;
+                                var response = WEInquiryMasary(NewRequestId, (Tele_code + Tele_number), newServiceID, int.Parse(Tele_number));
+                                string amount = "";
+                                string infoText = response.InfoText;
+                                string pattern = @"القيمة المستحقة للفاتورة (\d+(\.\d+)?)";
+                                Match match = Regex.Match(infoText, pattern);
+                                amount = match.Groups[1].Value;
+                                var amountValue = decimal.Parse(amount);
+                                added_money = GetServiceCharge(NewRequestId.ToString(), newServiceID, double.Parse(amount));
                                 js_file = new JavaScriptSerializer().Serialize(response).ToString();
                                 DepositeId = Convert.ToInt32(DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "TE_log_update", js_file, DepositeId));
                                 Boolean isJson = Validates.CheckJSON(js_file);
@@ -141,13 +149,13 @@ namespace MomknServices.Controllers
                                 else
                                 {
                                     DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
-                                    log_in.invoiceTotal = (response.amount).ToString();
+                                    log_in.invoiceTotal = amountValue.ToString();
                                     log_in.accountName = Tele_code + "" + Tele_number;
                                     log_in.phoneNumber = Tele_code + "" + Tele_number;
                                     log_in.Tele_code = Tele_code;
                                     log_in.Tele_number = Tele_number;
                                     log_in.addedmoney = added_money.ToString();
-                                    log_in.totalWithAddedMoney = (decimal.Parse(log_in.invoiceTotal) + added_money).ToString();
+                                    log_in.totalWithAddedMoney = (decimal.Parse(amountValue.ToString()) + added_money).ToString();
                                 }
                                 msg = js_file;
                                 int status_action = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertLogIssue", LoginedUser.AccountID,
@@ -218,7 +226,7 @@ namespace MomknServices.Controllers
             log_in.returnCode = DtMsg.Rows[0][0].ToString();
             return log_in;
         }
-        private TopUpResponse WEInquiryBee(int request_id, string Tele_number, int denominationId, int number)
+        private TopUpResponse WEInquiryMasary(int request_id, string Tele_number, int denominationId, int number)
         {
             TopUpModel model = new TopUpModel();
             string responseString = "", baseAddress = "";
@@ -226,7 +234,7 @@ namespace MomknServices.Controllers
             decimal added_money;
             try
             {
-                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/TransactionRequest";// PSC[0];
+                baseAddress = @"http://localhost:8100/api/Masary/TransactionRequest";// PSC[0];
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";

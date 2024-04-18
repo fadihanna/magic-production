@@ -11,6 +11,7 @@ using MomknServices.Models;
 using System.Data;
 using MomknServices.Classes;
 using MomknServices.DBLayer;
+using Newtonsoft.Json;
 
 namespace MomknServices.Controllers
 {
@@ -397,8 +398,6 @@ namespace MomknServices.Controllers
                     {
                         for (int i = 0; i < ds.Tables[0].Rows.Count; i++)
                         {
-
-
                             Bill obj = new Bill();
                             obj.RowNumber = ds.Tables[0].Rows[i]["RowNo"].ToString();
                             obj.ClientPhone = ds.Tables[0].Rows[i][5].ToString();
@@ -409,8 +408,8 @@ namespace MomknServices.Controllers
                             obj.Service_name = ds.Tables[0].Rows[i][7].ToString();
                             obj.AddedTime = ds.Tables[0].Rows[i][6].ToString();
                             DateTime res;
-                            obj.AddedTime = !string.IsNullOrEmpty(obj.AddedTime) 
-                                && DateTime.TryParse(obj.AddedTime, out res) 
+                            obj.AddedTime = !string.IsNullOrEmpty(obj.AddedTime)
+                                && DateTime.TryParse(obj.AddedTime, out res)
                                 && res != DateTime.MinValue ?
                                 Convert.ToDateTime(obj.AddedTime).ToString("dd/MM/yyyy hh:mm tt") :
                                 obj.AddedTime;
@@ -426,6 +425,12 @@ namespace MomknServices.Controllers
                             {
                                 List<string> CustomerDataList = GetData.GetListOfCustomerData(ds.Tables[0].Rows[i][9].ToString());
                                 obj.CustomerDataList = CustomerDataList;
+                            }
+                            else if (obj.ServId == "274")
+                            {
+                                obj.data = JsonConvert.DeserializeObject<List<data>>(obj.Service_name);
+                                obj.CustomFlag = "RW";
+                                obj.Service_name = "حجز سكك حديد مصر";
                             }
                             obj.FieldName = GetData.ReturnFieldName(Convert.ToInt32(obj.ServId));
                             BList.Billes.Add(obj);

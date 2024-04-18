@@ -71,6 +71,45 @@ namespace MomknServices.Controllers
                         TotalAmount = (decimal.Parse(Amount) + 23).ToString()
                     };
                 }
+                else if (DenominationId == 364)
+                {
+                    decimal amount = decimal.Parse(Amount);
+                    decimal addedMoney = 0;
+                    if (amount >= 1 && amount <= 100)
+                        addedMoney = 4.5m;
+                    else if (amount > 100 && amount <= 125)
+                        addedMoney = 5.5m;
+                    else if (amount > 125 && amount <= 150)
+                        addedMoney = 6;
+                    else if (amount > 150 && amount <= 175)
+                        addedMoney = 6.5m;
+                    else if (amount > 175 && amount <= 200)
+                        addedMoney = 7;
+                    else if (amount > 200 && amount <= 250)
+                        addedMoney = 8;
+                    else if (amount > 250 && amount <= 350)
+                        addedMoney = 9;
+                    else if (amount > 350 && amount <= 500)
+                        addedMoney = 12;
+                    else if (amount > 500 && amount <= 1000)
+                        addedMoney = 14;
+                    else if (amount > 1000 && amount <= 5000)
+                        addedMoney = 17;
+                    else if (amount > 5000)
+                        addedMoney = 20;
+                    else
+                        addedMoney = 4.5m;
+
+                    Fees = new FeesModel()
+                    {
+                        Amount = Amount,
+                        Fees = addedMoney.ToString(),
+                        Code = "200",
+                        Message = "عمليه ناجحه",
+                        CenterID = LoginedUser.AccountID,
+                        TotalAmount = (decimal.Parse(Amount) + addedMoney).ToString()
+                    };
+                }
                 else
                     Fees = GetBillServicesFees(int.Parse(ServId), Amount);
                 //DB_Fee.GetFees(DenominationId, Convert.ToDecimal(Amount), int.Parse(LoginedUser.AccountID), out added_money);
@@ -157,6 +196,30 @@ namespace MomknServices.Controllers
                         };
                     }
                 }
+                else if (serviceId == 145)
+                {
+
+                    feesModel = new FeesModel()
+                    {
+                        Amount = Amount,
+                        Code = "200",
+                        Fees = "1.14",
+                        Message = "عملية ناجحة",
+                        TotalAmount = (decimal.Parse(Amount) + decimal.Parse("1.14")).ToString()
+                    };
+
+                }
+                else if (serviceId == 233)
+                {
+                    feesModel = new FeesModel()
+                    {
+                        Amount = Amount,
+                        Code = "200",
+                        Fees = "4.5",
+                        Message = "عملية ناجحة",
+                        TotalAmount = (decimal.Parse(Amount) + decimal.Parse("4.5")).ToString()
+                    };
+                }
                 else if (!string.IsNullOrEmpty(serviceType) && !string.IsNullOrEmpty(billerId))
                 {
                     string mobile = "0189875689";
@@ -214,7 +277,7 @@ namespace MomknServices.Controllers
             decimal result = 0;
             try
             {
-                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/GetServiceCharge";
+                baseAddress = @"http://localhost:8100/api/Masary/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";

@@ -60,7 +60,9 @@ namespace MomknServices.Controllers
         {
             //voucher 10 and voucher fakka 10 from bee
             //if (model.Service_ID == "221" || model.Service_ID == "4740" || model.Service_ID == "7202")
-            if (model.Service_ID == "4761")
+            string[] vodafoneServiceIds = new[] { "338", "339", "340", "341", "393", "214", "342", "343", "395", "4757", "4758", "4759", "4761" };
+
+            if (model.Service_ID == "4761" || model.Service_ID == "340" || model.Service_ID == "341" || model.Service_ID == "342")//|| model.Service_ID == "18151" || model.Service_ID == "18153" || model.Service_ID == "18154" || model.Service_ID == "412" || model.Service_ID == "411" || model.Service_ID == "18151"|| model.Service_ID == "284" || model.Service_ID == "18155" || model.Service_ID == "286" || model.Service_ID== "287"||model.Service_ID == "288"||model.Service_ID == "289"||model.Service_ID == "290")
             {
                 UserData LoginedUser = new Models.UserData();
                 LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
@@ -251,7 +253,17 @@ namespace MomknServices.Controllers
                                                 }
                                                 else
                                                 {
-                                                    var generateCardResponse = VoucherIntegeration.Bee_Cards(NewRequestId.ToString(), Amount.ToString(), service_id_beee.ToString(), model.Count, D.ID);
+                                                    var fromMasaryServiceIds = new Dictionary<string, string>()
+                                                    {
+                                                        { "340","299739" },
+                                                        { "341","299740" },
+                                                        { "342","299741" }
+                                                    };
+                                                    var generateCardResponse = new Classes.GenerateCardOutputDTO();
+                                                    if (fromMasaryServiceIds.Keys.Contains(model.Service_ID))
+                                                        generateCardResponse = VoucherIntegeration.Masary_Cards(NewRequestId.ToString(), Amount.ToString(), service_id_beee.ToString(), model.Count, D.ID, int.Parse(fromMasaryServiceIds[model.Service_ID]));
+                                                    else
+                                                        generateCardResponse = VoucherIntegeration.Bee_Cards(NewRequestId.ToString(), Amount.ToString(), service_id_beee.ToString(), model.Count, D.ID);
 
                                                     response = new JavaScriptSerializer().Serialize(generateCardResponse);
                                                     if (generateCardResponse.success && (generateCardResponse?.data?.status_text == "ناجح" || generateCardResponse.data?.status_text?.ToLower() == "success"))

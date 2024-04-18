@@ -185,12 +185,7 @@ namespace MomknServices.Controllers
                                 customFees = decimal.Parse(log_in.Amount) * 0.0228m;
                             else
                             {
-                                customFees = 0;
-                                //calculate fees for many bills
-                                foreach (var item in log_in.Invoices)
-                                {
-                                    customFees += IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, decimal.Parse(item.amount));
-                                }
+                                customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, decimal.Parse(log_in.Amount));
                             }
                             log_in.AddedMoney = customFees.ToString();
                             var totalAmount = decimal.Parse(log_in.Amount) + customFees;

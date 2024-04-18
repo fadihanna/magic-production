@@ -197,7 +197,68 @@ namespace MomknServices.Classes
             // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
             return result;
         }
+        public static GenerateCardOutputDTO Masary_Cards(string query_result, string Amount, string service_id_beee, int Count, int DenominationId, int newServiceID)
+        {
+            string baseAddress = "";
+            GenerateCardOutputDTO result = null;
+            try
+            {
+                baseAddress = @"http://localhost:8200/api/Masary/GenerateCards";
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 60000;
+                //int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetNewBeeServiceIDFromDenominations", DenominationId).ToString());
+                var beeValue = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetNewBeeServiceValueFromDenominations", DenominationId).ToString();
+                double beeValueDecimal = !string.IsNullOrEmpty(beeValue) ? double.Parse(beeValue) : 0;
+                GenerateCardTestInputDTOO topupRequest = new GenerateCardTestInputDTOO();
+                topupRequest.lang = "ar";
+                topupRequest.amount = beeValueDecimal == 0 ? double.Parse(Amount) * Count : beeValueDecimal * Count;        //inquiry
+                topupRequest.service_id = newServiceID;// newServiceID;
+                topupRequest.external_id = query_result;
+                topupRequest.quantity = Count;
+
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(topupRequest).ToString();
+
+                    //StringBuilder sb = new StringBuilder();
+                    //var filePath = @"C:\DB\logVoucherIntegration.txt";
+                    //sb.Append(Environment.NewLine + "Response>>>" + json);
+
+                    //// flush every 20 seconds as you do it
+                    //File.AppendAllText(filePath, sb.ToString());
+                    //sb.Clear();
+                    streamWriter.Write(json);
+                }
+
+                HttpStatusCode statusCode;
+
+
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+
+                    //StringBuilder sb = new StringBuilder();
+                    //var filePath = @"C:\DB\logVoucherIntegration.txt";
+                    //sb.Append(Environment.NewLine + "Response>>>" + response);
+
+                    //// flush every 20 seconds as you do it
+                    //File.AppendAllText(filePath, sb.ToString());
+                    //sb.Clear();
+                    result = new JavaScriptSerializer().Deserialize<GenerateCardOutputDTO>(response);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                result.success = false;
+            }
+            // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
+            return result;
+        }
         public static GenerateCardOutputDTO Bee_Cards(string query_result, string Amount, string service_id_beee, int Count, int DenominationId)
         {
             string baseAddress = "";

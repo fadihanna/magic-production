@@ -115,7 +115,31 @@ namespace MomknServices.Controllers
                         if (PR.Code == 200)
                         {
                             added_money = decimal.Parse(log_in.AddedMoney);
-
+                            if (decimal.Parse(log_in.Amount) >= 1 && decimal.Parse(log_in.Amount) <= 100)
+                                added_money = 4.5m;
+                            else if (decimal.Parse(log_in.Amount) > 100 && decimal.Parse(log_in.Amount) <= 125)
+                                added_money = 5.5m;
+                            else if (decimal.Parse(log_in.Amount) > 125 && decimal.Parse(log_in.Amount) <= 150)
+                                added_money = 6;
+                            else if (decimal.Parse(log_in.Amount) > 150 && decimal.Parse(log_in.Amount) <= 175)
+                                added_money = 6.5m;
+                            else if (decimal.Parse(log_in.Amount) > 175 && decimal.Parse(log_in.Amount) <= 200)
+                                added_money = 7;
+                            else if (decimal.Parse(log_in.Amount) > 200 && decimal.Parse(log_in.Amount) <= 250)
+                                added_money = 8;
+                            else if (decimal.Parse(log_in.Amount) > 250 && decimal.Parse(log_in.Amount) <= 350)
+                                added_money = 9;
+                            else if (decimal.Parse(log_in.Amount) > 350 && decimal.Parse(log_in.Amount) <= 500)
+                                added_money = 12;
+                            else if (decimal.Parse(log_in.Amount) > 500 && decimal.Parse(log_in.Amount) <= 1000)
+                                added_money = 14;
+                            else if (decimal.Parse(log_in.Amount) > 1000 && decimal.Parse(log_in.Amount) <= 5000)
+                                added_money = 17;
+                            else if (decimal.Parse(log_in.Amount) > 5000)
+                                added_money = 20;
+                            else
+                                added_money = 4.5m;
+                            added_money = added_money;
                             log_in.Customer_Code = "";
                             log_in.AddedMoney = added_money.ToString();
                             log_in.Total_Amount = (decimal.Parse(log_in.Amount) + added_money).ToString();
@@ -219,19 +243,30 @@ namespace MomknServices.Controllers
                         //var fees = GetServicesFees(ServId, total_amount);
                         var amount = decimal.Parse(total_amount);
                         decimal addedMoney = 0;
-                        if (amount >= 1 && amount <= 60)
-                            addedMoney = 2;
-                        else if (amount > 60 && amount <= 120)
-                            addedMoney = 3;
-                        else if (amount > 120 && amount <= 180)
-                            addedMoney = 3.5m;
-                        else if (amount > 180 && amount <= 240)
-                            addedMoney = 4;
-                        else if (amount > 240 && amount <= 1500)
+                        if (amount >= 1 && amount <= 100)
                             addedMoney = 4.5m;
-                        else if (amount > 1500 && amount <= 1000000000)
-                            addedMoney = 5;
-
+                        else if (amount > 100 && amount <= 125)
+                            addedMoney = 5.5m;
+                        else if (amount > 125 && amount <= 150)
+                            addedMoney = 6;
+                        else if (amount > 150 && amount <= 175)
+                            addedMoney = 6.5m;
+                        else if (amount > 175 && amount <= 200)
+                            addedMoney = 7;
+                        else if (amount > 200 && amount <= 250)
+                            addedMoney = 8;
+                        else if (amount > 250 && amount <= 350)
+                            addedMoney = 9;
+                        else if (amount > 350 && amount <= 500)
+                            addedMoney = 12;
+                        else if (amount > 500 && amount <= 1000)
+                            addedMoney = 14;
+                        else if (amount > 1000 && amount <= 5000)
+                            addedMoney = 17;
+                        else if (amount > 5000)
+                            addedMoney = 20;
+                        else
+                            addedMoney = 4.5m;
                         added_money = addedMoney;
 
                         Single total_inv;
