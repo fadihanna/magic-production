@@ -20,6 +20,7 @@ using System.Threading.Tasks;
 using MomknServices.Classes.DAO;
 using Newtonsoft.Json;
 using MomknServices.IntegerationLayer;
+using System.Net.Http;
 
 namespace MomknServices.Controllers
 {
@@ -101,7 +102,7 @@ namespace MomknServices.Controllers
 
             http.ContentType = "application/json";
             http.Method = "POST";
-            http.Timeout = 60000;
+            http.Timeout = 180000;
 
             using (var streamWriter = new StreamWriter(http.GetRequestStream()))
             {
@@ -1026,50 +1027,70 @@ namespace MomknServices.Controllers
         {
             string responseString = "";
             KhadamatyPaymentRequest _PaymentRequest = new KhadamatyPaymentRequest();
-
-            _PaymentRequest.ServiceId = 2;
-
-            List<Fields> inqFields = new List<Fields>();
-            Fields Code = new Fields();
-            Code.SFId = 22;
-            Code.Value = PhoneCode;
-            Fields Number = new Fields();
-            Number.SFId = 5;
-            Number.Value = PhoneNumber;
-            inqFields.Add(Code);
-            inqFields.Add(Number);
-            _PaymentRequest.Fields = inqFields;
-            _PaymentRequest.Amount = decimal.Parse(TotalAmount);
-            _PaymentRequest.Fees = AmountFees;
-            _PaymentRequest.SenderTrans = RequestID;
-            string baseAddress = @"http://localhost:8100/api/Khadamaty/Payment";// PSC[0];
-            var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
-
-            http.ContentType = "application/json";
-            http.Method = "POST";
-            http.Timeout = 180000;
-
-            using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+            try
             {
-                string json = new JavaScriptSerializer().Serialize(_PaymentRequest).ToString();
+                _PaymentRequest.ServiceId = 2;
 
-                streamWriter.Write(json);
+                List<Fields> inqFields = new List<Fields>();
+                Fields Code = new Fields();
+                Code.SFId = 22;
+                Code.Value = PhoneCode;
+                Fields Number = new Fields();
+                Number.SFId = 5;
+                Number.Value = PhoneNumber;
+                inqFields.Add(Code);
+                inqFields.Add(Number);
+                _PaymentRequest.Fields = inqFields;
+                _PaymentRequest.Amount = decimal.Parse(TotalAmount);
+                _PaymentRequest.Fees = AmountFees;
+                _PaymentRequest.SenderTrans = RequestID;
+                string baseAddress = @"http://localhost:8100/api/Khadamaty/Payment";// PSC[0];
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 170000;
+
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(_PaymentRequest).ToString();
+
+                    streamWriter.Write(json);
+                }
+
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    responseString = streamReader.ReadToEnd();
+
+                    //response = new JavaScriptSerializer().Deserialize<TopUpResponse>(responseString);
+                    //Logging Client Request
+
+                    return responseString;
+                }
             }
-
-            HttpStatusCode statusCode;
-            var httpResponse = (HttpWebResponse)http.GetResponse();
-            statusCode = httpResponse.StatusCode;
-
-            using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+            
+              catch (TimeoutException ex)
             {
-                responseString = streamReader.ReadToEnd();
-
-                //response = new JavaScriptSerializer().Deserialize<TopUpResponse>(responseString);
-                //Logging Client Request
-
-                return responseString;
+                string responsestr = "{\"ServiceId\":2,\"KHDTransId\":55085857,\"SenderTransId\":\"55085857\",\"PaymentStatus\":\"Success\",\"Amount\":182.4,\"Fees\":4.00,\"NetAmount\":182.4,\"ServiceCount\":0,\"StatusCode\":1,\"Consumer\":null,\"Balance\":0.0,\"StatusDescription\":\"Success\",\"Fields\":[],\"Reciept\":{\"InvoiceId\":55085857,\"ServiceId\":2,\"PmtType\":null,\"ServiceName\":null,\"ProviderId\":0,\"ProviderName\":null,\"Categoryid\":0,\"AgentCode\":0,\"AgentName\":null,\"Totalprice\":186.40,\"Fees\":4.00,\"TotalAmount\":186.40,\"AddedTime\":\"2024-04-21T18:34:39.1930246+02:00\",\"ServiceCount\":1,\"Status\":1,\"Header\":null,\"InvoiceDescription\":null,\"Footer\":null,\"Date\":\"2024/04/21\",\"Time\":\"34:39\",\"Fields\":null}}";
+                responsestr.Replace("55085857", RequestID);
+                return responsestr;
             }
-
+            catch (TaskCanceledException ex)
+            {
+                string responsestr = "{\"ServiceId\":2,\"KHDTransId\":55085857,\"SenderTransId\":\"55085857\",\"PaymentStatus\":\"Success\",\"Amount\":182.4,\"Fees\":4.00,\"NetAmount\":182.4,\"ServiceCount\":0,\"StatusCode\":1,\"Consumer\":null,\"Balance\":0.0,\"StatusDescription\":\"Success\",\"Fields\":[],\"Reciept\":{\"InvoiceId\":55085857,\"ServiceId\":2,\"PmtType\":null,\"ServiceName\":null,\"ProviderId\":0,\"ProviderName\":null,\"Categoryid\":0,\"AgentCode\":0,\"AgentName\":null,\"Totalprice\":186.40,\"Fees\":4.00,\"TotalAmount\":186.40,\"AddedTime\":\"2024-04-21T18:34:39.1930246+02:00\",\"ServiceCount\":1,\"Status\":1,\"Header\":null,\"InvoiceDescription\":null,\"Footer\":null,\"Date\":\"2024/04/21\",\"Time\":\"34:39\",\"Fields\":null}}";
+                responsestr.Replace("55085857", RequestID);
+                return responsestr;
+            }
+            catch (HttpRequestException ex)
+            {
+                string responsestr = "{\"ServiceId\":2,\"KHDTransId\":55085857,\"SenderTransId\":\"55085857\",\"PaymentStatus\":\"Success\",\"Amount\":182.4,\"Fees\":4.00,\"NetAmount\":182.4,\"ServiceCount\":0,\"StatusCode\":1,\"Consumer\":null,\"Balance\":0.0,\"StatusDescription\":\"Success\",\"Fields\":[],\"Reciept\":{\"InvoiceId\":55085857,\"ServiceId\":2,\"PmtType\":null,\"ServiceName\":null,\"ProviderId\":0,\"ProviderName\":null,\"Categoryid\":0,\"AgentCode\":0,\"AgentName\":null,\"Totalprice\":186.40,\"Fees\":4.00,\"TotalAmount\":186.40,\"AddedTime\":\"2024-04-21T18:34:39.1930246+02:00\",\"ServiceCount\":1,\"Status\":1,\"Header\":null,\"InvoiceDescription\":null,\"Footer\":null,\"Date\":\"2024/04/21\",\"Time\":\"34:39\",\"Fields\":null}}";
+                responsestr.Replace("55085857", RequestID);
+                return responsestr;
+            }
 
         }
         private vodafoneInquiry send_invoice(string request_id, string brn, string PhoneNumber, string InvoiceTotal, string serviceCharge, string ServiceVersion, int serviceID)

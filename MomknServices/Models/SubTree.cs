@@ -62,7 +62,12 @@ namespace MomknServices.Models
             get { return childCount; }
             set { childCount = value; }
         }
-
+        private bool isBalanceAboveAverage;
+        public bool IsBalanceAboveAverage
+        {
+            get { return isBalanceAboveAverage; }
+            set { isBalanceAboveAverage = value; }
+        }
     }
 
     public class SubTreeList

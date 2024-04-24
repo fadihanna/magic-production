@@ -943,7 +943,7 @@ namespace MomknServices.Controllers
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
             UserId = Convert.ToInt32(LoginedUser.UserId);
-            ds = DB.ExecuteDataset(ConnectionString2, "GetSubTreeMagic", AccountID, LoginedUser.AccountID, Page, CountPage);
+            ds = DB.ExecuteDataset(ConnectionString2, "GetSubTreeMagicPercentage", AccountID, LoginedUser.AccountID, Page, CountPage);
             if (ds.Tables.Count > 0)
             {
                 if (ds.Tables[0].Rows.Count > 0)
@@ -959,6 +959,7 @@ namespace MomknServices.Controllers
                         //S.AccountProfileID = ds.Tables[0].Rows[i][5] != null ? int.Parse(ds.Tables[0].Rows[i][5].ToString()) : 1;
                         S.ColorCode = (ds.Tables[0].Rows[i][6].ToString());
                         S.ChildCount = int.Parse(ds.Tables[0].Rows[i][7].ToString());
+                        S.IsBalanceAboveAverage = bool.Parse(ds.Tables[0].Rows[i][8].ToString());
                         SL.SubTree.Add(S);
 
                     }

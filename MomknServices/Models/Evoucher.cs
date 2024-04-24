@@ -140,6 +140,30 @@ namespace MomknServices.Models
             set { providerTransactionId = value; }
         }
     }
+    public class VoucherSingleOutPutDTO
+    {
+        public string val { get; set; }
+        public string serv_name { get; set; }
+        public string TransactionId { get; set; }
+        public string Message { get; set; }
+        public string Voucher_num { get; set; }
+        public string Serial { get; set; }
+        public string Code { get; set; }
+        public string Mobile { get; set; }
+        public string Value { get; set; }
+        public string Service_name { get; set; }
+        public string Invoice_num { get; set; }
+        public string totalWithAddedMoney { get; set; }
+        public string AddedTime { get; set; }
+        public string BalanceNow { get; set; }
+        public string ServiceId { get; set; }
+        public string Amount { get; set; }
+        public string AddedMoney { get; set; }
+        public string ExpirationDate { get; set; }
+        public string ProductName { get; set; }
+        public string CustomerName { get; set; }
+        public string ProviderTransactionId { get; set; }
+    }
 
     public class EvoucherList
     {
