@@ -25,7 +25,7 @@ namespace MomknServices.Models
         public string DateTo { get; set; }
         public decimal TotalAmount { get; set; }
         public decimal fees { get; set; }
-        public decimal MaxAmount { get; set; } = 30000;
+        public decimal MaxAmount { get; set; } =1000000;
         public int Brn { get; set; }
         public string StringBrn { get; set; }
         public List<data> Data { get; set; }
@@ -37,6 +37,9 @@ namespace MomknServices.Models
         public string extraBillingAcctKey { get; set; } // added by george for fawry
         public string pmtrefInfo { get; set; } // added by george for fawry
         public string billerTypeCode { get; set; } // added by george for fawry
+        public string extraBillingAcctKey2 { get; set; } // added by george for fawry insurance
+        public string extraBillingAcctKey3 { get; set; } //added by george for fawry insurance
+        public string extraBillingAcctKey4 { get; set; } // added by george for fawry insurance
 
     }
 
@@ -65,6 +68,7 @@ namespace MomknServices.Models
         public string BillingAccount { get; set; }
         public string Version { get; set; }
         public string NationalId { get; set; }
+        public string ExtraFlag { get; set; }
         public string DateFrom { get; set; }
 
         public string DateTo { get; set; }

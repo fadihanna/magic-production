@@ -586,6 +586,23 @@ namespace MomknServices.Models
             set { CustomerCode = value; }
         }
 
+        // new gas fawry till below
+
+        public string CustAddress { get; set; }
+        public string asyncId { get; set; }
+        public string ActivityName { get; set; }
+        public string companyName { get; set; }
+        public string Inq_TotalCreditAdjustment { get; set; }
+        public string NOT_PRINT_INQ_INFO { get; set; }
+        public string CustomerId { get; set; }
+        public string chargeMaxAmount { get; set; }
+        public string CustName { get; set; }
+        public string LastChargeValue { get; set; }
+        public string Inq_ErrCodeMsg { get; set; }
+        public string Inq_AvailableCredit { get; set; }
+        public string meterSerial { get; set; }
+        public string CRN { get; set; }
+        // new gas fawry till 
     }
 
     public class ElectricityCardEfinancePayment

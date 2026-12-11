@@ -105,7 +105,11 @@ namespace MomknServices.Models
 
         public string meterIdentifier { get; set; }
 
-
+        public string AsyncRequestId { get; set; } // gas and water fawry
+        public string CardData { get; set; } // gas and water fawry
+        public string ClientIdentifier { get; set; } // fawry gas and water
+        public string WaterCompany { get; set; } // fawry gas and water     
+        public string MetaData { get; set; } // fawry gas and water
     }
     public class Efinance_Card_Inquiry_paymentlast
     {

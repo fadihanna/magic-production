@@ -94,8 +94,8 @@ namespace MomknServices.Controllers
                         ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, Mobile, null, DenominationId, int.Parse(LoginedUser.UserId));
 
                         //Logging Client Request
-                        L = new Logging("BillingAccount : " + Mobile + "-DenominationID:" + DenominationId, ProviderServiceRequestID, 1);
-                        L.Exeucte();
+                        //L = new Logging("BillingAccount : " + Mobile + "-DenominationID:" + DenominationId, ProviderServiceRequestID, 1);
+                        //L.Exeucte();
 
                         //string js_file = "";
                         //Integeration.Instance.DenominationID = DenominationId;
@@ -319,8 +319,8 @@ namespace MomknServices.Controllers
                                 ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(3, 1, Mobile, null, DenominationId, int.Parse(LoginedUser.UserId));
 
                                 //Logging Client Request
-                                L = new Logging("BillingAccount : " + Mobile + "-DenominationID:" + DenominationId + "-TotalAmount:" + total_amount + "-HostTransactionId:" + HostTransactionId, ProviderServiceRequestID, 1);
-                                L.Exeucte();
+                                //L = new Logging("BillingAccount : " + Mobile + "-DenominationID:" + DenominationId + "-TotalAmount:" + total_amount + "-HostTransactionId:" + HostTransactionId, ProviderServiceRequestID, 1);
+                                //L.Exeucte();
 
                                 DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "valid_invoice_mobinil",
                                                               7, Mobile));
@@ -349,7 +349,7 @@ namespace MomknServices.Controllers
                                     //SPRT.requestId = NewRequestId.ToString();
                                     //SPRT.billingAccount = Mobile;
                                     //SPRT.clientDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-                                    var request = string.Format(@"http://localhost:8100/api/Momken/MobinilBillPayment?Mobile={0}&total_amount={1}&", Mobile, total_amount);
+                                    var request = string.Format(@"http://45.240.88.121:8900/api/Momken/MobinilBillPayment?Mobile={0}&total_amount={1}&", Mobile, total_amount);
                                     //Logging Provider Request
                                     L = new Logging(JsonConvert.SerializeObject(request) + ":" + JsonConvert.SerializeObject(PSC), ProviderServiceRequestID, 3);
                                     L.Exeucte();
@@ -614,7 +614,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Orange/MobinilBillPayment?mobile={0}&totalAmount={1}&requesId={2}", mobile, totalAmount, requestId);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Orange/MobinilBillPayment?mobile={0}&totalAmount={1}&requesId={2}", mobile, totalAmount, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -688,7 +688,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Orange/MobinilBillInquiry?mobile={0}&requestId={1}", mobile, requestId);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Orange/MobinilBillInquiry?mobile={0}&requestId={1}", mobile, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -760,7 +760,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

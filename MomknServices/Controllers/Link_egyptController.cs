@@ -80,8 +80,8 @@ namespace MomknServices.Controllers
                         ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, Tele_code + Tele_number, null, DenominationId, int.Parse(LoginedUser.UserId));
 
                         //Logging Client Request
-                        L = new Logging("BillingAccount : " + Tele_code + Tele_number + "-DenominationID:" + DenominationId, ProviderServiceRequestID, 1);
-                        L.Exeucte();
+                        //L = new Logging("BillingAccount : " + Tele_code + Tele_number + "-DenominationID:" + DenominationId, ProviderServiceRequestID, 1);
+                        //L.Exeucte();
 
                         log_in = OrangeInquiry(Tele_code, Tele_number, ProviderServiceRequestID.ToString());
                         //js_file = Inquiry(Tele_code, Tele_number);
@@ -601,12 +601,12 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/LinkBillPayment?Tele_code={0}&Tele_number={1}&totalAmount={2}", tele_code, tele_number, totalAmount);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/LinkBillPayment?Tele_code={0}&Tele_number={1}&totalAmount={2}", tele_code, tele_number, totalAmount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 //Logging Client Request
-                L = new Logging("BillingAccount : " + tele_code + tele_number + "-DenominationID:" + DenominationId, ProviderServiceRequestID, ((int)LogTypeID.MyRequestPayment));
-                L.Exeucte();
+                //L = new Logging("BillingAccount : " + tele_code + tele_number + "-DenominationID:" + DenominationId, ProviderServiceRequestID, ((int)LogTypeID.MyRequestPayment));
+                //L.Exeucte();
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
@@ -637,7 +637,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/LinkBillInquiry?Tele_code={0}&Tele_number={1}", Tele_code, Tele_number);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/LinkBillInquiry?Tele_code={0}&Tele_number={1}", Tele_code, Tele_number);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -666,7 +666,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -697,7 +697,7 @@ namespace MomknServices.Controllers
             try
             {
                 //Integeration.Instance.DenominationID = DenominationId;
-                string baseAddress = @"http://localhost:8100/api/Orange/OrangeADSLInquiry";
+                string baseAddress = @"http://45.240.88.121:8900/api/Orange/OrangeADSLInquiry";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -761,7 +761,7 @@ namespace MomknServices.Controllers
             try
             {
                 //Integeration.Instance.DenominationID = DenominationId;
-                string baseAddress = @"http://localhost:8100/api/Orange/OrangeADSLPayment";
+                string baseAddress = @"http://45.240.88.121:8900/api/Orange/OrangeADSLPayment";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";

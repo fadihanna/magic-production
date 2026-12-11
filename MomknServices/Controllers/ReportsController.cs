@@ -11,6 +11,8 @@ using MomknServices.Models;
 using System.Data;
 using MomknServices.Classes;
 using MomknServices.DBLayer;
+using System.Data.SqlClient;
+using System.Threading.Tasks;
 using Newtonsoft.Json;
 
 namespace MomknServices.Controllers
@@ -205,13 +207,20 @@ namespace MomknServices.Controllers
                             obj.ServiceName = ds.Tables[0].Rows[i]["ServiceName"].ToString();
                             obj.Name = ds.Tables[0].Rows[i]["Name"].ToString();
                             obj.InvoiceID = ds.Tables[0].Rows[i]["InvoiceID"].ToString();
-
-
-
+                            obj.ProviderFooter = ds.Tables[0].Rows[i]["PoweredBy"].ToString();
+                            if (!string.IsNullOrEmpty(obj.ServiceName))
+                            {
+                                // Case insensitive comparison
+                                string serviceNameUpper = obj.ServiceName.ToUpper();
+                                if (serviceNameUpper.Contains("شحن وي".ToUpper()))
+                                {
+                                    obj.ServiceName = "شحن موبايل WE";
+                                }
+                            }
 
                             //obj.ChargeMethod = GetData.ChargeMethod("Voucher", ds.Tables[0].Rows[i]["provider_company"].ToString(), ds.Tables[0].Rows[i]["invoice_price"].ToString()).Replace("voucher", ds.Tables[0].Rows[i]["voucher_number"].ToString()).Replace("\r", "");
                             //if (obj.ChargeMethod == "0")
-                            obj.BillingAccount = ds.Tables[0].Rows[i]["BillingAccount"].ToString();
+                            obj.BillingAccount = ds.Tables[0].Rows[i]["BillingAccount"].ToString() + Environment.NewLine + "برقم مرجعي " + Environment.NewLine + ds.Tables[0].Rows[i]["ProviderTransactionID"].ToString() ;
                             obj.AddedTime = ds.Tables[0].Rows[i]["Date"].ToString();
                             obj.Amount = ds.Tables[0].Rows[i]["OriginalAmount"].ToString();
                             obj.AddedMoney = ds.Tables[0].Rows[i]["Fees"].ToString();
@@ -263,92 +272,98 @@ namespace MomknServices.Controllers
         }
         [HttpPost]
         [Tokenization]
-        public VoucherList Voucher(VoucherReq model)
+        public async Task<VoucherList> Voucher(VoucherReq model)
         {
-            UserData LoginedUser = new Models.UserData();
-            LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
-            UserId = Convert.ToInt32(LoginedUser.UserId);
+            UserData LoginedUser = new UserData().GetLoginUser(HttpContext.Current.Request);
 
             VoucherList VList = new VoucherList();
+            DataTable dtResult = new DataTable();
+            int totalCount = 0;
 
             try
             {
+                string connectionString = DB_Connection.DB_ConnectReplca();
 
-
-                //if (Validates.Authenticate(model.UserName, model.Password, model.CenterID, out UserId))
-                //{
-
-                //UserId = int.Parse(DR["Id"].ToString());
-
-
-                DataSet ds = DB.ExecuteDataset(DB_Connection.DB_ConnectReplca(), "GetBalanceVoucherPaging", LoginedUser.AccountID, model.TransactionId, model.From, model.To, model.Page, model.CountPage);
-
-
-
-                if (ds.Tables.Count > 0)
+                using (SqlConnection connection = new SqlConnection(connectionString))
+                using (SqlCommand command = new SqlCommand("GetBalanceVoucherPaging", connection))
                 {
+                    command.CommandType = CommandType.StoredProcedure;
+                    command.CommandTimeout = 150;
 
-                    if (ds.Tables[0].Rows.Count > 0)
+                    // Parameters → بدون AddWithValue
+                    command.Parameters.Add("@CenterID", SqlDbType.Int).Value = LoginedUser.AccountID;
+                    command.Parameters.Add("@transactionId", SqlDbType.Int).Value = model.TransactionId;
+                        
+
+                    command.Parameters.Add("@fromDate", SqlDbType.DateTime).Value = model.From;
+                    command.Parameters.Add("@toDate", SqlDbType.DateTime).Value = model.To;
+                    command.Parameters.Add("@Page", SqlDbType.Int).Value = model.Page;
+                    command.Parameters.Add("@CountPage", SqlDbType.Int).Value = model.CountPage;
+
+                    await connection.OpenAsync();
+
+                    using (SqlDataReader reader = await command.ExecuteReaderAsync())
                     {
-                        for (int i = 0; i < ds.Tables[0].Rows.Count; i++)
+                        dtResult.Load(reader);
+
+                        if (await reader.NextResultAsync())
                         {
-
-
-                            VoucherDetail obj = new VoucherDetail();
-                            obj.RowNumber = ds.Tables[0].Rows[i]["RowNo"].ToString();
-                            obj.ServiceName = "كارت " + ds.Tables[0].Rows[i]["provider_company"].ToString();
-                            obj.TransactionId = ds.Tables[0].Rows[i]["Id"].ToString();
-                            obj.VoucherNumber = ds.Tables[0].Rows[i]["voucher_number"].ToString();
-                            obj.VoucherSerial = ds.Tables[0].Rows[i]["serial_number"].ToString();
-
-
-
-                            obj.ChargeMethod = GetData.ChargeMethod("Voucher", ds.Tables[0].Rows[i]["provider_company"].ToString(), ds.Tables[0].Rows[i]["invoice_price"].ToString()).Replace("voucher", ds.Tables[0].Rows[i]["voucher_number"].ToString()).Replace("\r", "");
-                            if (obj.ChargeMethod == "0")
-                                obj.ChargeMethod = ds.Tables[0].Rows[i]["voucher_number"].ToString();
-                            obj.AddedTime = ds.Tables[0].Rows[i]["AddedTime"].ToString();
-                            obj.Amount = ds.Tables[0].Rows[i]["Amount"].ToString();
-                            obj.AddedMoney = ds.Tables[0].Rows[i]["AddedMoney"].ToString();
-                            obj.TotalAmount = ds.Tables[0].Rows[i]["invoice_price"].ToString();
-                            obj.ServiceId = ds.Tables[0].Rows[i]["ServiceId"].ToString();
-                            obj.CustomerName = ds.Tables[0].Rows[i]["CustomerName"].ToString();
-                            obj.ProductName = ds.Tables[0].Rows[i]["ProductName"].ToString();
-                            obj.BillDetails = ds.Tables[0].Rows[i]["BillDetails"].ToString();
-                            obj.CustomerData = ds.Tables[0].Rows[i]["CustomerData"].ToString();
-                            obj.ExpirationDate = ds.Tables[0].Rows[i]["ExpirationDate"].ToString();
-
-
-                            VList.VoucherDetails.Add(obj);
-
+                            if (reader.Read())
+                                totalCount = reader.GetInt32(0);
                         }
-                        VList.TotalCount = int.Parse(ds.Tables[1].Rows[0][0].ToString());
-                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
                     }
-                    else
+                }
+
+                // ========== Build Result ==========
+
+                if (dtResult.Rows.Count > 0)
+                {
+                    foreach (DataRow row in dtResult.Rows)
                     {
-                        VList.TotalCount = 0;
-                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.NoDataFounded, 0, model.Language);
+                        VoucherDetail obj = new VoucherDetail
+                        {
+                            RowNumber = row["RowNo"].ToString(),
+                            ServiceName = "كارت " + row["provider_company"].ToString(),
+                            TransactionId = row["Id"].ToString(),
+                            VoucherNumber = row["voucher_number"].ToString(),
+                            VoucherSerial = row["serial_number"].ToString() + Environment.NewLine + "برقم مرجعي " + Environment.NewLine + row["ProviderTransactionID"].ToString()
+    + (row["provider_company"]?.ToString() == "WE" ? Environment.NewLine + row["PoweredBy"].ToString() : ""),
+                            ChargeMethod = GetData.ChargeMethod(
+                                "Voucher",
+                                row["provider_company"].ToString(),
+                                row["invoice_price"].ToString()
+                            )
+                            .Replace("voucher", row["voucher_number"].ToString())
+                            .Replace("\r", ""),
 
+                            AddedTime = FormatDate(row["AddedTime"]?.ToString()),
+                            Amount = row["Amount"].ToString(),
+                            AddedMoney = row["AddedMoney"].ToString(),
+                            TotalAmount = row["invoice_price"].ToString(),
+                            ServiceId = row["ServiceId"].ToString(),
+                            CustomerName = row["CustomerName"].ToString(),
+                            ProductName = row["ProductName"].ToString(),
+                            BillDetails = row["BillDetails"].ToString()+ Environment.NewLine + "برقم مرجعي " + Environment.NewLine + row["ProviderTransactionID"].ToString() + Environment.NewLine + row["PoweredBy"].ToString(),
+                            CustomerData = row["CustomerData"].ToString() + Environment.NewLine + "برقم مرجعي " + Environment.NewLine + row["ProviderTransactionID"].ToString() + Environment.NewLine + row["PoweredBy"].ToString(),
+                            ExpirationDate = FormatDate(row["ExpirationDate"]?.ToString())
+                        };
+
+                        if (obj.ChargeMethod == "0")
+                            obj.ChargeMethod = obj.VoucherNumber;
+
+                        VList.VoucherDetails.Add(obj);
                     }
 
-
+                    VList.TotalCount = totalCount;
+                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
                 }
                 else
                 {
                     VList.TotalCount = 0;
                     DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.NoDataFounded, 0, model.Language);
-
                 }
-
-                //}
-                //else
-                //{
-                //    VList.TotalCount = 0;
-                //    VList.Message = " بياناتك غير صحيحة !";
-                //    VList.Code = "-1";
-                //}
             }
-            catch (System.Exception ex)
+            catch (Exception)
             {
                 VList.TotalCount = 0;
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, model.Language);
@@ -358,121 +373,130 @@ namespace MomknServices.Controllers
             VList.Code = DtMsg.Rows[0][0].ToString();
 
             return VList;
-
         }
 
         [Tokenization]
-        public BillList Bill(BillReq model)
+        public async Task<BillList> Bill(BillReq model)
         {
-            UserData LoginedUser = new Models.UserData();
-            LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
-            UserId = Convert.ToInt32(LoginedUser.UserId);
-            //if (model.ServId == 0)
-            //    model.ServId = -1;
-            if (model.To.Date == Convert.ToDateTime("1/1/0001 12:00:00 AM").Date || model.From.Date == Convert.ToDateTime("1/1/0001 12:00:00 AM").Date)
+            UserData LoginedUser = new UserData().GetLoginUser(HttpContext.Current.Request);
+
+            // Normalize dates
+            if (model.From.Year == 1 || model.To.Year == 1)
             {
-                model.From = Convert.ToDateTime("01/01/1900");
-                model.To = Convert.ToDateTime("01/01/1900");
+                model.From = new DateTime(1900, 1, 1);
+                model.To = new DateTime(1900, 1, 1);
             }
 
             BillList BList = new BillList();
+            DataTable dtResult = new DataTable();
+            int totalCount = 0;
 
             try
             {
+                string connectionString = DB_Connection.DB_ConnectReplca();
 
-
-                //if (Validates.Authenticate(model.UserName, model.Password, model.CenterID, out UserId))
-                //{
-
-                //UserId = int.Parse(DR["Id"].ToString());
-
-
-                DataSet ds = DB.ExecuteDataset(DB_Connection.DB_ConnectReplca(), "GetBillPaging", LoginedUser.AccountID, model.ServId, model.From, model.To, model.Page, model.CountPage);
-
-
-
-                if (ds.Tables.Count > 0)
+                using (SqlConnection connection = new SqlConnection(connectionString))
+                using (SqlCommand command = new SqlCommand("GetBillPaging", connection))
                 {
+                    command.CommandType = CommandType.StoredProcedure;
+                    command.CommandTimeout = 90;
 
-                    if (ds.Tables[0].Rows.Count > 0)
+                    // Add parameters (NO AddWithValue!)
+                    command.Parameters.Add("@CenterId", SqlDbType.Int).Value = LoginedUser.AccountID;
+                    command.Parameters.Add("@ServId", SqlDbType.Int).Value = model.ServId;
+                    command.Parameters.Add("@frm", SqlDbType.DateTime).Value = model.From;
+                    command.Parameters.Add("@to", SqlDbType.DateTime).Value = model.To;
+                    command.Parameters.Add("@Page", SqlDbType.Int).Value = model.Page;
+                    command.Parameters.Add("@CountPage", SqlDbType.Int).Value = model.CountPage;
+
+                    await connection.OpenAsync();
+
+                    using (SqlDataReader reader = await command.ExecuteReaderAsync())
                     {
-                        for (int i = 0; i < ds.Tables[0].Rows.Count; i++)
+                        dtResult.Load(reader);
+
+                        // Table 2 = TotalCount
+                        if (await reader.NextResultAsync())
                         {
-                            Bill obj = new Bill();
-                            obj.RowNumber = ds.Tables[0].Rows[i]["RowNo"].ToString();
-                            obj.ClientPhone = ds.Tables[0].Rows[i][5].ToString();
-                            obj.Balance_id = ds.Tables[0].Rows[i][1].ToString();
-                            obj.Addedmoney = ds.Tables[0].Rows[i][2].ToString();
-                            obj.Amount = double.Parse(ds.Tables[0].Rows[i][4].ToString()) - double.Parse(ds.Tables[0].Rows[i][2].ToString()) + "";
-                            obj.Total_Amount = ds.Tables[0].Rows[i][4].ToString();
-                            obj.Service_name = ds.Tables[0].Rows[i][7].ToString();
-                            obj.AddedTime = ds.Tables[0].Rows[i][6].ToString();
-                            DateTime res;
-                            obj.AddedTime = !string.IsNullOrEmpty(obj.AddedTime)
-                                && DateTime.TryParse(obj.AddedTime, out res)
-                                && res != DateTime.MinValue ?
-                                Convert.ToDateTime(obj.AddedTime).ToString("dd/MM/yyyy hh:mm tt") :
-                                obj.AddedTime;
-
-                            obj.Invoice_num = ds.Tables[0].Rows[i][8].ToString();
-                            obj.ServId = ds.Tables[0].Rows[i][10].ToString();
-                            if (obj.ServId == "7" || obj.ServId == "26" || obj.ServId == "29")
-                                obj.ClientName = "";
-                            else
-                                obj.ClientName = ds.Tables[0].Rows[i][9].ToString();
-
-                            if (obj.ServId.Equals("180"))
-                            {
-                                List<string> CustomerDataList = GetData.GetListOfCustomerData(ds.Tables[0].Rows[i][9].ToString());
-                                obj.CustomerDataList = CustomerDataList;
-                            }
-                            else if (obj.ServId == "274")
-                            {
-                                obj.data = JsonConvert.DeserializeObject<List<data>>(obj.Service_name);
-                                obj.CustomFlag = "RW";
-                                obj.Service_name = "حجز سكك حديد مصر";
-                            }
-                            obj.FieldName = GetData.ReturnFieldName(Convert.ToInt32(obj.ServId));
-                            BList.Billes.Add(obj);
-
+                            if (reader.Read())
+                                totalCount = reader.GetInt32(0);
                         }
-                        BList.TotalCount = int.Parse(ds.Tables[1].Rows[0][0].ToString());
-                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
                     }
-                    else
+                }
+
+                // Build Bills List
+                if (dtResult.Rows.Count > 0)
+                {
+                    foreach (DataRow row in dtResult.Rows)
                     {
-                        BList.TotalCount = 0;
-                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.NoDataFounded, 0, model.Language);
+                        Bill obj = new Bill();
 
+                        obj.RowNumber = row["RowNo"].ToString();
+                        obj.ClientPhone = row[5].ToString();
+                        obj.Balance_id = row[1].ToString();
+                        obj.Addedmoney = row[2].ToString();
+                        obj.Total_Amount = row[4].ToString();
+                        obj.Amount = (double.Parse(obj.Total_Amount) - double.Parse(obj.Addedmoney)).ToString();
+                        obj.ProviderFooter = row[11].ToString();
+
+                        obj.Service_name = row[7].ToString();
+                        obj.AddedTime = FormatDate(row[6]?.ToString());
+                        obj.Invoice_num = row[8].ToString();
+                        obj.ServId = row[10].ToString();
+
+                        // Client Name Logic
+                        if (obj.ServId == "7" || obj.ServId == "26" || obj.ServId == "29")
+                            obj.ClientName = "";
+                        else
+                            obj.ClientName = "عملية صحيحة "+Environment.NewLine+row[9].ToString();
+                        obj.ClientName =obj.ClientName + Environment.NewLine + "برقم مرجعي " + Environment.NewLine + row[12].ToString();
+                        // Special Logic
+                        if (obj.ServId == "180")
+                        {
+                            obj.CustomerDataList = GetData.GetListOfCustomerData(row[9].ToString());
+                        }
+
+                        else if (obj.ServId == "274")
+                        {
+                            obj.data = JsonConvert.DeserializeObject<List<data>>(obj.Service_name);
+                            obj.CustomFlag = "RW";
+                            obj.Service_name = "حجز سكك حديد مصر";
+                        }
+                        else
+                        {
+                            obj.FieldName = GetData.ReturnFieldName(int.Parse(obj.ServId));
+                        }
+
+                        BList.Billes.Add(obj);
                     }
 
-
+                    BList.TotalCount = totalCount;
+                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
                 }
                 else
                 {
                     BList.TotalCount = 0;
                     DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.NoDataFounded, 0, model.Language);
-
                 }
-
-                //}
-                //else
-                //{
-                //    BList.TotalCount = 0;
-                //    BList.Message = " بياناتك غير صحيحة !";
-                //    BList.Code = "-1";
-                //}
             }
-            catch (System.Exception ex)
+            catch (Exception)
             {
                 BList.TotalCount = 0;
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, model.Language);
             }
+
             BList.Message = DtMsg.Rows[0][1].ToString();
             BList.Code = DtMsg.Rows[0][0].ToString();
 
             return BList;
+        }
+        private string FormatDate(string input)
+        {
+            DateTime dt;
+            if (DateTime.TryParse(input, out dt) && dt != DateTime.MinValue)
+                return dt.ToString("dd/MM/yyyy hh:mm tt");
 
+            return input;
         }
 
         [Tokenization]
@@ -572,7 +596,7 @@ namespace MomknServices.Controllers
 
         [HttpPost]
         [Tokenization]
-        public BalanceList StatementSummary(StatementReq model)
+        public async Task<BalanceList> StatementSummary(StatementReq model)
         {
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
@@ -582,7 +606,7 @@ namespace MomknServices.Controllers
                 model.From = Convert.ToDateTime("01/01/1900");
                 model.To = Convert.ToDateTime("01/01/1900");
             }
-
+            DataSet ds = new DataSet();
             BalanceList BList = new BalanceList();
 
             try
@@ -592,9 +616,33 @@ namespace MomknServices.Controllers
                 //if (Validates.Authenticate(model.UserName, model.Password, model.CenterID, out UserId))
                 //{
 
+                using (SqlConnection connection = new SqlConnection(DB_Connection.DB_ConnectReplca()))
+                {
+                    using (SqlCommand command = new SqlCommand("GetSummaryBalanceReportPaging3", connection))
+                    {
+                        command.CommandType = CommandType.StoredProcedure;
+                        command.CommandTimeout = 150; // Set the timeout to 60 seconds or more
 
+                        // Add parameters
+                        command.Parameters.AddWithValue("@from", model.From);
+                        command.Parameters.AddWithValue("@to", model.To);
+                        command.Parameters.AddWithValue("@CenId", LoginedUser.AccountID);
+                        command.Parameters.AddWithValue("@ID", model.TransactionId);
+                        command.Parameters.AddWithValue("@Page", model.Page);
+                        command.Parameters.AddWithValue("@CountPage", model.CountPage);
 
-                DataSet ds = DB.ExecuteDataset(DB_Connection.DB_ConnectReplca(), "GetSummaryBalanceReportPaging", model.From, model.To, LoginedUser.AccountID, model.TransactionId, model.Page, model.CountPage);
+                        // Open the connection asynchronously
+                        await connection.OpenAsync();
+                        using (SqlDataAdapter adapter = new SqlDataAdapter(command))
+                        {
+                            await Task.Run(() => adapter.Fill(ds)); // Use Task.Run to execute the synchronous Fill method asynchronously
+                        }
+
+                    }
+                }
+
+                //DataSet ds = DB.ExecuteDataset(DB_Connection.DB_ConnectReplca(), "GetSummaryBalanceReportPaging",
+                //    model.From, model.To, LoginedUser.AccountID, model.TransactionId, model.Page, model.CountPage, 180);
 
 
 

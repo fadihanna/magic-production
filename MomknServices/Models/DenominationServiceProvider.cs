@@ -17,6 +17,8 @@ namespace MomknServices.Models
         public decimal ProviderAmount { get; set; }
         public int OldServiceId { get; set; }
         public bool ProviderHasFees { get; set; }
-     
+        public string NameAr { get; set; }
+        public int Partner { get; set; }
+
     }
 }

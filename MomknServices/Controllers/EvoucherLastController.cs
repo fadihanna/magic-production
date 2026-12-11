@@ -19,6 +19,10 @@ using System.Configuration;
 using System.Threading.Tasks;
 using System.Text;
 using Newtonsoft.Json;
+using System.Linq;
+using static MomknServices.Classes.Damen.CardDTO.CardDTO;
+using System.Net.Security;
+using System.Security.Cryptography;
 
 namespace MomknServices.Controllers
 {
@@ -217,7 +221,7 @@ namespace MomknServices.Controllers
                     //action_result = PSC[0] + "request_id=" + query_result + "&amount=" + Amount.ToString() + "&service_id=" + service_id_beee + "&user_name=" + PSC[2] + "&password=" + PSC[3] + "&terminalId=101";
                     //error = 2;
                     //PSC[0] = "";
-                    string BaseAddress = string.Format("http://localhost:8100/api/Momken/MomkenVoucher?networkId={0}&serviceID={1}&serviceAmount={2}&requestId={3}", network_id, service_id_beee, Amount, NewRequestId);
+                    string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/MomkenVoucher?networkId={0}&serviceID={1}&serviceAmount={2}&requestId={3}", network_id, service_id_beee, Amount, NewRequestId);
                     var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                     httpWebRequest.ContentType = "application/json";
@@ -228,7 +232,7 @@ namespace MomknServices.Controllers
                     string databaseRes = Convert.ToString(DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
                             "GetVoucherFromStock", service_id_beee, Amount, UserId, NewRequestId));
 
-                    if (!string.IsNullOrEmpty(databaseRes))
+                    if (!string.IsNullOrEmpty(databaseRes) && databaseRes != "No available voucher")
                     {
                         BulkVoucherResponse bulkVoucherResponse = JsonConvert.DeserializeObject<BulkVoucherResponse>(databaseRes);
 
@@ -282,7 +286,22 @@ namespace MomknServices.Controllers
                     {
                         if (network_id == "4")
                         {
-                            voucher = Khadamaty_Voucher(NewRequestId.ToString(), Amount);
+                             if (D.Partner == 4) // Khadamaty
+                            {
+                                voucher = Khadamaty_Voucher(NewRequestId.ToString(), Amount);
+                            }
+                            else if (D.Partner == 15) //Damen 
+                            {
+                                voucher = DamenAPI(network_id, Amount);
+                            }
+                            else if (D.Partner == 6)
+                            {
+                                voucher = FawryAPI(network_id, Amount);
+                            }
+                            else // Momken
+                            {
+                                voucher = MomkenAPI(network_id, Amount, service_id_beee);
+                            }
                         }
                         else
                         {
@@ -387,28 +406,45 @@ namespace MomknServices.Controllers
 
                     int service_id_beee = 0;
                     int code_reg = 0;
-
+                    
 
 
                     //if (Validates.Authenticate(UserName, Password, CenterID, out UserId))
                     //{
 
 
-
                     ServId = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetTopUpServId", "Voucher", get_network_name(network_id, 0)).ToString());
-
-                    D = DB_Denomination.GetDenominationsDetails(ServId, decimal.Parse(value), Service_ID);
+                 
+                    D = DB_Denomination.GetDenominationsDetailsPartner(ServId, decimal.Parse(value), Service_ID);
                     //DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, value, Service_ID));
-
+                    int[] numbers = new int[] {
+                                    31, 615, 43, 616, 32, 44,  617, 34, 46, 35, 38, 40,
+                                    1141, 1142, 1143, 1317, 1144, 10, 5, 6, 1316, 7, 8, 33,
+                                    632, 9, 3, 36, 37, 2, 39, 4, 41, /*42,45, 1369, 1318,*/ 566,
+                                    567, 47
+                                };
+                     
+                    BatchAccounts batchAccounts = new BatchAccounts();
+                    string batchAccountsFilePath = ConfigurationManager.AppSettings["VersionAccounts"];
+                    var resulbatchaccount = File.ReadAllText(batchAccountsFilePath);
+                    batchAccounts = JsonConvert.DeserializeObject<BatchAccounts>(resulbatchaccount);
+                    bool valid4 = batchAccounts.Accounts.Contains(int.Parse(LoginedUser.AccountID));
                     bool valid3 = ValidateSales(int.Parse(LoginedUser.AccountID));
+                   
+ 
                     //this is to disable 9 voucher
-                    if (D != null && D.ID != 0 && valid3 && D.ID != 39 && D.ID != 1003 && D.ID != 1011)
+                    if (D != null && D.ID != 0 && valid3 && !valid4   && D.ID != 615 && D.ID != 616 &&  D.ID != 39
+                        && D.ID != 1003 && D.ID != 1011 && D.ID != 2 && D.ID != 3 && D.ID != 5 && D.ID != 6 && D.ID != 7
+                        && D.ID != 8 && D.ID != 9 && D.ID != 1142 && D.ID != 1316 && D.ID != 1001 && D.ID != 1002 && D.ID != 1004
+                        && D.ID != 1005 && D.ID != 1006 && D.ID != 1007 && D.ID != 1008 && D.ID != 1009 && D.ID != 1010
+                        && D.ID != 1012 && D.ID != 1013 && D.ID != 1014 && D.ID != 1015 && D.ID != 1016 && D.ID != 1145
+                        && D.ID != 1319 && D.ID != 1322 && !numbers.Contains(D.ID))
                     {
                         DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                         DPC = DB_DenominationProviderConfiguration.GetDenominationProviderConfigurationDetails(D.ID);
                         try
                         {
-
+                          
                             Single Amount = 0;
                             decimal Amount_real = decimal.Parse(value);
 
@@ -420,11 +456,11 @@ namespace MomknServices.Controllers
                             service_id_beee = int.Parse(Service_ID);
                             error = 1;
                             string ID_ = return_serv_id(service_id_beee.ToString(), Amount.ToString(), get_network_name(network_id, 0));
+ 
                             error = 2;
-
-                            if (int.Parse(ID_) > 0)
+                             if (int.Parse(ID_) > 0)
                             {
-
+ 
                                 decimal cBalance = decimal.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString());
 
                                 if (Amount <= 0)
@@ -448,7 +484,7 @@ namespace MomknServices.Controllers
                                     if (D.Value <= cBalance)
                                     {
                                         int count = 1;
-
+ 
                                         //logger.Trace("=====================================================Begin Voucher===============================================================");
 
                                         query_result = 1;
@@ -458,7 +494,7 @@ namespace MomknServices.Controllers
 
                                         l.Request = "transaction_id=" + query_result + " & Amount=" + Amount + " & Provider=" + get_network_name(network_id, 0) + " & Service_ID=" + Service_ID;
                                         error = 3;
-
+ 
                                         if (query_result > 0)
                                         {
 
@@ -466,11 +502,12 @@ namespace MomknServices.Controllers
                                             //api.ApiAccountsAccountIdBalancesBalanceTypeIdRequestsRequestIdPost(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, 1, new Models.SwaggerModels.HoldBalanceModel(amount: (double)Amount_real));
 
                                             //if (network_id != "4")
-
+ 
                                             Inquiry_vouchers(query_result.ToString(), Amount.ToString(), service_id_beee.ToString(), network_id, D.ID, DS.ServiceProviderID, DPC != null ? DPC.Value : DS.ServiceProviderID.ToString(), UserId, NewRequestId);
                                             //else
+ 
                                             //    Inquiry_vouchers_we(query_result.ToString() + "v", Amount.ToString());
-
+ 
 
 
                                             response = voucher.Code + " " + voucher.Message;
@@ -491,13 +528,12 @@ namespace MomknServices.Controllers
                                                     echarge_log.Serial = voucher.Serial;
 
 
-                                                    ProviderTransactionId = voucher.ProviderTransactionId;
+                                                    // ProviderTransactionId = voucher.ProviderTransactionId;
                                                     providerId = voucher.ProviderId;
-
                                                     //To save in db
                                                     vou_no = voucher.Voucher_num;
                                                     serial_no = voucher.Serial;
-
+                                                    echarge_log.ProviderTransactionId = voucher.ProviderTransactionId;
 
                                                 }
                                                 catch (System.Exception)
@@ -542,13 +578,23 @@ namespace MomknServices.Controllers
 
 
                                                     }
-                                                    catch
-                                                    { }
+                                                    catch(System.Exception exp)
+                                                    {
+                                                        StringBuilder sb = new StringBuilder();
+                                                        var filePath = @"C:\DB\btech.txt";
+                                                        sb.Append(Environment.NewLine + " error 1>>> " + exp.Message.ToString() + exp.InnerException.ToString());
+                                                        File.AppendAllText(filePath, sb.ToString());
+                                                        sb.Clear();
+                                                     }
                                                 }
                                                 catch (System.Exception exp)
                                                 {
 
-
+                                                    StringBuilder sb = new StringBuilder();
+                                                    var filePath = @"C:\DB\btech.txt";
+                                                    sb.Append(Environment.NewLine + " error 2>>> " + exp.Message.ToString () + exp.InnerException.ToString());
+                                                     File.AppendAllText(filePath, sb.ToString());
+                                                    sb.Clear();
 
                                                     try
                                                     {
@@ -601,8 +647,8 @@ namespace MomknServices.Controllers
                                                 echarge_log.AddedTime = DateTime.Now.ToString();
                                                 echarge_log.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
 
-                                                if (network_id == "4")
-                                                    echarge_log.ProviderTransactionId = query_result.ToString();
+                                                //if (network_id == "4")
+                                                //    echarge_log.ProviderTransactionId = query_result.ToString();
 
                                                 //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
                                                 Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, Amount_real);
@@ -630,7 +676,7 @@ namespace MomknServices.Controllers
                                         }
                                         else
                                         {
-
+                                           
                                             DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
 
                                             echarge_log.Voucher_num = "-1";
@@ -715,7 +761,7 @@ namespace MomknServices.Controllers
             }
             catch (System.Exception ex)
             {
-
+                
                 if (DtMsg.Rows[0][0].ToString() == "200")
                 {
                     echarge_log.Message = "  من فضلك راجع اعادة طباعة الكروت لمتابعة تنفيذ الحركة :200";
@@ -765,9 +811,38 @@ namespace MomknServices.Controllers
             l.WriteLog();
             DB_Request.UpdateRequest(TransactionId, NewRequestId, "", RequestStatus, UserId);
             echarge_log.TransactionId = TransactionId;
-            echarge_log.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+            if (echarge_log.Service_name == "كارت المصرية WE")
+            {
+                echarge_log.Service_name = "كارت   WE";
+                echarge_log.serv_name = "كارت   WE";
 
+            }
+
+            echarge_log.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+            switch (D.Partner)
+            {
+                case 4:
+                    echarge_log.providerFooter = "powered by Khadamaty";
+
+                    break;
+                case 15:
+                    echarge_log.providerFooter = "powered by Damen";
+                    break;
+                case 6:
+                    echarge_log.providerFooter = "powered by Fawry"; break;
+                default:
+                    echarge_log.providerFooter = "powered by Momken"; break;
+            }
             echarge_log.Message = DtMsg.Rows[0][1].ToString();
+            string result = echarge_log.Serial
+    + Environment.NewLine
+    + "=================="
+    + Environment.NewLine
+    + "رقم مرجعي :"
+    + Environment.NewLine
+    + echarge_log.ProviderTransactionId;
+
+            echarge_log.Serial = result;
             echarge_log.Code = DtMsg.Rows[0][0].ToString();
             return echarge_log;
 
@@ -822,7 +897,7 @@ namespace MomknServices.Controllers
             _PaymentRequest.Amount = decimal.Parse(TotalAmount);
             _PaymentRequest.Fees = "0";
             _PaymentRequest.SenderTrans = RequestID;
-            string baseAddress = @"http://localhost:8100/api/Khadamaty/Payment";// PSC[0];
+            string baseAddress = @"http://45.240.88.121:8900/api/Khadamaty/Payment";// PSC[0];
             var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
             http.ContentType = "application/json";
@@ -843,17 +918,17 @@ namespace MomknServices.Controllers
 
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
-                    var res = streamReader.ReadToEnd();
+                    var res = streamReader.ReadToEnd(); //"{\"ServiceId\":356,\"KHDTransId\":85488429,\"SenderTransId\":\"147742935\",\"PaymentStatus\":\"Success\",\"Amount\":26.00,\"Fees\":0.00,\"NetAmount\":25.77,\"ServiceCount\":0,\"StatusCode\":1,\"Consumer\":null,\"Balance\":0.0,\"StatusDescription\":\"Success\",\"Fields\":[],\"Reciept\":{\"InvoiceId\":85488429,\"ServiceId\":356,\"PmtType\":\"VOCH\",\"ServiceName\":\"كوبون المصرية للاتصالات\",\"ProviderId\":1,\"ProviderName\":\"المصرية للإتصالات\",\"Categoryid\":0,\"AgentCode\":39872,\"AgentName\":\"ماجيك باي \",\"Totalprice\":26.0,\"Fees\":0.00,\"TotalAmount\":26.00,\"AddedTime\":\"2025-12-30T01:52:55.64\",\"ServiceCount\":1,\"Status\":1,\"Header\":null,\"InvoiceDescription\":\"للشحن اطلب # كود الشحن *555* لشحن أجدع شحنة أطلب *566*كود الشحن #\",\"Footer\":\"احجز تذكرة السكة الحديد من خدماتي\",\"Date\":\"2025/12/30\",\"Time\":\"1:52\",\"Fields\":[{\"SFId\":1723,\"FieldName\":\"سريال الكارت\",\"Value\":\"25122409010400\",\"FieldType\":1,\"Rank\":0},{\"SFId\":1724,\"FieldName\":\"كود الشحن\",\"Value\":\"0848588965093811\",\"FieldType\":18,\"Rank\":0},{\"SFId\":1725,\"FieldName\":\"تاريخ الصلاحية\",\"Value\":\"12/30/2027\",\"FieldType\":1,\"Rank\":0}]}}";//streamReader.ReadToEnd();
 
-                    responseString = new JavaScriptSerializer().Serialize(res).ToString();
-                    PaymentResponseMessage dataModel = JsonConvert.DeserializeObject<PaymentResponseMessage>(res);
-                    evoucherDetail.Code = (dataModel.StatusCode == 1) ? "200" : "-1";
-                    evoucherDetail.ProviderTransactionId = (!string.IsNullOrEmpty(dataModel.KHDTransId.ToString())) ? dataModel.KHDTransId.ToString() : "";
-                    evoucherDetail.Message = (!string.IsNullOrEmpty(dataModel.StatusDescription)) ? dataModel.StatusDescription : "";
-                    evoucherDetail.ReponseMessage = evoucherDetail.Code + " " + evoucherDetail.Message;
-                    evoucherDetail.Serial = dataModel.Reciept.Fields.Find(r => r.SFId == 1723).Value;
-                    evoucherDetail.Voucher_num = dataModel.Reciept.Fields.Find(r => r.SFId == 1724).Value;
-                    evoucherDetail.ProviderId = "0";
+                responseString = new JavaScriptSerializer().Serialize(res).ToString();
+                PaymentResponseMessage dataModel = JsonConvert.DeserializeObject<PaymentResponseMessage>(res);
+                evoucherDetail.Code = (dataModel.StatusCode == 1) ? "200" : "-1";
+                evoucherDetail.ProviderTransactionId = (!string.IsNullOrEmpty(dataModel.KHDTransId.ToString())) ? dataModel.KHDTransId.ToString() : "";
+                evoucherDetail.Message = (!string.IsNullOrEmpty(dataModel.StatusDescription)) ? dataModel.StatusDescription : "";
+                evoucherDetail.ReponseMessage = evoucherDetail.Code + " " + evoucherDetail.Message;
+                evoucherDetail.Serial = dataModel.Reciept.Fields.Find(r => r.SFId == 1723).Value;
+                evoucherDetail.Voucher_num = dataModel.Reciept.Fields.Find(r => r.SFId == 1724).Value;
+                evoucherDetail.ProviderId = "0";
                 }
                 //var res = "{\r\n  \"ServiceId\": 356,\r\n  \"KHDTransId\": 69641728,\r\n  \"SenderTransId\": \"20231116128\",\r\n  \"PaymentStatus\": \"Success\",\r\n  \"Amount\": 5,\r\n  \"Fees\": 0,\r\n  \"NetAmount\": 4.91,\r\n  \"ServiceCount\": 0,\r\n  \"StatusCode\": 1,\r\n  \"Consumer\": null,\r\n  \"Balance\": 0,\r\n  \"StatusDescription\": \"Success\",\r\n  \"Fields\": [],\r\n  \"Reciept\": {\r\n    \"InvoiceId\": 69641728,\r\n    \"ServiceId\": 356,\r\n    \"PmtType\": \"VOCH\",\r\n    \"ServiceName\": \"\u0643\u0648\u0628\u0648\u0646 \u0627\u0644\u0645\u0635\u0631\u064A\u0629 \u0644\u0644\u0627\u062A\u0635\u0627\u0644\u0627\u062A\",\r\n    \"ProviderId\": 1,\r\n    \"ProviderName\": \"\u0627\u0644\u0645\u0635\u0631\u064A\u0629 \u0644\u0644\u0625\u062A\u0635\u0627\u0644\u0627\u062A\",\r\n    \"Categoryid\": 0,\r\n    \"AgentCode\": 39872,\r\n    \"AgentName\": \"\u0645\u0627\u062C\u064A\u0643 \u0628\u0627\u064A \",\r\n    \"Totalprice\": 5,\r\n    \"Fees\": 0,\r\n    \"TotalAmount\": 5,\r\n    \"AddedTime\": \"2023-11-16T17:51:23.27\",\r\n    \"ServiceCount\": 1,\r\n    \"Status\": 3,\r\n    \"Header\": null,\r\n    \"InvoiceDescription\": \"\u0644\u0644\u0634\u062D\u0646 \u0627\u0637\u0644\u0628 # \u0643\u0648\u062F \u0627\u0644\u0634\u062D\u0646 555 \",\r\n    \"Footer\": \"\u0627\u062D\u062C\u0632 \u062A\u0630\u0643\u0631\u0629 \u0627\u0644\u0633\u0643\u0629 \u0627\u0644\u062D\u062F\u064A\u062F \u0645\u0646 \u062E\u062F\u0645\u0627\u062A\u064A\",\r\n    \"Date\": \"2023\",\r\n    \"Time\": \"17:51\",\r\n    \"Fields\": [\r\n      {\r\n        \"SFId\": 1723,\r\n        \"FieldName\": \"\u0633\u0631\u064A\u0627\u0644 \u0627\u0644\u0643\u0627\u0631\u062A\",\r\n        \"Value\": \"23110817033232\",\r\n        \"FieldType\": 1,\r\n        \"Rank\": 0\r\n      },\r\n      {\r\n        \"SFId\": 1724,\r\n        \"FieldName\": \"\u0643\u0648\u062F \u0627\u0644\u0634\u062D\u0646\",\r\n        \"Value\": \"0141347564975700\",\r\n        \"FieldType\": 18,\r\n        \"Rank\": 0\r\n      },\r\n      {\r\n        \"SFId\": 1725,\r\n        \"FieldName\": \"\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0629\",\r\n        \"Value\": \"2025\",\r\n        \"FieldType\": 1,\r\n        \"Rank\": 0\r\n      }\r\n    ]\r\n  }\r\n}";
                 //responseString = new JavaScriptSerializer().Serialize(res).ToString();
@@ -880,7 +955,271 @@ namespace MomknServices.Controllers
             return serv_id;
 
         }
+        private EvoucherDetail MomkenAPI(string network_id, string Amount, string service_id_beee)
+        {
+            string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/MomkenVoucher?networkId={0}&serviceID={1}&serviceAmount={2}&requestId={3}", network_id, service_id_beee, Amount, NewRequestId);
+            var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+            httpWebRequest.ContentType = "application/json";
+            httpWebRequest.Method = "GET";
+            httpWebRequest.Timeout = 120000;
+            HttpStatusCode statusCode;
+            var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+            statusCode = httpResponse.StatusCode;
+
+            using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+            {
+                response = streamReader.ReadToEnd();
+
+                JObject o = JObject.Parse(response);
+                voucher.ReponseMessage = response;
+                if (o["code"].ToString() == "200")
+                {
+                    voucher.Code = "200";
+                    try
+                    {
+                        voucher.Voucher_num = o["pin"].ToString();
+                        voucher.Serial = o["serialNumber"].ToString();
+                        if ((o["providerTransactionID"] != null))
+                            voucher.ProviderTransactionId = o["providerTransactionID"].ToString();
+                        else
+                            voucher.ProviderTransactionId = "";
+                        voucher.ProviderId = o["providerID"].ToString();
+                        voucher.Message = o["message"].ToString();
+
+                    }
+                    catch (System.Exception)
+                    {
+                        error = 4;
+                        voucher.Code = "-1";
+                        voucher.Voucher_num = "-1";
+                        voucher.Serial = "-1";
+                    }
+                }
+                else
+                {
+                    voucher.Code = o["code"].ToString();
+                    voucher.Voucher_num = "-1";
+                    voucher.Serial = "-1";
+                }
+            }
+            return voucher;
+        }
+
+        private EvoucherDetail DamenAPI(string network_id, string Amount)
+        {
+            string servID = string.Empty;
+            string requestName = string.Empty;
 
 
+            switch (network_id)
+            {
+                case "3":
+                    servID = "1815";
+                    requestName = "etisalat_pay";
+                    break;
+                case "4":
+                    servID = "2218";
+                    requestName = "voucher_pay";
+                    break;
+                default:
+                    throw new Exception("Invalid networkId");
+            }
+
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+
+            var requestBody = new Classes.Damen.CardDTO.CardDTO.DamenCardRequestRoot
+            {
+                ser_id = servID,
+                request_type = "P",
+                request_name = requestName,
+                entity_transaction_id = NewRequestId.ToString(), // Ensure unique transaction IDs for each request
+                serviceDataFileds = new ServiceDataFileds
+                {
+                    quantity = 1,
+                    amount = decimal.Parse(Amount),
+                    service_charge = 0
+                }
+            };
+            var jsonRequest = new JavaScriptSerializer().Serialize(requestBody);
+            var httpWebRequest = (HttpWebRequest)WebRequest.Create("http://45.240.88.121:8900/api/Damen/GenerateCard");
+            httpWebRequest.ContentType = "application/json";
+            httpWebRequest.Method = "POST";
+            httpWebRequest.Timeout = 120000;
+
+            using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+            {
+                streamWriter.Write(jsonRequest);
+                streamWriter.Flush();
+            }
+
+            var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+            using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+            {
+                response = streamReader.ReadToEnd();
+                var log_in = new JavaScriptSerializer().Deserialize<DamenCardResponseRoot>(response);
+                try
+                {
+                    if (log_in?.result?.userServiceDataFileds != null)
+                    {
+
+                        voucher.ReponseMessage = response;
+                        voucher.Voucher_num = log_in.result.userServiceDataFileds.pin_code;
+                        voucher.Serial = log_in.result.userServiceDataFileds.serial_number;
+                        voucher.ProviderId = "0";
+                        voucher.ProviderTransactionId = log_in.result.formatedReferance_id;
+                        voucher.Message = log_in.status.msg.UserMessageAr;
+                        voucher.Code = log_in.status?.level == "0" ? "200" : log_in.status?.code;
+
+
+                    }
+
+                }
+                catch (System.Exception)
+                {
+
+                    error = 4;
+                    voucher.Code = "-1";
+                    voucher.Voucher_num = "-1";
+                    voucher.Serial = "-1";
+                }
+            }
+            return voucher;
+
+        }
+        public static string DecryptVoucher(string base64Key, string encryptedValue)
+        {
+            const string algorithm = "TripleDES";
+
+            byte[] key = Convert.FromBase64String(base64Key);
+            byte[] cipherBytes = Convert.FromBase64String(encryptedValue);
+
+            using (var tdes = TripleDES.Create())
+            {
+                tdes.Key = key;
+                tdes.Mode = CipherMode.ECB;
+                tdes.Padding = PaddingMode.PKCS7;
+
+                using (var decryptor = tdes.CreateDecryptor())
+                {
+                    byte[] decodedBytes = decryptor.TransformFinalBlock(cipherBytes, 0, cipherBytes.Length);
+                    return Encoding.UTF8.GetString(decodedBytes);
+                }
+            }
+        }
+        private EvoucherDetail FawryAPI(string network_id, string Amount)
+        {
+            try
+            {
+                ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(delegate { return true; });
+
+                string paymentId = NewRequestId.ToString() + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy");
+                var pmtid = DateTime.Now.ToString("yyyyMMddhhmmss");
+                Guid newGuid = Guid.NewGuid();
+                string requestId = newGuid.ToString();
+
+                var PaymentURLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/FawryCSPPaymentVoucher");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(PaymentURLAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 180000;
+
+                var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                {
+                    requestId = requestId,
+                    billTypeCode = "106", // يمكنك استخدام billTypCode مباشرة
+                    asyncRequestId = requestId,
+                    amount = Amount,
+                    billingAcct = "",
+                    paymentId = paymentId
+                };
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+                    streamWriter.Write(json);
+                }
+
+                using (var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse())
+                {
+                    using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                    {
+                        string response = streamReader.ReadToEnd();  //"{\"Response\":{\"SignonRs\":{\"ServerDt\":\"2025-12-30T15:41:34.164\",\"Language\":\"ar-eg\",\"SignonProfile\":{\"Sender\":\"MAGICPAY\",\"Receiver\":\"MAGICPAY_INT\",\"MsgCode\":\"PmtAddRs\",\"Version\":\"V1.0\"}},\"PaySvcRs\":{\"RqUID\":\"7364156b-0f38-4b9e-bb87-c0b4e1fa1e68\",\"AsyncRqUID\":\"904d6e1d-737f-48a9-8263-016c58371de8\",\"MsgRqHdr\":{\"NetworkTrnInfo\":{\"OriginatorCode\":\"MAGICPAY\",\"TerminalId\":\"14055434\"},\"ClientTerminalSeqId\":\"147827585630712-12302025\",\"CustomProperties\":{\"CustomProperty\":[{\"Key\":\"Func_Id\",\"Value\":\"10100001\"},{\"Key\":\"CustRefNum\",\"Value\":\"100223986341\"},{\"Key\":\"Trxn_Id\",\"Value\":\"6c891c17-bbe8-4bd1-8\"},{\"Key\":\"TrxDate\",\"Value\":\"Tue Dec 30 15:41:33.613 EET 2025\"},{\"Key\":\"Resp_Desc\",\"Value\":\"Success\"},{\"Key\":\"Req_Id\",\"Value\":\"2db62283-5cb4-4b08-a\"},{\"Key\":\"Original_Amount\",\"Value\":\"13.0\"}]}},\"Status\":{\"StatusCode\":200,\"Severity\":\"Info\",\"StatusDesc\":\"Success.\"},\"PmtAddRs\":{\"PmtInfoVal\":[{\"status\":{\"StatusCode\":200,\"Severity\":\"Info\",\"StatusDesc\":\"Success.\"},\"PmtTransId\":[{\"PmtId\":\"2db62283-5cb4-4b08-ade2-1481b9062f12\",\"PmtIdType\":\"FPTN\",\"CreatedDt\":\"2025-12-30T15:41:34.024\"},{\"PmtId\":\"6c891c17-bbe8-4bd1-8c5d-d32528dd1282\",\"PmtIdType\":\"BNKPTN\",\"CreatedDt\":\"2025-12-30T15:41:33.613\"},{\"PmtId\":\"6000747729291\",\"PmtIdType\":\"BNKDTN\",\"CreatedDt\":\"2025-12-30T15:41:33.739\"},{\"PmtId\":\"100223986341\",\"PmtIdType\":\"FCRN\",\"CreatedDt\":\"2025-12-30T15:41:33.613\"}],\"PmtInfo\":{\"CorrelationUID\":\"6c891c17-bbe8-4bd1-8c5d-d32528dd1282\",\"BillingAcct\":\"25092517041043\",\"BillTypeCode\":106,\"BankId\":\"MAGICPAY\",\"PmtType\":\"VOCH\",\"DeliveryMethod\":\"INT\",\"CurAmt\":{\"Amt\":13.00,\"CurCode\":\"EGP\"},\"FeesAmt\":{\"Amt\":0.00,\"CurCode\":\"EGP\"},\"DepAccIdFrom\":{\"AcctId\":\"14055434\",\"AcctType\":\"Default\",\"AcctCur\":\"EGP\",\"Balance\":{\"balance\":5096745.03,\"CurCode\":\"EGP\"}},\"PmtMethod\":\"Cash\",\"PrcDt\":\"2016-07-24\"},\"VouchInfo\":{\"VouchSN\":\"25092517041043\",\"VouchPIN\":\"GNXNfGda5wfOTtwyht/BfPeRhqmVZPKg\",\"VouchExpDt\":\"2027-12-30\",\"VouchDesc\":null}}]}}}}";
+
+                var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.CSPPaymentResVoucherDTO.CSPPaymentResRoot();
+                fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.CSPPaymentResVoucherDTO.CSPPaymentResRoot>(response);
+
+                if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                {
+                    var paymentInfo = fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal.FirstOrDefault();
+
+                    if (paymentInfo != null)
+                    {
+                        voucher = new EvoucherDetail
+                        {
+                            Voucher_num = paymentInfo.VouchInfo.VouchPIN,
+                            Serial = paymentInfo.VouchInfo.VouchSN,
+                            // استخدام PmtIdType FCRN للحصول على ProviderTransactionId
+                            ProviderTransactionId = paymentInfo.PmtTransId
+                                ?.Where(x => x.PmtIdType == "FCRN")
+                                ?.FirstOrDefault()
+                                ?.PmtId,
+                            // في حالة عدم وجود log_in في هذا السياق، يمكنك استخدام رسالة من الرد
+                            Message = "Success", // يمكن تغييرها حسب الحاجة
+                            Code = "200",
+                            ProviderId = "0"
+                        };
+
+                        // فك تشفير رقم الفاتورة إذا لزم الأمر
+                        try
+                        {
+                            voucher.Voucher_num = DecryptVoucher("v5gqV0WobnCniZ3EMQSGUVgmJSOzrv28", paymentInfo.VouchInfo.VouchPIN);
+                        }
+                        catch (Exception ex)
+                        {
+                            // يمكنك تسجيل الخطأ هنا
+                            Console.WriteLine($"Error decrypting voucher: {ex.Message}");
+                        }
+
+                        // معلومات إضافية يمكنك استخدامها إذا لزم الأمر
+                        var correlationUID = paymentInfo.PmtInfo.CorrelationUID;
+                        var amount = paymentInfo.PmtInfo.CurAmt.Amt;
+                        var currency = paymentInfo.PmtInfo.CurAmt.CurCode;
+                    }
+                }
+                else
+                {
+                    // التعامل مع حالة الخطأ
+                    voucher = new EvoucherDetail
+                    {
+                        Message = fawryPaymentres?.Response?.PaySvcRs?.Status?.StatusDesc ?? "Unknown error",
+                        Code = fawryPaymentres?.Response?.PaySvcRs?.Status?.StatusCode.ToString() ?? "500"
+                    };
+                }
+
+                return voucher;
+            }
+                }
+            }
+            catch (WebException ex)
+            {
+                // التعامل مع استثناءات الشبكة
+                return new EvoucherDetail
+                {
+                    Message = $"Network error: {ex.Message}",
+                    Code = "500"
+                };
+            }
+            catch (Exception ex)
+            {
+                // التعامل مع الاستثناءات العامة
+                return new EvoucherDetail
+                {
+                    Message = $"Error: {ex.Message}",
+                    Code = "500"
+                };
+            }
+        }
     }
 }
+

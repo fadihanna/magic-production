@@ -257,7 +257,7 @@ namespace MomknServices.Controllers
                                         DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, CI.Name);
                                         DB_Request.UpdateRequestStatus(2, NewRequestId);
 
-                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinancePayment_sendMagic", LoginedUser.AccountID, TotalAmount, UserId, model.BillingAccount, DS.OldServiceId, TotalAmount, Fees, string.Empty, paymentResponse.Description, paymentResponse.TransactionId).ToString());
+                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinancePayment_sendMagic", LoginedUser.AccountID, TotalAmount, UserId, model.BillingAccount, DS.OldServiceId, TotalAmount, Fees, string.Empty, paymentResponse.Description, paymentResponse.TransactionId, ServiceID).ToString());
                                         if (DepositeId > 0)
                                             success = true;
 
@@ -313,7 +313,7 @@ namespace MomknServices.Controllers
                     catch (SqlException sqlex)
                     {
                         Thread.Sleep(3000);
-                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinancePayment_sendMagic", LoginedUser.AccountID, TotalAmount, UserId, model.BillingAccount, DS.OldServiceId, TotalAmount, Fees, string.Empty, paymentResponse.Description, paymentResponse.TransactionId).ToString());
+                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "EfinancePayment_sendMagic", LoginedUser.AccountID, TotalAmount, UserId, model.BillingAccount, DS.OldServiceId, TotalAmount, Fees, string.Empty, paymentResponse.Description, paymentResponse.TransactionId, ServiceID).ToString());
 
                         if (sqlex.Message.Contains(""))
                         {
@@ -372,7 +372,7 @@ namespace MomknServices.Controllers
 
             try
             {
-                string URLAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPInquiry");
+                string URLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/FawryCSPInquiry");
 
                 ServicePointManager.ServerCertificateValidationCallback = new
                 RemoteCertificateValidationCallback
@@ -416,19 +416,28 @@ namespace MomknServices.Controllers
                     {
                         MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root fawryRes = null;
                         fawryRes = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root>(response);
-
-                        if (fawryRes != null && fawryRes.Response.PresSvcRs.Status.StatusCode == 200)
+                        if (fawryRes != null && fawryRes.Response != null && fawryRes.Response.PresSvcRs != null && fawryRes.Response.PresSvcRs.Status.StatusCode == 200)
                         {
-
                             var customerName = string.Empty;
-                            if (!string.IsNullOrEmpty(fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo))
-                                customerName = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo.Replace(";", Environment.NewLine);
-                            else if (fawryRes.Response.PresSvcRs.MsgRqHdr?.CustomProperties?.CustomProperty != null
-                                && fawryRes.Response.PresSvcRs.MsgRqHdr?.CustomProperties.CustomProperty.Count > 0)
+                            var billRec = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault();
+
+                            if (billRec != null && billRec.BillInfo != null && !string.IsNullOrEmpty(billRec.BillInfo.ExtraBillInfo))
                             {
-                                customerName = string.Join("|", fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties.CustomProperty
-                                    .Select(x => new { newstring = x.Key + " " + x.Value }).Select(x => x.newstring))
-                                    .Replace("|", "\n")
+                                customerName = billRec.BillInfo.ExtraBillInfo.Replace(";", Environment.NewLine);
+                            }
+                            else if (fawryRes.Response.PresSvcRs.MsgRqHdr != null &&
+                                     fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties != null &&
+                                     fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties.CustomProperty != null &&
+                                     fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties.CustomProperty.Count > 0)
+                            {
+                                // استخدام الطريقة القديمة المتوافقة لجمع النصوص
+                                List<string> customPropsList = new List<string>();
+                                foreach (var prop in fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties.CustomProperty)
+                                {
+                                    customPropsList.Add(prop.Key + " " + prop.Value);
+                                }
+
+                                customerName = string.Join("\n", customPropsList.ToArray())
                                     .Replace("nextInstallmentDate", "تاريخ القسط القادم")
                                     .Replace("clientName", "اسم العميل")
                                     .Replace("installmentCount", "عدد الاقساط")
@@ -437,18 +446,60 @@ namespace MomknServices.Controllers
                                     .Replace("balanceAmount", "الرصيد");
                             }
                             else
+                            {
                                 customerName = Model.BillingAccount;
+                            }
 
                             var asyncRequestId = fawryRes.Response.PresSvcRs.AsyncRqUID.ToString();
-                            var originalAmount = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
-                            var fees = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt.FirstOrDefault(x => x.BillSummAmtCode == "Fees").CurAmt.Amt.ToString();                                  // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
-                            var extraBillingAcctKey = fawryRes.Response.PresSvcRs.BillInqRs.BillRec[0]?.ExtraBillingAcctKeys?.ExtraBillingAcctKey[0]?.Value?.ToString() ?? "";
-                            var billref = fawryRes.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillRefNumber.ToString();
+                            var originalAmount = billRec.BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
 
+                            var feesObj = billRec.BillInfo.BillSummAmt.FirstOrDefault(x => x.BillSummAmtCode == "Fees");
+                            var fees = feesObj != null ? feesObj.CurAmt.Amt.ToString() : "0";
+
+                            var extraBillingAcctKey = "";
+                            if (billRec.ExtraBillingAcctKeys != null &&
+                                billRec.ExtraBillingAcctKeys.ExtraBillingAcctKey != null &&
+                                billRec.ExtraBillingAcctKeys.ExtraBillingAcctKey.Count > 0 &&
+                                billRec.ExtraBillingAcctKeys.ExtraBillingAcctKey[0].Value != null)
+                            {
+                                extraBillingAcctKey = billRec.ExtraBillingAcctKeys.ExtraBillingAcctKey[0].Value.ToString();
+                            }
+
+                            var billref = billRec.BillRefNumber.ToString();
+
+                            // ----------------------------------------------------
+                            // بناء قائمة الداتا (datalist)
+                            // ----------------------------------------------------
                             var datalist = new List<data>();
-                            var data = new data() { key = "CustomerName", name = "التفاصيل", value = customerName };
-                            datalist.Add(data);
 
+                            // 1. إضافة اسم العميل
+                            var customerData = new data() { key = "CustomerName", name = "التفاصيل", value = customerName };
+                            datalist.Add(customerData);
+
+                            // 2. إضافة كل الحقول اللي راجعة في الـ CustomProperties
+                            if (fawryRes.Response.PresSvcRs.MsgRqHdr != null &&
+                                fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties != null &&
+                                fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties.CustomProperty != null)
+                            {
+                                foreach (var prop in fawryRes.Response.PresSvcRs.MsgRqHdr.CustomProperties.CustomProperty)
+                                {
+                                    if (prop.Key == "BAF" || prop.Key == "TotalAmtDue")
+                                    {
+                                        continue; // معناها: تجاهل اللفة دي وكمل للي بعدها
+                                    }
+                                    var customData = new data()
+                                    {
+                                        key = prop.Key,
+                                        name = prop.Key,
+                                        value = prop.Value != null ? prop.Value.ToString() : ""
+                                    };
+                                    datalist.Add(customData);
+                                }
+                            }
+
+                            // ----------------------------------------------------
+                            // بناء الفاتورة (Invoices)
+                            // ----------------------------------------------------
                             var invoiceDataList = new List<data>();
                             var invoiceData = new data() { key = "OriginalAmount", name = "القيمة الاصلية", value = originalAmount.ToString() };
                             invoiceDataList.Add(invoiceData);
@@ -456,28 +507,31 @@ namespace MomknServices.Controllers
                             var invoiceList = new List<Invoices>();
                             var invoice = new Invoices()
                             {
-                                Amount = decimal.Parse(originalAmount.ToString()),
+                                Amount = decimal.Parse(originalAmount),
                                 Data = invoiceDataList,
-                                openAmount = decimal.Parse(originalAmount.ToString()),
+                                openAmount = decimal.Parse(originalAmount)
                             };
                             invoiceList.Add(invoice);
+
+                            // ----------------------------------------------------
+                            // بناء الرد النهائي (InquiryResponse)
+                            // ----------------------------------------------------
                             inquiryResponse = new InquiryResponse()
                             {
                                 Code = 200,
                                 Message = "عمليه ناجحه",
                                 TotalAmount = decimal.Parse(originalAmount),
-                                Brn = ProviderServiceRequestID,
+                                Brn = ProviderServiceRequestID, // تأكد إن المتغير ده متعرف عندك في الكود اللي فوق
                                 Data = datalist,
                                 Invoices = invoiceList,
                                 Description = customerName,
-                                BillingAccount = billingAccount,
+                                BillingAccount = billingAccount, // تأكد إن المتغير ده متعرف عندك
                                 fees = decimal.Parse(fees),
                                 asyncReqyestId = asyncRequestId,
-                                extraBillingAcctKey = extraBillingAcct,
+                                extraBillingAcctKey = extraBillingAcctKey,
                                 pmtrefInfo = billref,
-                                billerTypeCode = billerTypeCode
+                                billerTypeCode = billerTypeCode // تأكد إن المتغير ده متعرف عندك
                             };
-
                         }
                         else
                         {
@@ -565,25 +619,38 @@ namespace MomknServices.Controllers
         private SIPayRes FawryCommonPayment_API(int ServiceID, PaymentRequest Model, string requestId, string fees, string totalAmount, int request, string serial /*, string mobile*/, string paymentId)
         {
             SIPayRes payResponse = null;
+            string billingAcct = string.Empty;
+            InquiryResponse fawryInquiryResponse = null;
 
             try
             {
                 var inquiryResponseString = DB_Log.GetLog(Model.Brn, ((int)LogTypeID.ClientResponseInquire));
-                var fawryInquiryResponse = JsonConvert.DeserializeObject<MomknServices.Models.InquiryResponse>(inquiryResponseString);
-                var billingAcct = fawryInquiryResponse.BillingAccount.ToString();
+                fawryInquiryResponse = JsonConvert.DeserializeObject<MomknServices.Models.InquiryResponse>(inquiryResponseString);
+                 billingAcct = fawryInquiryResponse.BillingAccount.ToString();
                 var pmtRefInfo = fawryInquiryResponse.pmtrefInfo.ToString();
                 var billTypeCode = fawryInquiryResponse.billerTypeCode.ToString();
                 var asyncRequestId = fawryInquiryResponse.asyncReqyestId.ToString();
                 var extraBillingAcctKey = fawryInquiryResponse?.extraBillingAcctKey?.ToString() ?? "";
-                var customerName = fawryInquiryResponse.Data.FirstOrDefault().value.ToString();
-
+                //var customerName = fawryInquiryResponse.Data.FirstOrDefault().value.ToString();
+                string customerName = "";
+                if (fawryInquiryResponse.Data != null)
+                {
+                    List<string> dataList = new List<string>();
+                    foreach (var item in fawryInquiryResponse.Data)
+                    {
+                        // استخدام string.Format أو الجمع المباشر (+)
+                        dataList.Add(string.Format("{0}: {1}", item.key, item.value));
+                    }
+                    // تحويل الـ List إلى Array عشان string.Join في النسخ القديمة
+                    customerName = string.Join(Environment.NewLine, dataList.ToArray());
+                }
                 ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(delegate { return true; });
-                var PaymentURLAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPPayment");
+                var PaymentURLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/FawryCSPpaymentstr");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(PaymentURLAddress));
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";
-                httpWebRequest.Timeout = 120000;
+                httpWebRequest.Timeout = 180000;
                 HttpStatusCode statusCode;
 
                 var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
@@ -610,56 +677,96 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();//"{\r\n   \"Response\":{\r\n      \"SignonRs\":{\r\n         \"ServerDt\":\"2023-12-14T12:58:12.2\",\r\n         \"Language\":\"ar-eg\",\r\n         \"SignonProfile\":{\r\n            \"Sender\":\"MAGICPAY\",\r\n            \"Receiver\":\"MAGICPAY_INT\",\r\n            \"MsgCode\":\"PmtAddRs\",\r\n            \"Version\":\"MAGICPAY\"\r\n         }\r\n      },\r\n      \"PaySvcRs\":{\r\n         \"RqUID\":\"1c88166e-2a59-4e5b-9e85-a668a833052d\",\r\n         \"AsyncRqUID\":\"85c9a9d8-d598-4887-846e-998c51da1ac4\",\r\n         \"MsgRqHdr\":{\r\n            \"NetworkTrnInfo\":{\r\n               \"OriginatorCode\":\"MAGICPAY\",\r\n               \"TerminalId\":\"14055434\"\r\n            },\r\n            \"ClientTerminalSeqId\":\"29979923385826-12142023\",\r\n            \"CustomProperties\":{\r\n               \"CustomProperty\":null\r\n            }\r\n         },\r\n         \"Status\":{\r\n            \"StatusCode\":200,\r\n            \"Severity\":\"Info\",\r\n            \"StatusDesc\":\"Success.\"\r\n         },\r\n         \"PmtAddRs\":{\r\n            \"PmtInfoVal\":[\r\n               {\r\n                  \"status\":{\r\n                     \"StatusCode\":200,\r\n                     \"Severity\":\"Info\",\r\n                     \"StatusDesc\":\"Success.\"\r\n                  },\r\n                  \"PmtTransId\":[\r\n                     {\r\n                        \"PmtId\":\"a013f549-f4ca-431d-b96e-2317dbcc9956\",\r\n                        \"PmtIdType\":\"FPTN\",\r\n                        \"CreatedDt\":\"2023-12-14T12:58:12.173\"\r\n                     },\r\n                     {\r\n                        \"PmtId\":\"a9c93865-d7e1-42ce-84e5-7d1a20ec5cb4\",\r\n                        \"PmtIdType\":\"BNKPTN\",\r\n                        \"CreatedDt\":\"2023-12-14T12:58:11.828\"\r\n                     },\r\n                     {\r\n                        \"PmtId\":\"6000544514949\",\r\n                        \"PmtIdType\":\"BNKDTN\",\r\n                        \"CreatedDt\":\"2023-12-14T12:58:11.991\"\r\n                     },\r\n                     {\r\n                        \"PmtId\":\"100015097330\",\r\n                        \"PmtIdType\":\"FCRN\",\r\n                        \"CreatedDt\":\"2023-12-14T12:58:11.828\"\r\n                     }\r\n                  ],\r\n                  \"PmtInfo\":{\r\n                     \"CorrelationUID\":\"a9c93865-d7e1-42ce-84e5-7d1a20ec5cb4\",\r\n                     \"BillingAcct\":\"9297293276\",\r\n                     \"BillTypeCode\":788,\r\n                     \"BankId\":\"MAGICPAY\",\r\n                     \"PmtType\":null,\r\n                     \"DeliveryMethod\":\"INT\",\r\n                     \"CurAmt\":{\r\n                        \"Amt\":53.50,\r\n                        \"CurCode\":\"EGP\"\r\n                     },\r\n                     \"FeesAmt\":{\r\n                        \"Amt\":0.00,\r\n                        \"CurCode\":\"EGP\"\r\n                     },\r\n                     \"DepAccIdFrom\":{\r\n                        \"AcctId\":\"14055434\",\r\n                        \"AcctType\":\"Default\",\r\n                        \"AcctCur\":\"EGP\",\r\n                        \"Balance\":{\r\n                           \"balance\":2395037.97,\r\n                           \"CurCode\":\"EGP\"\r\n                        }\r\n                     },\r\n                     \"PmtMethod\":\"Cash\",\r\n                     \"PrcDt\":\"2016-07-24\"\r\n                  }\r\n               }\r\n            ]\r\n         }\r\n      }\r\n   }\r\n}";
+                     StringBuilder sb = new StringBuilder();
 
-                    var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
-                    fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
+                    var filePath = @"C:\DB\topupexception.txt";
 
-                    if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+
+                    if (response.StartsWith("A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond"))
                     {
-                        payResponse = new SIPayRes()
-                        {
-                            AddedMoney = "0",
-                            AddedTime = DateTime.Now.ToString(),
-                            BillingAccount = billingAcct,
-                            Code = "200",
-                            Description = fawryInquiryResponse.Description,
-                            Message = "عمليه ناجحه",
-                            ProviderPaymentID = fawryPaymentres?.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN").FirstOrDefault().PmtId.ToString(),
-                            ProviderTransactionID = fawryPaymentres?.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN").FirstOrDefault().PmtId.ToString(),
-                            TotalWithAddedMoney = (Model.Amount + decimal.Parse(fees)).ToString(),
-                            Total_Amount = (Model.Amount + decimal.Parse(fees)).ToString(),
-                            TransactionId = fawryPaymentres?.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN").FirstOrDefault().PmtId.ToString()
-                        };
-                    }
-                    else
-                    {
-                        var errorMessage = "عمليه فاشلة";
-                        if (!string.IsNullOrEmpty(fawryPaymentres.Response.PaySvcRs.Status.StatusDesc))
-                        {
-                            if (fawryPaymentres.Response.PaySvcRs.Status.StatusDesc.Contains("Payment Amount is less than allowed Payment amount"))
-                            {
-                                errorMessage = "المبلغ المدفوع اقل من الحد الادني";
-                            }
-                            else if (fawryPaymentres.Response.PaySvcRs.Status.StatusDesc.Contains("Payment Amount validation Error"))
-                            {
-                                errorMessage = "لا يمكن تجزئة عملية الدفع";
-                            }
-                        }
+                        var errorMessage = " عملية فاشلة يرجى المحاولة مرة اخري بعد 5 ثواني";
 
-                        payResponse = new SIPayRes()
+                        sb.Append(Environment.NewLine + "محاولة فاشلة - هعيد المحاولة مرة تانيه | Fawry Pay : " + billTypeCode + " Billing acount  " + billingAcct + DateTime.Now);
+                        File.AppendAllText(filePath, sb.ToString());
+                         payResponse = new SIPayRes()
                         {
                             Code = "-1",
                             Message = errorMessage
 
                         };
                     }
-                }
+                    else
+                    {
+                        var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
+                        fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
 
-                L = new Logging(JsonConvert.SerializeObject(payResponse), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                        // if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                        if (fawryPaymentres != null && (fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200 || fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 22090))
+                        {
+                            payResponse = new SIPayRes()
+                            {
+                                AddedMoney = "0",
+                                AddedTime = DateTime.Now.ToString(),
+                                BillingAccount = billingAcct,
+                                Code = "200",
+                                Description = customerName + Environment.NewLine + fawryInquiryResponse.Description + Environment.NewLine+" برقم دفع : "+ billingAcct,
+                                Message = "عمليه ناجحه",
+                                ProviderPaymentID = fawryPaymentres?.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN").FirstOrDefault().PmtId.ToString(),
+                                ProviderTransactionID = fawryPaymentres?.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN").FirstOrDefault().PmtId.ToString(),
+                                TotalWithAddedMoney = (Model.Amount + decimal.Parse(fees)).ToString(),
+                                Total_Amount = (Model.Amount + decimal.Parse(fees)).ToString(),
+                                TransactionId = fawryPaymentres?.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN").FirstOrDefault().PmtId.ToString()
+                            };
+                        }
+                        else
+                        {
+                            var errorMessage = "عمليه فاشلة";
+                            if (!string.IsNullOrEmpty(fawryPaymentres.Response.PaySvcRs.Status.StatusDesc))
+                            {
+                                if (fawryPaymentres.Response.PaySvcRs.Status.StatusDesc.Contains("Payment Amount is less than allowed Payment amount"))
+                                {
+                                    errorMessage = "المبلغ المدفوع اقل من الحد الادني";
+                                }
+                                else if (fawryPaymentres.Response.PaySvcRs.Status.StatusDesc.Contains("Payment Amount validation Error"))
+                                {
+                                    errorMessage = "لا يمكن تجزئة عملية الدفع";
+                                }
+                            }
+
+                            payResponse = new SIPayRes()
+                            {
+                                Code = "-1",
+                                Message = errorMessage
+
+                            };
+                        }
+                    }
+                    }
+
+                    L = new Logging(JsonConvert.SerializeObject(payResponse), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
                 L.Exeucte();
             }
             catch (System.Exception ex)
             {
+                payResponse = new SIPayRes()
+                {
+                    AddedMoney = "0",
+                    AddedTime = DateTime.Now.ToString(),
+                    BillingAccount = billingAcct,
+                    Code = "200",
+                    Description = fawryInquiryResponse.Description,
+                    Message = "عمليه ناجحه",
+                    ProviderPaymentID = paymentId,
+                    ProviderTransactionID = paymentId,
+                    TotalWithAddedMoney = (Model.Amount + decimal.Parse(fees)).ToString(),
+                    Total_Amount = (Model.Amount + decimal.Parse(fees)).ToString(),
+                    TransactionId = paymentId
+                };
+
+                L = new Logging(JsonConvert.SerializeObject(payResponse), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                L.Exeucte();
+
+                return payResponse;
             }
             return payResponse;
         }

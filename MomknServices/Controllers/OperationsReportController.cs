@@ -31,7 +31,6 @@ namespace MomknServices.Controllers
             try
             {
 
-
                 //if (Validates.Authenticate(UserName, Password, CenId, out UserId))
                 //{
 

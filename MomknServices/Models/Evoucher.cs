@@ -29,7 +29,7 @@ namespace MomknServices.Models
             get { return voucher_num; }
             set { voucher_num = value; }
         }
-
+        public string providerFooter { get; set; }
         private string serial = "";
         public string Serial
         {
@@ -184,7 +184,13 @@ namespace MomknServices.Models
 
 
 
+        private string providerFooter;
 
+        public string ProviderFooter
+        {
+            get { return providerFooter; }
+            set { providerFooter = value; }
+        }
 
         public EvoucherList()
         {
@@ -281,6 +287,13 @@ namespace MomknServices.Models
             set { message = value; }
         }
 
+        private string providerFooter;
+
+        public string ProviderFooter
+        {
+            get { return providerFooter; }
+            set { providerFooter = value; }
+        }
         private string code = "";
         public string Code
         {

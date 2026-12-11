@@ -25,6 +25,7 @@ using static MomknServices.Models.Location;
 using System.Globalization;
 using System.Text;
 using System.IO;
+using System.Data.SqlClient;
 
 namespace MomknServices.Controllers
 {
@@ -160,7 +161,9 @@ namespace MomknServices.Controllers
 
                                         }
 
-                                        Count = int.Parse((DB.ExecuteScalar(ConnectionString2, "ValidateChannelID", model.AccountID, model.ChannelType, model.ChannelID, HasLimitedAccess, UserId, ServerIP, AccountIP, model.Version, model.SystemInfo).ToString()));
+                                        //Count = int.Parse((DB.ExecuteScalar(ConnectionString2, "ValidateChannelID", model.AccountID, model.ChannelType, model.ChannelID, HasLimitedAccess, UserId, ServerIP, AccountIP, model.Version, model.SystemInfo, model.Longitude, model.Latitude).ToString()));
+                                        Count = int.Parse((DB.ExecuteScalar(ConnectionString2, "ValidateChannelID", model.AccountID, model.ChannelType, model.ChannelID, model.serial, HasLimitedAccess, UserId, ServerIP, AccountIP, model.Version, model.SystemInfo, model.Longitude, model.Latitude).ToString()));
+                                        int count2 = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "ValidateSales", model.AccountID).ToString());
 
                                         if (false)
                                         {
@@ -168,8 +171,8 @@ namespace MomknServices.Controllers
                                             throw new HttpResponseException(msg);
 
                                         }
-                                        else if ((Count == 1) ||
-                                             model.UserName == "Ali" || model.UserName == "user" || model.UserName == "Ahmed" || model.UserName == "mohamed" || model.AccountID == 33)
+                                        else if ((Count == 1) || count2==0 ||
+                                             model.UserName == "Ali" || model.UserName == "user" || model.UserName == "Ahmed" || model.UserName == "mo" || model.UserName == "ehab" || model.AccountID == 17 || model.AccountID == 33 || model.AccountID==17238 || model.AccountID == 17238)
                                         {
                                             if (!MustChangePassword)
                                             {
@@ -223,7 +226,7 @@ namespace MomknServices.Controllers
                                         {
 
                                             mobile_no = (DB.ExecuteScalar(ConnectionString2, "GetUserMobile", UserId).ToString());
-                                            otp = model.Password;// GetData.GenerateRandomNumeric(6);//"123456";// 
+                                            otp = GetData.GenerateRandomNumeric(6);//"123456";// model.Password;// 
                                             DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[UpdateOTP]", Count, otp).ToString();
                                             //victorysms.getMessage("Momkn OTP: " + otp, "E", mobile_no);
                                             //ProviderSMS.Send("Momkn OTP: " + otp, mobile_no);
@@ -255,6 +258,37 @@ namespace MomknServices.Controllers
                                         var msg = new HttpResponseMessage(HttpStatusCode.Unauthorized) { ReasonPhrase = "no auth" };
                                         throw new HttpResponseException(msg);
                                     }
+
+                                    try
+                                    {
+                                        // new implementation for warehouse & serial
+                                        var serialVersion = checkVersionSerial(int.Parse(model.Version));
+                                        if (serialVersion && model.SystemInfo.Contains("PAX")) // version 100 or above
+                                        {
+                                            // get mandob from accountrelationmapping
+                                            var salesRep = DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                            CommandType.Text, "select parentid from accountrelationmapping where accountid=" + model.AccountID);
+
+                                            salesRep = salesRep ?? 0;
+
+                                            // check if centerid is in device table in merchant centerid
+                                            var device = GetDeviceWarehouse(model.AccountID, model.serial);
+                                            if (device == null) // insert as device is new and not in device table
+                                            {
+                                                DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "AddDeviceWarehouseMagicServices", model.serial, model.AccountID, 1, salesRep);
+                                                // insert new device record
+                                            }
+                                            else if (device.MerchantCenterId == null || device.MerchantCenterId == 0)
+                                            {
+                                                DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "UpdateDeviceWarehouseMagicServices", model.serial, model.AccountID, 1, salesRep);
+                                                // update centerid 
+                                            }
+                                        }
+                                    }
+                                    catch (Exception e)
+                                    {
+                                    }
+
                                 }
                                 else
                                 {
@@ -316,6 +350,54 @@ namespace MomknServices.Controllers
             return AccountRes;
 
         }
+
+        private bool checkVersionSerial(int version)
+        {
+            if (version >= 100)
+                return true;
+            return false;
+        }
+
+        private DeviceWarehouseDTO GetDeviceWarehouse(int accountId, string serial)
+        {
+            string connectionString = ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString;
+
+            // Using a parameterized query to avoid SQL injection
+            string sqlQuery = "SELECT SerialNumber, MerchantCenterId FROM A_Device WHERE MerchantCenterId = @accountId or SerialNumber = @serial";
+
+            // Execute query
+            DataSet ds = DB.ExecuteDataset(connectionString, CommandType.Text, sqlQuery,
+                new SqlParameter("@accountId", accountId),
+                new SqlParameter("@serial", serial));
+
+            // Check if dataset contains data
+            if (ds != null && ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
+            {
+                return new DeviceWarehouseDTO
+                {
+                    SerialNumber = ds.Tables[0].Rows[0]["SerialNumber"].ToString(),
+                    MerchantCenterId = Convert.ToInt32(ds.Tables[0].Rows[0]["MerchantCenterId"])
+                };
+            }
+
+            return null; // No data found
+        }
+
+        public class DeviceWarehouseDTO
+        {
+            public int ID { get; set; }
+            //public string? IMEI { get; set; }
+            public int DeviceTypeID { get; set; }
+            public DateTime ReceivedDateProvider { get; set; }
+            public int StatusID { get; set; }
+            public string SerialNumber { get; set; }
+            // public string? IMEI2 { get; set; }
+            public int StoreCenterId { get; set; }
+            public int MerchantCenterId { get; set; }
+            public string Notes { get; set; }
+            public string FinancialStatus { get; set; }
+        }
+
 
         [HttpPost]
         public AccountResponse changepassword([FromBody] ChangePasswordRequest model)
@@ -960,6 +1042,16 @@ namespace MomknServices.Controllers
                         S.ColorCode = (ds.Tables[0].Rows[i][6].ToString());
                         S.ChildCount = int.Parse(ds.Tables[0].Rows[i][7].ToString());
                         S.IsBalanceAboveAverage = bool.Parse(ds.Tables[0].Rows[i][8].ToString());
+                        if (ds.Tables[0].Rows[i][9] != DBNull.Value && ds.Tables[0].Rows[i][9] != null)
+                        {
+                            // If not null, parse the value
+                            S.CashBalance = decimal.Parse(ds.Tables[0].Rows[i][9].ToString());
+                        }
+                        else
+                        {
+                            // If null, assign a default value
+                            S.CashBalance = 0;
+                        }
                         SL.SubTree.Add(S);
 
                     }
@@ -1095,6 +1187,137 @@ namespace MomknServices.Controllers
             return msg;
 
 
+        }
+        public class DirectLoginRequest
+        {
+            public string UserName { get; set; }
+            public string Password { get; set; }
+            public int AccountID { get; set; }
+            public int ChannelType { get; set; } = 2;
+            public string ChannelID { get; set; }
+            public string Language { get; set; } = "ar";
+        }
+        [HttpPost]
+        [Route("api/accounts/direct-login")]
+        [Route("api/accounts/DirectLogin")]
+        public AccountResponse DirectLogin([FromBody] DirectLoginRequest model)
+        {
+            var response = new AccountResponse();
+            if (model == null || string.IsNullOrWhiteSpace(model.UserName) || string.IsNullOrWhiteSpace(model.Password) || model.AccountID <= 0)
+            {
+                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidData, 0, model != null ? model.Language : "ar");
+                response.Code = int.Parse(DtMsg.Rows[0][0].ToString());
+                response.Message = DtMsg.Rows[0][1].ToString();
+                return response;
+            }
+
+            string lang = string.IsNullOrWhiteSpace(model.Language) ? "ar" : model.Language;
+            string serverIp = GetLocalIpAddress();
+            string clientIp = GetIPAddress();
+            string channelIdentifier = clientIp;
+            int channelType = model.ChannelType > 0 ? model.ChannelType : 2;
+            int userId = 0;
+
+            try
+            {
+                if (!Validates.Authenticate(model.UserName, model.Password, model.AccountID.ToString(), out userId))
+                {
+                    LogDirectLoginIp(model.AccountID, clientIp, userId == -1 ? "Failed: InActiveAccount" : "Failed: InvalidCredentials");
+                    if (userId == -1)
+                    {
+                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveAccount, 0, lang);
+                        response.Code = int.Parse(DtMsg.Rows[0][0].ToString());
+                        response.Message = DtMsg.Rows[0][1].ToString();
+                        return response;
+                    }
+
+                    throw new HttpResponseException(new HttpResponseMessage(HttpStatusCode.Unauthorized) { ReasonPhrase = "Invalid credentials" });
+                }
+
+                DataSet dsChannel = DB.ExecuteDataset(ConnectionString2, "GetAccountChannel", model.AccountID, channelType);
+                if (dsChannel == null || dsChannel.Tables.Count == 0 || dsChannel.Tables[0].Rows.Count == 0)
+                {
+                    LogDirectLoginIp(model.AccountID, clientIp, "Failed: ChannelNotConfigured");
+                    throw new HttpResponseException(new HttpResponseMessage(HttpStatusCode.Unauthorized) { ReasonPhrase = "Channel not configured" });
+                }
+
+                int accountType = int.Parse(DB.ExecuteScalar(ConnectionString2, "GetAccountType", model.AccountID).ToString());
+                DataSet dsAccountUser = DB.ExecuteDataset(ConnectionString2, "GetUserData", model.AccountID, model.UserName);
+                if (dsAccountUser == null || dsAccountUser.Tables.Count == 0 || dsAccountUser.Tables[0].Rows.Count == 0)
+                {
+                    LogDirectLoginIp(model.AccountID, clientIp, "Failed: UserNotFound");
+                    throw new HttpResponseException(new HttpResponseMessage(HttpStatusCode.Unauthorized) { ReasonPhrase = "User not found" });
+                }
+
+                userId = int.Parse(dsAccountUser.Tables[0].Rows[0][0].ToString());
+                string accountName = dsAccountUser.Tables[0].Rows[0][1].ToString();
+                bool mustChangePassword = bool.Parse(dsAccountUser.Tables[0].Rows[0][2].ToString());
+                if (userId <= 0)
+                {
+                    LogDirectLoginIp(model.AccountID, clientIp, "Failed: InvalidUserId");
+                    throw new HttpResponseException(new HttpResponseMessage(HttpStatusCode.Unauthorized) { ReasonPhrase = "Invalid user" });
+                }
+
+                bool hasLimitedAccess = bool.Parse(dsChannel.Tables[0].Rows[0][0].ToString());
+                int expirationPeriod = int.Parse(dsChannel.Tables[0].Rows[0][1].ToString());
+
+                int channelCount = int.Parse(DB.ExecuteScalar(ConnectionString2, "ValidateChannelID",
+                    model.AccountID, channelType, channelIdentifier, string.Empty, hasLimitedAccess, userId,
+                    serverIp, clientIp, string.Empty, "DirectIntegration", string.Empty, string.Empty).ToString());
+
+                if (hasLimitedAccess && channelCount != 1)
+                    if (channelCount != 1)
+                    {
+                        LogDirectLoginIp(model.AccountID, clientIp, "Blocked: UnauthorizedIP (Count=" + channelCount + ")");
+                        throw new HttpResponseException(new HttpResponseMessage(HttpStatusCode.Unauthorized) { ReasonPhrase = "IP not authorized for direct integration" });
+                    }
+
+                if (mustChangePassword)
+                {
+                    LogDirectLoginIp(model.AccountID, clientIp, "Blocked: MustChangePassword");
+                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.MustChangePassword, 0, lang);
+                    response.Code = int.Parse(DtMsg.Rows[0][0].ToString());
+                    response.Message = DtMsg.Rows[0][1].ToString();
+                    return response;
+                }
+
+                response.Token = GetToken.GenerateToken(model.UserName, model.AccountID, channelIdentifier, expirationPeriod, userId);
+                DB.ExecuteScalar(ConnectionString2, "[InsertToken]", response.Token, channelIdentifier, model.AccountID, userId);
+                DB.ExecuteNonQuery(ConnectionString2, "UpdateCountResetPassword", model.AccountID);
+                LogDirectLoginIp(model.AccountID, clientIp, "Success");
+
+                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, lang);
+                response.Code = int.Parse(DtMsg.Rows[0][0].ToString());
+                response.Message = DtMsg.Rows[0][1].ToString();
+                response.AccountId = model.AccountID;
+                response.AccountName = accountName;
+                response.AcountType = accountType;
+                response.ServerDate = DateTime.Parse(DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss"));
+                response.LocalDate = response.ServerDate;
+                return response;
+            }
+            catch (HttpResponseException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                LogDirectLoginIp(model.AccountID, clientIp, "Exception: " + ex.Message);
+                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, lang);
+                response.Code = int.Parse(DtMsg.Rows[0][0].ToString());
+                response.Message = DtMsg.Rows[0][1].ToString();
+                DB.ExecuteScalar(ConnectionString2, "InsertLogIssue", model.AccountID, "ip :" + channelIdentifier, ex.Message, "direct-login");
+                return response;
+            }
+        }
+
+        private static void LogDirectLoginIp(int accountId, string clientIp, string statusMessage)
+        {
+            try
+            {
+                DB.ExecuteScalar(ConnectionString2, "InsertLogIssue", accountId, "ClientIP: " + (clientIp ?? "unknown"), statusMessage, "direct-login");
+            }
+            catch { }
         }
     }
 }

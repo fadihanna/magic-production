@@ -958,16 +958,16 @@ namespace MomknServices.Controllers
                     {
                         try
                         {
-                            if (D.Inquirable && DB_ProviderServiceRequest.GetCountProviderServiceRequest(1, int.Parse(ourRequestId), 2, D.ID, int.Parse(LoginedUser.UserId)) == 0)
-                            {
-                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.RequestNotFound, 0, model.Language);
-                                flag = false;
-                            }
-                            else if (int.Parse(ourRequestId) != 0 && DB_ProviderServiceRequest.GetCountProviderServiceRequest(3, int.Parse(ourRequestId), 2, D.ID, int.Parse(LoginedUser.UserId)) > 0)
-                            {
-                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.DupplicatedTrx, 0, model.Language);
-                                flag = false;
-                            }
+                            //if (D.Inquirable && DB_ProviderServiceRequest.GetCountProviderServiceRequest(1, int.Parse(ourRequestId), 2, D.ID, int.Parse(LoginedUser.UserId)) == 0)
+                            //{
+                            //    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.RequestNotFound, 0, model.Language);
+                            //    flag = false;
+                            //}
+                            //else if (int.Parse(ourRequestId) != 0 && DB_ProviderServiceRequest.GetCountProviderServiceRequest(3, int.Parse(ourRequestId), 2, D.ID, int.Parse(LoginedUser.UserId)) > 0)
+                            //{
+                            //    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.DupplicatedTrx, 0, model.Language);
+                            //    flag = false;
+                            //}
 
                             //if (D.Inquirable)
                             //{
@@ -1017,8 +1017,8 @@ namespace MomknServices.Controllers
                                         //Details += "|1767^" + SIRS.invoices.Select(f => f.extraData.Where(d => d.key.Contains("currentReading")).Select(v => v.value).FirstOrDefault()).ToList().First(d => !string.IsNullOrEmpty(d));
                                         //Details += "|1777^" + SIRS.extraData.Where(f => f.key == "totalCount").Select(x => x.value).FirstOrDefault();
                                         //Logging Client Request
-                                        L = new Logging("DenominationID:" + D.ID + "-TotalAmount:" + petrotradeInquiry.Total_Amount + "-HostTransactionId:" + model.HostTransactionId, ProviderServiceRequestID, 1);
-                                        L.Exeucte();
+                                        //L = new Logging("DenominationID:" + D.ID + "-TotalAmount:" + petrotradeInquiry.Total_Amount + "-HostTransactionId:" + model.HostTransactionId, ProviderServiceRequestID, 1);
+                                        //L.Exeucte();
 
                                         NewRequestId = DB_Request.AddRequest(model.HostTransactionId, Convert.ToInt32(LoginedUser.AccountID), D.ID, float.Parse(petrotradeInquiry.Total_Amount), BillingAccount, LoginedUser.ChannelIdentifier);
 
@@ -1219,8 +1219,8 @@ namespace MomknServices.Controllers
                                         // Get the line number from the stack frame
                                         var line = frame.GetFileLineNumber();
                                         //Logging Provider Response
-                                        L = new Logging("Line : " + line + "-" + exp.StackTrace + "-" + exp.Message, ProviderServiceRequestID, 4);
-                                        L.Exeucte();
+                                        //L = new Logging("Line : " + line + "-" + exp.StackTrace + "-" + exp.Message, ProviderServiceRequestID, 4);
+                                        //L.Exeucte();
                                         DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, int.Parse(LoginedUser.UserId));
                                         DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.ServiceUnavailable, 0, model.Language);
 
@@ -1305,7 +1305,7 @@ namespace MomknServices.Controllers
                 petrotradePaymentModel.TransactionId = petrotradeModel.RequestId;
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenGas/PetrotradePayment");
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/MomkenGas/PetrotradePayment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -1344,7 +1344,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenGas/PetrotradeInquiry");
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/MomkenGas/PetrotradeInquiry");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -1354,7 +1354,7 @@ namespace MomknServices.Controllers
                 using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
                 {
                     string json_new = new JavaScriptSerializer().Serialize(model);
-                    L = new Logging(JsonConvert.SerializeObject(model) + ":" + "http://localhost:8100/api/MomkenGas/PetrotradeInquiry", requestId, ((int)LogTypeID.MyRequestInquire));
+                    L = new Logging(JsonConvert.SerializeObject(model) + ":" + "http://45.240.88.121:8900/api/MomkenGas/PetrotradeInquiry", requestId, ((int)LogTypeID.MyRequestInquire));
                     L.Exeucte();
                     streamWriter.Write(json_new);
                 }

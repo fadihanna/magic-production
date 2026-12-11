@@ -30,6 +30,7 @@ namespace MomknServices.Controllers
         electricityEfinance log_in = new electricityEfinance();
         DataTable DtMsg;
         IAccountsApi api;
+        electricityEfinance fawryResult = null;
 
         public WaterPaymentlastController()
         {
@@ -113,6 +114,8 @@ namespace MomknServices.Controllers
                 Account_info = get_account_info(requestId);
 
                 D = DB_Denomination.GetDenominationsDetails(ServId, 0, service_id);
+                Denomination Deno = DB_Denomination.GetDenominationsDetailsCustom(D.ID);
+
                 DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                 DenominationId = D.ID;
                 if (DenominationId != 0)
@@ -156,14 +159,23 @@ namespace MomknServices.Controllers
                                         model.Due_Date = DateTime.Now.ToString();
 
                                         string isBeeService = ConfigurationManager.AppSettings["IsBeeService"];
-                                        if (isBeeService == "1" && service_id != "99045")
+                                        if (Deno.Partner == 6) // fawry sharqya water
+                                        {
+                                            fawryResult = FawryPayment(model, LoginedUser, Deno.NameAr);
+                                        }
+                                        else if(Deno.Partner==2)
+                                        {
+                                            send_invoice(model);
+                                        }
+                                        else if (isBeeService == "1" && service_id != "99045")
                                         {
                                             model.paymentRefInfo = NewRequestId.ToString();
                                             Beesend_invoice(model);
                                         }
                                         else
+                                        {
                                             send_invoice(model);
-
+                                        }
                                         if (log_in.Code == "200")
                                         {
                                             try
@@ -322,6 +334,120 @@ namespace MomknServices.Controllers
 
         }
 
+        private electricityEfinance FawryPayment(Efinance_paymentlast paymentRequest, UserData LoginedUser , string BTC)
+        {
+            string paymentId = DateTime.Now.ToString("yyyyMMddhhmmss") + GetData.GenerateRandomNumeric(6);
+
+            try
+            {
+                Guid newGuid = Guid.NewGuid();
+                string requestID = newGuid.ToString();
+
+                //int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewBeeServiceID", paymentRequest.service_id).ToString());
+                //decimal Fees = GetServiceCharge(newServiceID, double.Parse(paymentRequest.Default_Amount));
+                //paymentRequest.service_id = newServiceID.ToString();
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/Fawry/FawryCSPPayment");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 180000;
+
+                var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                {
+                    requestId = requestID,
+                    billerRefInfo = paymentRequest.ePay_Bill_Record_ID,
+                    asyncRequestId = paymentRequest.Address,
+                    billTypeCode = BTC,
+                    posSerial = LoginedUser.ChannelIdentifier,
+                    amount = paymentRequest.Default_Amount,
+                    billingAcct = paymentRequest.account_number,
+                    extraBillingAcct = "",
+                    paymentId = paymentId
+                };
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+
+                    var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
+                    fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
+
+                    if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                    {
+                        log_in = new electricityEfinance()
+                        {
+                            Account_number = paymentRequest.account_number,
+                            AccountName = paymentRequest.AccountName,
+                            Address = paymentRequest.Address,
+                            Due_Date = DateTime.Now.ToShortDateString(),
+                            Bills_Count = "1",
+                            AddedMoney = paymentRequest.EFinance_Fees,
+                            AddedTime = DateTime.Now.ToString(),
+                            Amount = paymentRequest.Default_Amount,
+                            Default_Amount = paymentRequest.Default_Amount,
+                            billingAccount = paymentRequest.account_number,
+                            Code = "200",
+                            EFinance_Fees = paymentRequest.EFinance_Fees,
+                            EPay_Bill_Record_ID = paymentRequest.ePay_Bill_Record_ID,
+                            Invoice_num = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),
+                            Message = "عملية ناجحة",
+                            Request_id_inquiry = request_id.ToString(),
+                            Request_id_payment = request_id.ToString(),
+                            totalWithAddedMoney = (decimal.Parse(paymentRequest.Default_Amount) + decimal.Parse(paymentRequest.EFinance_Fees)).ToString(),
+                            Total_Amount = (decimal.Parse(paymentRequest.Default_Amount) + decimal.Parse(paymentRequest.EFinance_Fees)).ToString(),
+                            TransactionId = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString()
+                        };
+                    }
+                    else
+                    {
+                        log_in.Code = "-1";
+                    }
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+                log_in = new electricityEfinance()
+                {
+                    Account_number = paymentRequest.account_number,
+                    AccountName = paymentRequest.AccountName,
+                    Address = paymentRequest.Address,
+                    Due_Date = DateTime.Now.ToShortDateString(),
+                    Bills_Count = "1",
+                    AddedMoney = paymentRequest.EFinance_Fees,
+                    AddedTime = DateTime.Now.ToString(),
+                    Amount = paymentRequest.Default_Amount,
+                    Default_Amount = paymentRequest.Default_Amount,
+                    billingAccount = paymentRequest.account_number,
+                    Code = "200",
+                    EFinance_Fees = paymentRequest.EFinance_Fees,
+                    EPay_Bill_Record_ID = paymentRequest.ePay_Bill_Record_ID,
+                    Invoice_num = paymentId,
+                    Message = "عملية ناجحة",
+                    Request_id_inquiry = request_id.ToString(),
+                    Request_id_payment = request_id.ToString(),
+                    totalWithAddedMoney = (decimal.Parse(paymentRequest.Default_Amount) + decimal.Parse(paymentRequest.EFinance_Fees)).ToString(),
+                    Total_Amount = (decimal.Parse(paymentRequest.Default_Amount) + decimal.Parse(paymentRequest.EFinance_Fees)).ToString(),
+                    TransactionId = paymentId
+                };
+                return log_in;
+            }
+
+            return log_in;
+        }
+
+
         private electricityEfinance Beesend_invoice(Efinance_paymentlast paymentRequest)
         {
             try
@@ -331,7 +457,7 @@ namespace MomknServices.Controllers
                 decimal Fees = GetServiceCharge(newServiceID, double.Parse(paymentRequest.Default_Amount));
                 paymentRequest.service_id = newServiceID.ToString();
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/BeeWater/WaterPaymentlast");
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/BeeWater/WaterPaymentlast");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -409,12 +535,12 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenWater/WaterPaymentlast");
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/MomkenWater/WaterPaymentlast");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";
-                httpWebRequest.Timeout = 120000;
+                httpWebRequest.Timeout = 180000;
 
                 using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
                 {
@@ -453,7 +579,7 @@ namespace MomknServices.Controllers
             decimal result = 0;
             try
             {
-                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/GetServiceCharge";
+                baseAddress = @"http://45.240.88.121:8900/api/TransactionPaymentRequest/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";

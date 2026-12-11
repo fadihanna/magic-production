@@ -26,7 +26,7 @@ namespace MomknServices.Controllers
 
         
             SqlConnection conn = new SqlConnection
-            (System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString);
+            (System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnectionReplca"].ConnectionString);
 
             try
             {

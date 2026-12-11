@@ -262,7 +262,7 @@ namespace MomknServices.Controllers
                         string msg = "";
                         ValUIniquiry = ValUInquiryDirect(MobileNumber, SSN, PassportNumber, CustomerId); //send_invoice_direct(RequestID.ToString(), MobileNumber, SSN, PassportNumber, CustomerId);
 
-                        DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update ValU_Log set ProviderResponse='" + new JavaScriptSerializer().Serialize(ValUIniquiry) + "'where Id='" + RequestID + "'");
+                    //    DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update ValU_Log set ProviderResponse='" + new JavaScriptSerializer().Serialize(ValUIniquiry) + "'where Id='" + RequestID + "'");
 
                         if (ValUIniquiry.Code == "200")
                         {
@@ -301,7 +301,7 @@ namespace MomknServices.Controllers
             }
             ValUIniquiry.Code = !string.IsNullOrEmpty(ValUIniquiry.Code) ? ValUIniquiry.Code : DtMsg.Rows[0][0].ToString();
             ValUIniquiry.Message = !string.IsNullOrEmpty(ValUIniquiry.Message) ? ValUIniquiry.Message : DtMsg.Rows[0][1].ToString();
-            DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update ValU_Log set Code='" + ValUIniquiry.Code + "',Message='" + ValUIniquiry.Message + "',Purchaces='" + P + "',Value='" + Convert.ToSingle(ValUIniquiry.TotalPayableAmount) + "' where Id='" + RequestID + "'");
+          //  DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update ValU_Log set Code='" + ValUIniquiry.Code + "',Message='" + ValUIniquiry.Message + "',Purchaces='" + P + "',Value='" + Convert.ToSingle(ValUIniquiry.TotalPayableAmount) + "' where Id='" + RequestID + "'");
 
             return ValUIniquiry;
 
@@ -317,7 +317,7 @@ namespace MomknServices.Controllers
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
             UserId = Convert.ToInt32(LoginedUser.UserId);
             //string added_money = DB.ExecuteScalar(ConnectionString2, "Getaddedmoney", ServId).ToString();
-            decimal added_money = 23;
+            decimal added_money = 30;
             int RequestID = 0;
             string msg = "";
             int NewRequestId = 0;
@@ -339,7 +339,7 @@ namespace MomknServices.Controllers
                     DenominationId = D.ID;
                     // DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, 0, "0"));
                     DB_Fee.GetFees(DenominationId, decimal.Parse(Amount), int.Parse(LoginedUser.AccountID), out added_money);
-                    added_money = 23;
+                    added_money = 30;
                     if (DenominationId != 0)
                     {
                         try
@@ -364,7 +364,7 @@ namespace MomknServices.Controllers
 
                                     ValUPay = ValUPaymentDirect(Amount, MobileNumber, NewRequestId.ToString());
 
-                                    DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update ValU_Log set ProviderResponse='" + msg + "'where Id='" + RequestID + "'");
+                                //    DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update ValU_Log set ProviderResponse='" + msg + "'where Id='" + RequestID + "'");
 
                                     if (ValUPay.Code == "200")
                                     {
@@ -377,11 +377,12 @@ namespace MomknServices.Controllers
                                         DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
                                         ValUPay.InvoiceNum = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "ValU_send_V1Magic", RequestID, Single.Parse(Amount), UserId, MobileNumber, PassportNumber, SSN, CustomerId, added_money, ValUPay.TransactionId)).ToString();
                                         RequestStatus = 2;
-                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
 
                                         TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
                                                                 added_money), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, DenominationId.ToString(), Convert.ToInt32(ValUPay.InvoiceNum), "", false, NewRequestId).ToString();
                                         //confirm api
+                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+
                                         Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), DenominationId, decimal.Parse(Amount.ToString()));
                                         commission.Exeucte();
                                     }
@@ -471,7 +472,7 @@ namespace MomknServices.Controllers
             ValUPay.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
             ValUPay.Message = DtMsg.Rows[0][1].ToString();
             ValUPay.Code = DtMsg.Rows[0][0].ToString();
-            DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update ValU_Log set Code='" + ValUPay.Code + "',ProviderResponse='" + msg + "',Message='" + ValUPay.Message + "',Value='" + Convert.ToSingle(Amount) + "' where Id='" + RequestID + "'");
+            //DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update ValU_Log set Code='" + ValUPay.Code + "',ProviderResponse='" + msg + "',Message='" + ValUPay.Message + "',Value='" + Convert.ToSingle(Amount) + "' where Id='" + RequestID + "'");
             DB_Request.UpdateRequest(TransactionId, NewRequestId, "", RequestStatus, UserId);
             ValUPay.TransactionId = TransactionId;
             return ValUPay;
@@ -484,7 +485,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/ValUInquiry?mobileNumber={0}&sSN={1}&passportNumber={2}&customerId={3}", MobileNumber, SSN, PassportNumber, CustomerId);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/ValUInquiry?mobileNumber={0}&sSN={1}&passportNumber={2}&customerId={3}", MobileNumber, SSN, PassportNumber, CustomerId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
@@ -511,7 +512,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/ValUPayment?amount={0}&mobileNumber={1}&sSN={2}&passportNumber={3}&customerId={4}", Amount, MobileNumber, SSN, PassportNumber, CustomerId);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/ValUPayment?amount={0}&mobileNumber={1}&sSN={2}&passportNumber={3}&customerId={4}", Amount, MobileNumber, SSN, PassportNumber, CustomerId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
@@ -541,7 +542,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/ValU/Inquiry?MobileNumber={0}", MobileNumber);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/ValU/Inquiry?MobileNumber={0}", MobileNumber);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "GET";
@@ -551,7 +552,7 @@ namespace MomknServices.Controllers
                 statusCode = httpResponse.StatusCode;
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
-                    string response = streamReader.ReadToEnd();///"{\n \"Account_number\":\"1211120060100348\",\n \"AccountName\":\"NotAvailable\",\n \"collageName\":\"كلية التربية أسوان\",\n \"educationYear\":\"الفرقة الثالثة\",\n \"Bill_Number\":\"142096-33\",\n \"Bills_Count\":\"1\",\n \"EPay_Bill_Record_ID\":\"43f4fba8-60fe4475-84d8-fba9fff94951\",\n \"Bill_Number_val\":\"142096-33\",\n \"Default_Amount\":\"91.75\",\n \"EFinance_Fees\":\"123.45\",\n \"Request_id_inquiry\":\"225334635\",\n \"Ref_Info\":\"\",\n \"Code\":\"200\",\n \"Message\":\"Success\",\n \"Amount\":\"91.75\",\n \"AddedMoney\":\"123.45\",\n \"Total_Amount\":\"215.20\",\n \"Request_id_payment\": null,\n \"Invoice_num\": null,\n \"UserId\":\"190\",\n \"CenterID\":\"100\",\n \"totalWithAddedMoney\":\"215.20\",\n \"AddedTime\":\"8/19/2017 6:03:06\",\n \"BalanceNow\":\"2418.13\",\n \"billingAccount\":\"12111200601003\",\n \"Invoices\": [\n    {\n     \"amount\":\"91.75\",\n     \"currentCode\":\"818\",\n     \"minAmount\":\"91.75\",\n     \"paymentMode\":\"RANGE\",\n     \"sequence\":\"1\",\n     \"shortDescAR\":\" دراسية مصروفات\",\n     \"shortDescEN\":\"College fees\"\n    }\n  ]\n}\n";// 
+                    string response = streamReader.ReadToEnd();
 
                     StringBuilder sb = new StringBuilder();
                     var filePath = @"C:\DB\Valu.txt";
@@ -562,19 +563,36 @@ namespace MomknServices.Controllers
 
                     PaymentInquiryResponse model = new JavaScriptSerializer().Deserialize<PaymentInquiryResponse>(response);
                     List<purchase> purchases = new List<purchase>();
-                    foreach (var purchase in model.RESPONSEBODY.PURCHASEDETAILS.PURCHASE)
+
+                    // التحقق من وجود مستحقات
+                    if (model.RESPONSEBODY != null &&
+                        model.RESPONSEBODY.TOTALPAYABLEAMOUNT > 0 &&
+                        model.RESPONSEBODY.PURCHASEDETAILS != null &&
+                        model.RESPONSEBODY.PURCHASEDETAILS.PURCHASE != null)
                     {
-                        purchase _purchase = new purchase();
-                        _purchase.PurchaseCode = purchase.PURCHASECODE;
-                        _purchase.PurchaseId = purchase.Id.ToString();
-                        _purchase.PaymentDueDate = purchase.PAYMENTDUEDATE;
-                        _purchase.AmountPayable = purchase.AMOUNTPAYABLE.ToString();
-                        purchases.Add(_purchase);
+                        foreach (var purchase in model.RESPONSEBODY.PURCHASEDETAILS.PURCHASE)
+                        {
+                            purchase _purchase = new purchase();
+                            _purchase.PurchaseCode = purchase.PURCHASECODE;
+                            _purchase.PurchaseId = purchase.Id.ToString();
+                            _purchase.PaymentDueDate = purchase.PAYMENTDUEDATE;
+                            _purchase.AmountPayable = purchase.AMOUNTPAYABLE.ToString();
+                            purchases.Add(_purchase);
+                        }
+
+                        ValUIniquiry.Code = model.RESPONSEHEADER != null && model.RESPONSEHEADER.RESPONSECODE == 1 ? "200" : "-1";
+                        ValUIniquiry.Message = "عميل " + model.RESPONSEBODY.MOBILENUMBER + " عليه مستحقات بقيمة " + model.RESPONSEBODY.TOTALPAYABLEAMOUNT;
+                        ValUIniquiry.purchases = purchases;
+                        ValUIniquiry.TotalPayableAmount = model.RESPONSEBODY.TOTALPAYABLEAMOUNT.ToString();
                     }
-                    ValUIniquiry.Code = model.RESPONSEHEADER != null && model.RESPONSEHEADER.RESPONSECODE == 1 ? "200" : "-1";
-                    ValUIniquiry.Message = ValUIniquiry.Code == "200" ? "عميل " + model.RESPONSEBODY.MOBILENUMBER + "بقيمة مستحقة " + model.RESPONSEBODY.TOTALPAYABLEAMOUNT : model.RESPONSEBODY.MESSAGE.ToString();
-                    ValUIniquiry.purchases = purchases;
-                    ValUIniquiry.TotalPayableAmount = model.RESPONSEBODY.TOTALPAYABLEAMOUNT.ToString();
+                    else
+                    {
+                        // حالة عدم وجود مستحقات
+                        ValUIniquiry.Code = model.RESPONSEHEADER != null && model.RESPONSEHEADER.RESPONSECODE == 1 ? "200" : "-1";
+                        ValUIniquiry.Message = "العميل " + model.RESPONSEBODY.MOBILENUMBER + " ليس عليه أي مستحقات حالياً";
+                        ValUIniquiry.purchases = purchases; // قائمة فارغة
+                        ValUIniquiry.TotalPayableAmount = "0";
+                    }
                 }
             }
 
@@ -591,7 +609,7 @@ namespace MomknServices.Controllers
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                 //string MobileNumber, string RequestID, string Amount
-                string BaseAddress = string.Format("http://localhost:8100/api/ValU/Payment?MobileNumber={0}&RequestID={1}&Amount={2}", MobileNumber, SSN, Amount);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/ValU/Payment?MobileNumber={0}&RequestID={1}&Amount={2}", MobileNumber, SSN, Amount);
 
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
                 httpWebRequest.ContentType = "application/json";

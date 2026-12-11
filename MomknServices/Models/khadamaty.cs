@@ -1182,6 +1182,9 @@ namespace MomknServices.Models.FawryDTO.FawryCSPInquiryDTO
 
             public string extraBillingAcct { get; set; } = null;
 
+            public string extraBillingAcct2 { get; set; } = null; // insurance
+            public string extraBillingAcct3 { get; set; } = null;// insurance
+            public string extraBillingAcct4 { get; set; } = null;// insurance
             public string pmtType { get; set; }
         }
 
@@ -1710,6 +1713,10 @@ namespace MomknServices.Models.FawryDTO.FawryPaymentDTO
 
             public string extraBillingAcct { get; set; }
 
+            public string extraBillingAcct2 { get; set; } = null; // insurance
+            public string extraBillingAcct3 { get; set; } = null;// insurance
+            public string extraBillingAcct4 { get; set; } = null;// insurance
+
             public string billerRefInfo { get; set; }
 
             //  public string notifyMobile { get; set; }
@@ -1968,6 +1975,155 @@ namespace MomknServices.Models.FawryDTO.FawryPaymentDTO
             public string Severity { get; set; }
             public string StatusDesc { get; set; }
         }
+
     }
+    namespace FawryAPI.CSPPaymentResVoucherDTO
+    {
+        public class Balance
+        {
+            [JsonProperty("Balance")]
+            public double balance { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class CurAmt
+        {
+            public decimal Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class CustomProperties
+        {
+            public List<CustomProperty> CustomProperty { get; set; }
+        }
+
+        public class CustomProperty
+        {
+            public string Key { get; set; }
+            public string Value { get; set; }
+        }
+
+        public class DepAccIdFrom
+        {
+            public string AcctId { get; set; }
+            public string AcctType { get; set; }
+            public string AcctCur { get; set; }
+            public Balance Balance { get; set; }
+        }
+
+        public class FeesAmt
+        {
+            public decimal Amt { get; set; }
+            public string CurCode { get; set; }
+        }
+
+        public class MsgRqHdr
+        {
+            public NetworkTrnInfo NetworkTrnInfo { get; set; }
+            public string ClientTerminalSeqId { get; set; }
+            public CustomProperties CustomProperties { get; set; }
+        }
+
+        public class NetworkTrnInfo
+        {
+            public string OriginatorCode { get; set; }
+            public string TerminalId { get; set; }
+        }
+
+        public class PaySvcRs
+        {
+            public string RqUID { get; set; }
+            public string AsyncRqUID { get; set; }
+            public MsgRqHdr MsgRqHdr { get; set; }
+            public Status Status { get; set; }
+            public PmtAddRs PmtAddRs { get; set; }
+        }
+
+        public class PmtAddRs
+        {
+            public List<PmtInfoVal> PmtInfoVal { get; set; }
+        }
+
+        public class PmtInfo
+        {
+            public string CorrelationUID { get; set; }
+            public string BillingAcct { get; set; }
+            public int BillTypeCode { get; set; }
+            public string BankId { get; set; }
+            public string PmtType { get; set; }
+            public string DeliveryMethod { get; set; }
+            public CurAmt CurAmt { get; set; }
+            public FeesAmt FeesAmt { get; set; }
+            public DepAccIdFrom DepAccIdFrom { get; set; }
+            public string PmtMethod { get; set; }
+            public string PrcDt { get; set; }
+
+        }
+
+        public class PmtInfoVal
+        {
+            public Status status { get; set; }
+            public List<PmtTransId> PmtTransId { get; set; }
+            public PmtInfo PmtInfo { get; set; }
+            public VouchInfo VouchInfo { get; set; }
+        }
+        public class VouchInfo
+        {
+            public string VouchSN { get; set; }
+            public string VouchPIN { get; set; }
+            public string VouchExpDt { get; set; }
+            public string VouchDesc { get; set; }
+        }
+
+        public class PmtTransId
+        {
+            public string PmtId { get; set; }
+            public string PmtIdType { get; set; }
+            public DateTime CreatedDt { get; set; }
+        }
+
+        public class Response
+        {
+            public SignonRs SignonRs { get; set; }
+            public PaySvcRs PaySvcRs { get; set; }
+        }
+
+        public class CSPPaymentResRoot
+        {
+            public Response Response { get; set; }
+        }
+
+        public class SignonProfile
+        {
+            public string Sender { get; set; }
+            public string Receiver { get; set; }
+            public string MsgCode { get; set; }
+            public string Version { get; set; }
+        }
+
+        public class SignonRs
+        {
+            public DateTime ServerDt { get; set; }
+            public string Language { get; set; }
+            public SignonProfile SignonProfile { get; set; }
+        }
+
+        public class Status
+        {
+            public int StatusCode { get; set; }
+            public string Severity { get; set; }
+            public string StatusDesc { get; set; }
+        }
+
+        public class Status2
+        {
+            public int StatusCode { get; set; }
+            public string Severity { get; set; }
+            public string StatusDesc { get; set; }
+        }
+
+
+    }
+
 }
 

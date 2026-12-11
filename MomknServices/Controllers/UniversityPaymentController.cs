@@ -60,7 +60,7 @@ namespace MomknServices.Controllers
                   }*/
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPPayment");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Fawry/FawryCSPPayment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -113,7 +113,7 @@ namespace MomknServices.Controllers
 
                         universityEfinance = new universityEfinance()
                         {
-                            AccountName = myResponse.AccountName,
+                            AccountName = myResponse.AccountName + "رقم الطالب المرجعي" + myResponse.billingAccount,
                             Account_number = myResponse.billingAccount,
                             AddedMoney = myResponse.AddedMoney,
                             AddedTime = DateTime.Now.ToString(),
@@ -176,7 +176,7 @@ namespace MomknServices.Controllers
                 }
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8100/api/Efinance/SequencePayment");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Efinance/SequencePayment"); // changed from 8100 to 8900
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -388,11 +388,13 @@ namespace MomknServices.Controllers
                                     {
                                         Guid newGuid = Guid.NewGuid();
                                         string requestID = newGuid.ToString();
+                                        account_number = billingAccount;
+                                        AccountName = AccountName + " رقم الطالب المرجعي " + account_number;
                                         log_in = FawryPaymentAPI(int.Parse(D.OldDenominationID), int.Parse(request_id_inquiry), requestID, NewRequestId, LoginedUser.ChannelIdentifier);
                                     }
                                     else
                                     {
-                                        string efinancerequestId = NewRequestId + "-" + DateTime.Now.ToString("MMddyyyymmss") + "-" + account_number.Split('-')[0];
+                                        string efinancerequestId = NewRequestId + "-" + DateTime.Now.ToString("MMddyyyymmss")/* + "-" + account_number.Split('-')[0]*/;
                                         log_in = InsurancePayment_IN(int.Parse(D.OldDenominationID), int.Parse(request_id_inquiry), efinancerequestId, NewRequestId);
                                     }
                                     //var beePayReponse = Beesend_invoice(model, int.Parse(service_id), account_number, requestId);
@@ -453,7 +455,7 @@ namespace MomknServices.Controllers
                         if (IsSuccess)
                         {
                             victorysms.getMessage("el7a2 mosiba", "A", "01285875862");
-                            victorysms.getMessage("el7a2 mosiba", "A", "01229411164");
+                         //   victorysms.getMessage("el7a2 mosiba", "A", "01229411164");
                             victorysms.getMessage("el7a2 mosiba", "A", "01221578887");
                         }
                         if (sqlex.Message.Contains("Cannot insert duplicate key"))
@@ -481,7 +483,7 @@ namespace MomknServices.Controllers
                 if (IsSuccess)
                 {
                     victorysms.getMessage("el7a2 mosiba", "A", "01285875862");
-                    victorysms.getMessage("el7a2 mosiba", "A", "01229411164");
+                 //   victorysms.getMessage("el7a2 mosiba", "A", "01229411164");
                     victorysms.getMessage("el7a2 mosiba", "A", "01221578887");
                 }
                 ExceptionError = e.Message;
@@ -525,7 +527,7 @@ namespace MomknServices.Controllers
                 int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewBeeServiceID", serviceId).ToString());
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenEducation/BeeUniversityPayment?serviceID={0}&accountNumber={1}&requestId={2}", newServiceID, accountNumber, requestId);
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/MomkenEducation/BeeUniversityPayment?serviceID={0}&accountNumber={1}&requestId={2}", newServiceID, accountNumber, requestId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -561,7 +563,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/WEBillInquiry?serviceID={0}", ServiceID);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/WEBillInquiry?serviceID={0}", ServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -599,7 +601,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEducation/Inquiry?account_number={0}&service_id={1}", account_number, service_id);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/MomkenEducation/Inquiry?account_number={0}&service_id={1}", account_number, service_id);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -641,7 +643,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/Momken/WEBillPayment?serviceId={0}", serviceId);
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/Momken/WEBillPayment?serviceId={0}", serviceId);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -682,7 +684,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenEducation/Payment");
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/MomkenEducation/Payment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

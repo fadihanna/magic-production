@@ -62,7 +62,7 @@ namespace MomknServices.Models
 
     public class TopUpDetail
     {
-
+        public string ProviderFooter { get; set; }
 
         private string rowNumber;
         public string RowNumber

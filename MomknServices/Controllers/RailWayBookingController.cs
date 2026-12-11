@@ -261,16 +261,16 @@ namespace MomknServices.Controllers
                     DenominationServiceProvider DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(ServiceID);
                     try
                     {
-                        if (D.Inquirable && DB_ProviderServiceRequest.GetCountProviderServiceRequest(1, int.Parse(brn), 2, ServiceID, int.Parse(LoginedUser.UserId)) == 0)
-                        {
-                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.RequestNotFound, 0, CI.Name);
-                        }
+                        //if (D.Inquirable && DB_ProviderServiceRequest.GetCountProviderServiceRequest(1, int.Parse(brn), 2, ServiceID, int.Parse(LoginedUser.UserId)) == 0)
+                        //{
+                        //    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.RequestNotFound, 0, CI.Name);
+                        //}
 
-                        else if (int.Parse(brn) != 0 && DB_ProviderServiceRequest.GetCountProviderServiceRequest(3, int.Parse(brn), 2, ServiceID, int.Parse(LoginedUser.UserId)) > 0)
+                        //else if (int.Parse(brn) != 0 && DB_ProviderServiceRequest.GetCountProviderServiceRequest(3, int.Parse(brn), 2, ServiceID, int.Parse(LoginedUser.UserId)) > 0)
 
-                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.DupplicatedTrx, 0, "Ar");
-                        else
-                        {
+                        //    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.DupplicatedTrx, 0, "Ar");
+                        //else
+                        //{
                             cBalance = decimal.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString());
                             string ProviderResponse = DB_Log.GetLog(int.Parse(brn), ((int)LogTypeID.ClientResponseInquire));
                             LockTicketResponce lockTicketResponceDTO = new JavaScriptSerializer().Deserialize<LockTicketResponce>(ProviderResponse);
@@ -282,7 +282,7 @@ namespace MomknServices.Controllers
                             {
                                 ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(3, 1, lockTicketResponceDTO.billingAccount, int.Parse(brn), D.ID, int.Parse(LoginedUser.UserId));
 
-                                int valid_time = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                int valid_time = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnectionReplca"].ConnectionString,
                                                                                 "valid_time_gap", lockTicketResponceDTO.billingAccount));
 
                                 if (valid_time == 0)
@@ -372,7 +372,7 @@ namespace MomknServices.Controllers
                             {
                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InsufficientBalance, 0, "Ar");
                             }
-                        }
+                        //}
                     }
                     catch (SqlException sqlex)
                     {
@@ -465,6 +465,7 @@ namespace MomknServices.Controllers
                     {
                         payRes = new TicketPaymentResponseAndroid()
                         {
+
                             AddedMoney = purchaseTicketRequests.purchaseTicketRequest.fees.ToString(),
                             BillingAccount = purchaseTicketRequests.purchaseTicketRequest.billingAccount,
                             Code = "-1",

@@ -112,7 +112,11 @@ namespace MomknServices.Controllers
                             // password = ds.Tables[0].Rows[0]["password"].ToString();
                             string mobile_num = ds.Tables[0].Rows[0]["mobile_num"].ToString();
                             string center_id = ds.Tables[0].Rows[0]["center_id"].ToString();
-                            victorysms.getMessage(get_invoice_message(user_name, password, center_id).ToString(),"A", mobile_num);
+                            //if (!mobile_num.StartsWith("012"))
+                                victorysms.getMessage(get_invoice_message(user_name, password, center_id).ToString(), "A", "01202272111"); // hashem
+                            //else
+                            //    victorysms.getMessage(get_invoice_message(user_name, password, center_id).ToString(), "A", mobile_num);
+                            victorysms.getMessage(get_invoice_message(user_name, password, center_id).ToString(), "A", mobile_num);
 
                             //DataSet ds = DB.ExecuteDataset(ConnectionString2, "send_password", int.Parse(newbalance.ToString()));
                             //string user_name = ds.Tables[0].Rows[0]["user_name"].ToString();

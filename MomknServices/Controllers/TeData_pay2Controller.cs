@@ -21,6 +21,8 @@ using MomknServices.Classes.DAO;
 using Newtonsoft.Json;
 using MomknServices.IntegerationLayer;
 using System.Net.Http;
+using MomknServices.Classes.Damen;
+using System.Linq;
 
 namespace MomknServices.Controllers
 {
@@ -43,13 +45,43 @@ namespace MomknServices.Controllers
             api = new AccountsApi(url);
 
         }
+
+        private FeesModel GetServicesFees(int servId, string amount)
+        {
+            FeesModel feesModel = new FeesModel();
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "GET";
+                httpWebRequest.Timeout = 120000;
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    feesModel = new JavaScriptSerializer().Deserialize<FeesModel>(response);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                //GetServicesFees(servId, amount);
+            }
+            return feesModel;
+        }
         public static decimal GetServiceCharge(string externalId, int serviceId, double amount)
         {
             string baseAddress = "";
             decimal result = 0;
             try
             {
-                baseAddress = @"http://localhost:8100/api/Masary/GetServiceCharge";
+                baseAddress = @"http://45.240.88.121:8900/api/Masary/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -97,7 +129,7 @@ namespace MomknServices.Controllers
             _CalculatefeesRequest.ServiceId = 2;
             _CalculatefeesRequest.Amount = amount;
 
-            string baseAddress = @"http://localhost:8100/api/Khadamaty/CalculateFees";// PSC[0];
+            string baseAddress = @"http://45.240.88.121:8900/api/Khadamaty/CalculateFees";// PSC[0];
             var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
             http.ContentType = "application/json";
@@ -155,17 +187,43 @@ namespace MomknServices.Controllers
             {
                 D = DB_Denomination.GetDenominationsDetailsPartner(ServId, 0, "0");
                 DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
+                bool valid3 = ValidateSales(int.Parse(LoginedUser.AccountID));
+
+
                 int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetNewBeeServiceID2", DS.DenominationID, 0).ToString());
                 if (D.Partner == 7)
                 {
                     added_money = GetServiceCharge("0", newServiceID, Amount);
+                    log_in.ProviderFooter = "powered by Masary";
+
+                }
+                else if (D.Partner == 2)
+                {
+                    string fees = GetServicesFees(ServId, Amount.ToString()).Fees;
+                    added_money = decimal.Parse(fees);
+                    log_in.ProviderFooter = "powered by Momken";
+
+
+                }
+                else if (D.Partner == 15)
+                {
+                    added_money = decimal.Parse(GetServiceCharge(630, Amount.ToString()));
+                    log_in.ProviderFooter = "powered by Damen";
+
+                }
+                else if (D.Partner == 6)
+                {
+                    added_money = decimal.Parse(GetServiceCharge(630, Amount.ToString()));
+                    log_in.ProviderFooter = "powered by Fawry";
                 }
                 else
                 {
                     added_money = GetServiceFeesKhdamaty(Convert.ToDecimal(Amount));//GetServiceCharge("0", newServiceID, Amount);
+                    log_in.ProviderFooter = "powered by Khadamty ";
+
                 }
                 log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + added_money).ToString();
-                if (D.ID != 0)
+                if (D.ID != 0 && valid3)
                 {
                     try
                     {
@@ -174,6 +232,8 @@ namespace MomknServices.Controllers
                         string Total = "";
                         Total = Amount.ToString();
                         log_in.invoiceTotal = Amount.ToString();
+                        int valid_time = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                                   "ValidTimeGAPByCenterIDAndDenominationId2", Tele_code + Tele_number, LoginedUser.AccountID, D.ID));
                         if (Amount <= 0)
                         {
                             DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidAmount, 0, Language);
@@ -193,10 +253,15 @@ namespace MomknServices.Controllers
                         {
                             DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidAmount, 0, Language);
                             DtMsg.Rows[0][1] = DB_MessageMapping.ReplaceMessage(DtMsg.Rows[0][1].ToString(), D.MinValue, D.MaxValue, D.Interval);
+                           
+                        }
+                        else if (valid_time != 0)
+                        {
+                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidInterval, 0, Language);
+                            DtMsg.Rows[0][1] = DB_MessageMapping.ReplaceMessage(DtMsg.Rows[0][1].ToString(), D.MinValue, D.MaxValue, D.Interval);
                             RequestStatus = 3;
                             DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
                         }
-
                         else
                         {
                             DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "CheckBillingAccountTransaction", Tele_code + Tele_number, D.ID));
@@ -212,8 +277,6 @@ namespace MomknServices.Controllers
                                     if (D.Partner == 7)
                                     {
                                         log_in.ServId = 2;
-                                        //added_money = DB.ExecuteScalar(ConnectionString2, "Getaddedmoney", log_in.ServId).ToString();
-                                        //added_money = DB.ExecuteScalar(ConnectionString2, "Get_fees_values", log_in.ServId, LoginedUser.AccountID, float.Parse(Amount.ToString())).ToString();
                                         int MasaryServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetNewBeeServiceID2", D.ID, 0).ToString());
 
                                         log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + (added_money)).ToString();
@@ -280,6 +343,7 @@ namespace MomknServices.Controllers
                                                         log_in.Tele_number = Tele_number;
                                                         log_in.addedmoney = added_money.ToString();
                                                         log_in.AddedTime = DateTime.Now.ToString();
+                                                        log_in.totalWithAddedMoney = ((decimal)Amount + (decimal)added_money).ToString();
                                                         log_in.brn = null;
 
                                                         log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
@@ -362,7 +426,7 @@ namespace MomknServices.Controllers
                                             retryCount--;
                                         }
                                     }
-                                    else
+                                    else if (D.Partner == 4)
                                     {
                                         log_in.ServId = 2;
                                         log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + (added_money)).ToString();
@@ -383,6 +447,7 @@ namespace MomknServices.Controllers
                                             //  JObject o = JObject.Parse(responseString);
                                             int retryCount = 5;
                                             bool isSuccess = false;
+
                                             while (retryCount >= 0 && !isSuccess)
                                             {
                                                 try
@@ -443,6 +508,7 @@ namespace MomknServices.Controllers
                                                                         log_in.Tele_number = Tele_number;
                                                                         log_in.addedmoney = added_money.ToString();
                                                                         log_in.AddedTime = DateTime.Now.ToString();
+                                                                        log_in.totalWithAddedMoney = ((decimal)Amount + (decimal)added_money).ToString();
                                                                         log_in.brn = ds.Tables[0].Rows[0][2].ToString();
 
                                                                         log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
@@ -699,6 +765,994 @@ namespace MomknServices.Controllers
                                             Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
                                         }
                                     }
+                                    else if (D.Partner == 15)
+                                    {
+                                        log_in.ServId = 2;
+                                        log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + (added_money)).ToString();
+                                        string customer_name = Tele_code + " " + Tele_number;
+
+                                        ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(3, 1, Tele_code + Tele_number, null, D.ID, UserId);
+                                        DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertCallBackWE", NewRequestId, D.ID, Tele_code + Tele_number);
+
+                                        TEDataInquiryResponse dataModel = WEPaymentDamen(NewRequestId.ToString(), Tele_code, Tele_number, Amount.ToString());
+
+
+                                        added_money = decimal.Parse(dataModel.addedmoney);
+                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                        int retryCount = 5;
+                                        bool isSuccess = false;
+                                        while (retryCount >= 0 && !isSuccess)
+                                        {
+                                            try
+                                            {
+                                                if (dataModel.returnCode == "200")
+                                                {
+                                                    Thread.Sleep(7000);
+
+                                                    DataSet ds = DB.ExecuteDataset(ConnectionString2, "SelectCallBackWE", NewRequestId);
+                                                    if (ds.Tables.Count > 0)
+                                                    {
+                                                        if (ds.Tables[0].Rows.Count > 0)
+                                                        {
+                                                            if (!String.IsNullOrEmpty(ds.Tables[0].Rows[0][1].ToString()))
+                                                            {
+
+                                                                if (ds.Tables[0].Rows[0][0].ToString() == "2" || ds.Tables[0].Rows[0][0].ToString() == "4")
+                                                                {
+                                                                    Message_code = "200";
+
+                                                                    DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                    Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                     (added_money)
+                                                                                                     , 1,
+                                                                                                     UserId, customer_name, "", ds.Tables[0].Rows[0][2].ToString(), Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+                                                                    RequestStatus = 2;
+                                                                    if (DepositeId > 0)
+                                                                        isSuccess = true;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+
+
+
+                                                                    log_in.invoice_num = DepositeId.ToString();
+
+                                                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                    (added_money)), Convert.ToDecimal(Amount), (added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+
+                                                                    log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                    log_in.returnCode = "200";
+                                                                    if (ds.Tables[0].Rows[0][0].ToString() == "4")
+                                                                    {
+                                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
+                                                                        RequestStatus = 4;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+                                                                        RequestStatus = 2;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    }
+                                                                    log_in.accountName = customer_name;
+                                                                    log_in.phoneNumber = Tele_code + Tele_number;
+                                                                    log_in.Tele_code = Tele_code;
+                                                                    log_in.Tele_number = Tele_number;
+                                                                    log_in.addedmoney = added_money.ToString();
+                                                                    log_in.AddedTime = DateTime.Now.ToString();
+                                                                    log_in.brn = ds.Tables[0].Rows[0][2].ToString();
+                                                                    log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                                    
+                                                                    Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                    commission.Exeucte();
+                                                                }
+                                                                else
+                                                                {
+                                                                    DtMsg = DB_MessageMapping.GetMessage(int.Parse(ds.Tables[0].Rows[0][1].ToString()), DS.ServiceProviderID, Language);
+
+                                                                    RequestStatus = 3;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+
+                                                                }
+                                                            }
+                                                            else
+                                                            {
+                                                                //Check Status
+                                                                int Brn = ProviderServiceRequestID;
+                                                                ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(6, 1, Tele_code + Tele_number, Brn, D.ID, UserId);
+                                                                //PR = WE_CheckTransaction("ChkTrxn" + D.ID + "-" + NewRequestId, D.ID + "-" + NewRequestId, Tele_code + Tele_number, ProviderServiceRequestID);
+
+
+
+                                                                if (dataModel.returnCode == "200")
+                                                                {
+                                                                    added_money = decimal.Parse(dataModel.addedmoney);
+                                                                    //JObject CheckTrxnO = JObject.Parse(PR.Message);
+                                                                    if (dataModel.returnCode == "200")
+                                                                    {
+                                                                        Message_code = "200";
+
+                                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                        Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                         (added_money)
+                                                                                                         , 1,
+                                                                                                         UserId, customer_name, "", ProviderServiceRequestID, Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+
+                                                                        if (DepositeId > 0)
+                                                                            isSuccess = true;
+                                                                        RequestStatus = 2;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                        log_in.invoice_num = DepositeId.ToString();
+
+                                                                        TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                        (added_money)), Convert.ToDecimal(Amount), (added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+                                                                        //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
+                                                                        log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+
+
+                                                                        log_in.accountName = customer_name;
+                                                                        log_in.phoneNumber = Tele_code + Tele_number;
+                                                                        log_in.Tele_code = Tele_code;
+                                                                        log_in.Tele_number = Tele_number;
+                                                                        log_in.addedmoney = added_money.ToString();
+                                                                        log_in.AddedTime = DateTime.Now.ToString();
+                                                                        log_in.brn = dataModel.TransactionId.ToString();// CheckTrxnO["providerPaymentId"].ToString();
+                                                                        log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                                                        Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                        commission.Exeucte();
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                                        RequestStatus = 3;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, UserId);
+                                                                        //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                                    }
+
+                                                                }
+                                                                else
+                                                                {
+                                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
+                                                                    RequestStatus = 3;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                                }
+                                                            }
+                                                        }
+                                                        else
+                                                        {
+                                                            //Check Status
+                                                            int Brn = ProviderServiceRequestID;
+                                                            ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(6, 1, Tele_code + Tele_number, Brn, D.ID, UserId);
+                                                            PR = WE_CheckTransaction("ChkTrxn" + D.ID + "-" + NewRequestId, D.ID + "-" + NewRequestId, Tele_code + Tele_number, ProviderServiceRequestID);
+
+
+
+                                                            if (PR.Code == 200)
+                                                            {
+                                                                JObject CheckTrxnO = JObject.Parse(PR.Message);
+                                                                if (CheckTrxnO["transactionStatus"].ToString().ToLower() != "declined")
+                                                                {
+
+                                                                    Message_code = "200";
+
+                                                                    DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                    Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                     (added_money)
+                                                                                                     , 1,
+                                                                                                     UserId, customer_name, "", ProviderServiceRequestID, Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+
+                                                                    if (DepositeId > 0)
+                                                                        isSuccess = true;
+                                                                    RequestStatus = 2;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    log_in.invoice_num = DepositeId.ToString();
+
+                                                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                    (added_money)), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+                                                                    log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+
+
+                                                                    log_in.accountName = customer_name;
+                                                                    log_in.phoneNumber = Tele_code + Tele_number;
+                                                                    log_in.Tele_code = Tele_code;
+                                                                    log_in.Tele_number = Tele_number;
+                                                                    log_in.addedmoney = added_money.ToString();
+                                                                    log_in.AddedTime = DateTime.Now.ToString();
+                                                                    log_in.brn = CheckTrxnO["providerPaymentId"].ToString();
+
+                                                                    log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                                    DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                                                    Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                    commission.Exeucte();
+                                                                }
+                                                                else
+                                                                {
+                                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                                    RequestStatus = 3;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, UserId);
+                                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                                }
+
+                                                            }
+                                                            else
+                                                            {
+                                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
+                                                                RequestStatus = 3;
+                                                                DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                            }
+
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        //Check Status
+                                                        int Brn = ProviderServiceRequestID;
+                                                        ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(6, 1, Tele_code + Tele_number, Brn, D.ID, UserId);
+                                                        PR = WE_CheckTransaction("ChkTrxn" + D.ID + "-" + NewRequestId, D.ID + "-" + NewRequestId, Tele_code + Tele_number, ProviderServiceRequestID);
+
+
+
+                                                        if (dataModel.returnCode == "200")
+                                                        {
+                                                            JObject CheckTrxnO = JObject.Parse(PR.Message);
+                                                            if (dataModel.returnCode == "200")
+                                                            {
+
+                                                                Message_code = "200";
+
+
+                                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                 (added_money)
+                                                                                                 , 1,
+                                                                                                 UserId, customer_name, "", CheckTrxnO["providerPaymentId"].ToString(), Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+
+                                                                if (DepositeId > 0)
+                                                                    isSuccess = true;
+                                                                RequestStatus = 2;
+                                                                DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                log_in.invoice_num = DepositeId.ToString();
+
+                                                                TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                (added_money)), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+                                                                //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
+
+                                                                log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+
+
+                                                                log_in.accountName = customer_name;
+                                                                log_in.phoneNumber = Tele_code + Tele_number;
+                                                                log_in.Tele_code = Tele_code;
+                                                                log_in.Tele_number = Tele_number;
+                                                                log_in.addedmoney = added_money.ToString();
+                                                                log_in.AddedTime = DateTime.Now.ToString();
+                                                                log_in.totalWithAddedMoney = ((decimal)Amount + (decimal)added_money).ToString();
+                                                                log_in.brn = CheckTrxnO["providerPaymentId"].ToString();
+
+                                                                log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                                DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                                                Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                commission.Exeucte();
+                                                            }
+                                                            else
+                                                            {
+                                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                                RequestStatus = 3;
+                                                                DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, UserId);
+                                                                Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                            }
+
+                                                        }
+                                                        else
+                                                        {
+                                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
+                                                            RequestStatus = 3;
+                                                            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                            Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                        }
+                                                    }
+                                                }
+                                                else
+                                                {
+
+                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                    RequestStatus = 3;
+                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                }
+                                                retryCount--;
+                                            }
+                                            catch (SqlException ex)
+                                            {
+                                                if (ex.ErrorCode == 1206)
+                                                {
+                                                    retryCount--;
+                                                }
+                                                throw;
+                                            }
+                                        }
+
+                                    }
+                                    else if (D.Partner == 6)
+                                    {
+                                        log_in.ServId = 2;
+                                        log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + (added_money)).ToString();
+                                        string customer_name = Tele_code + " " + Tele_number;
+
+                                        ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(3, 1, Tele_code + Tele_number, null, D.ID, UserId);
+                                        DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertCallBackWE", NewRequestId, D.ID, Tele_code + Tele_number);
+
+                                        TEDataInquiryResponse dataModel = WEPaymentFawry(Tele_code, Tele_number, Amount.ToString(), LoginedUser, added_money);
+
+
+                                        added_money = decimal.Parse(dataModel.addedmoney);
+                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                        int retryCount = 5;
+                                        bool isSuccess = false;
+                                        while (retryCount >= 0 && !isSuccess)
+                                        {
+                                            try
+                                            {
+                                                if (dataModel.returnCode == "200")
+                                                {
+                                                    Thread.Sleep(7000);
+
+                                                    DataSet ds = DB.ExecuteDataset(ConnectionString2, "SelectCallBackWE", NewRequestId);
+                                                    if (ds.Tables.Count > 0)
+                                                    {
+                                                        if (ds.Tables[0].Rows.Count > 0)
+                                                        {
+                                                            if (!String.IsNullOrEmpty(ds.Tables[0].Rows[0][1].ToString()))
+                                                            {
+
+                                                                if (ds.Tables[0].Rows[0][0].ToString() == "2" || ds.Tables[0].Rows[0][0].ToString() == "4")
+                                                                {
+                                                                    Message_code = "200";
+
+                                                                    DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                    Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                     (added_money)
+                                                                                                     , 1,
+                                                                                                     UserId, customer_name, "", ds.Tables[0].Rows[0][2].ToString(), Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+                                                                    RequestStatus = 2;
+                                                                    if (DepositeId > 0)
+                                                                        isSuccess = true;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+
+
+
+                                                                    log_in.invoice_num = DepositeId.ToString();
+
+                                                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                    (added_money)), Convert.ToDecimal(Amount), (added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+
+                                                                    log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                    log_in.returnCode = "200";
+                                                                    if (ds.Tables[0].Rows[0][0].ToString() == "4")
+                                                                    {
+                                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
+                                                                        RequestStatus = 4;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+                                                                        RequestStatus = 2;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    }
+                                                                    log_in.accountName = customer_name;
+                                                                    log_in.phoneNumber = Tele_code + Tele_number;
+                                                                    log_in.Tele_code = Tele_code;
+                                                                    log_in.Tele_number = Tele_number;
+                                                                    log_in.addedmoney = added_money.ToString();
+                                                                    log_in.AddedTime = DateTime.Now.ToString();
+                                                                    log_in.brn = ds.Tables[0].Rows[0][2].ToString();
+
+                                                                    log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+
+                                                                    Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                    commission.Exeucte();
+                                                                }
+                                                                else
+                                                                {
+                                                                    DtMsg = DB_MessageMapping.GetMessage(int.Parse(ds.Tables[0].Rows[0][1].ToString()), DS.ServiceProviderID, Language);
+
+                                                                    RequestStatus = 3;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+
+                                                                }
+                                                            }
+                                                            else
+                                                            {
+                                                                //Check Status
+                                                                int Brn = ProviderServiceRequestID;
+                                                                ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(6, 1, Tele_code + Tele_number, Brn, D.ID, UserId);
+                                                                //PR = WE_CheckTransaction("ChkTrxn" + D.ID + "-" + NewRequestId, D.ID + "-" + NewRequestId, Tele_code + Tele_number, ProviderServiceRequestID);
+
+
+
+                                                                if (dataModel.returnCode == "200")
+                                                                {
+                                                                    added_money = decimal.Parse(dataModel.addedmoney);
+                                                                    //JObject CheckTrxnO = JObject.Parse(PR.Message);
+                                                                    if (dataModel.returnCode == "200")
+                                                                    {
+                                                                        Message_code = "200";
+
+                                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                        Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                         (added_money)
+                                                                                                         , 1,
+                                                                                                         UserId, customer_name, "", ProviderServiceRequestID, Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+
+                                                                        if (DepositeId > 0)
+                                                                            isSuccess = true;
+                                                                        RequestStatus = 2;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                        log_in.invoice_num = DepositeId.ToString();
+
+                                                                        TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                        (added_money)), Convert.ToDecimal(Amount), (added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+                                                                        //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
+                                                                        log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+
+
+                                                                        log_in.accountName = customer_name;
+                                                                        log_in.phoneNumber = Tele_code + Tele_number;
+                                                                        log_in.Tele_code = Tele_code;
+                                                                        log_in.Tele_number = Tele_number;
+                                                                        log_in.addedmoney = added_money.ToString();
+                                                                        log_in.AddedTime = DateTime.Now.ToString();
+                                                                        log_in.brn = dataModel.TransactionId.ToString();// CheckTrxnO["providerPaymentId"].ToString();
+                                                                        log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                                                        Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                        commission.Exeucte();
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                                        RequestStatus = 3;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, UserId);
+                                                                        //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                                    }
+
+                                                                }
+                                                                else
+                                                                {
+                                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
+                                                                    RequestStatus = 3;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                                }
+                                                            }
+                                                        }
+                                                        else
+                                                        {
+                                                            //Check Status
+                                                            int Brn = ProviderServiceRequestID;
+                                                            ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(6, 1, Tele_code + Tele_number, Brn, D.ID, UserId);
+                                                            PR = WE_CheckTransaction("ChkTrxn" + D.ID + "-" + NewRequestId, D.ID + "-" + NewRequestId, Tele_code + Tele_number, ProviderServiceRequestID);
+
+
+
+                                                            if (PR.Code == 200)
+                                                            {
+                                                                JObject CheckTrxnO = JObject.Parse(PR.Message);
+                                                                if (CheckTrxnO["transactionStatus"].ToString().ToLower() != "declined")
+                                                                {
+
+                                                                    Message_code = "200";
+
+                                                                    DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                    Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                     (added_money)
+                                                                                                     , 1,
+                                                                                                     UserId, customer_name, "", ProviderServiceRequestID, Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+
+                                                                    if (DepositeId > 0)
+                                                                        isSuccess = true;
+                                                                    RequestStatus = 2;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    log_in.invoice_num = DepositeId.ToString();
+
+                                                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                    (added_money)), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+                                                                    log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+
+
+                                                                    log_in.accountName = customer_name;
+                                                                    log_in.phoneNumber = Tele_code + Tele_number;
+                                                                    log_in.Tele_code = Tele_code;
+                                                                    log_in.Tele_number = Tele_number;
+                                                                    log_in.addedmoney = added_money.ToString();
+                                                                    log_in.AddedTime = DateTime.Now.ToString();
+                                                                    log_in.brn = CheckTrxnO["providerPaymentId"].ToString();
+
+                                                                    log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                                    DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                                                    Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                    commission.Exeucte();
+                                                                }
+                                                                else
+                                                                {
+                                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                                    RequestStatus = 3;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, UserId);
+                                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                                }
+
+                                                            }
+                                                            else
+                                                            {
+                                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
+                                                                RequestStatus = 3;
+                                                                DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                            }
+
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        //Check Status
+                                                        int Brn = ProviderServiceRequestID;
+                                                        ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(6, 1, Tele_code + Tele_number, Brn, D.ID, UserId);
+                                                        PR = WE_CheckTransaction("ChkTrxn" + D.ID + "-" + NewRequestId, D.ID + "-" + NewRequestId, Tele_code + Tele_number, ProviderServiceRequestID);
+
+
+
+                                                        if (dataModel.returnCode == "200")
+                                                        {
+                                                            JObject CheckTrxnO = JObject.Parse(PR.Message);
+                                                            if (dataModel.returnCode == "200")
+                                                            {
+
+                                                                Message_code = "200";
+
+
+                                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                 (added_money)
+                                                                                                 , 1,
+                                                                                                 UserId, customer_name, "", CheckTrxnO["providerPaymentId"].ToString(), Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+
+                                                                if (DepositeId > 0)
+                                                                    isSuccess = true;
+                                                                RequestStatus = 2;
+                                                                DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                log_in.invoice_num = DepositeId.ToString();
+
+                                                                TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                (added_money)), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+                                                                //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
+
+                                                                log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+
+
+                                                                log_in.accountName = customer_name;
+                                                                log_in.phoneNumber = Tele_code + Tele_number;
+                                                                log_in.Tele_code = Tele_code;
+                                                                log_in.Tele_number = Tele_number;
+                                                                log_in.addedmoney = added_money.ToString();
+                                                                log_in.AddedTime = DateTime.Now.ToString();
+                                                                log_in.totalWithAddedMoney = ((decimal)Amount + (decimal)added_money).ToString();
+                                                                log_in.brn = CheckTrxnO["providerPaymentId"].ToString();
+
+                                                                log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                                DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                                                Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                commission.Exeucte();
+                                                            }
+                                                            else
+                                                            {
+                                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                                RequestStatus = 3;
+                                                                DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, UserId);
+                                                                Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                            }
+
+                                                        }
+                                                        else
+                                                        {
+                                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
+                                                            RequestStatus = 3;
+                                                            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                            Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                        }
+                                                    }
+                                                }
+                                                else
+                                                {
+
+                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                    RequestStatus = 3;
+                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                }
+                                                retryCount--;
+                                            }
+                                            catch (SqlException ex)
+                                            {
+                                                if (ex.ErrorCode == 1206)
+                                                {
+                                                    retryCount--;
+                                                }
+                                                throw;
+                                            }
+                                        }
+
+                                    }
+                                    else
+                                    {
+                                        log_in.ServId = 2;
+                                        log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + (added_money)).ToString();
+                                        string customer_name = Tele_code + " " + Tele_number;
+
+                                        ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(3, 1, Tele_code + Tele_number, null, D.ID, UserId);
+                                        DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertCallBackWE", NewRequestId, D.ID, Tele_code + Tele_number);
+                                        var res = WEPaymentMomken(Tele_number, Tele_code, Amount.ToString());
+
+                                        responseString = new JavaScriptSerializer().Serialize(res).ToString();
+
+                                        TEDataInquiryResponse dataModel = JsonConvert.DeserializeObject<TEDataInquiryResponse>(res);
+                                        Boolean isJson = Validates.CheckJSON(responseString);
+
+                                        if (isJson)
+                                        {
+                                            added_money = decimal.Parse(dataModel.addedmoney);
+                                            DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                            //  JObject o = JObject.Parse(responseString);
+                                            int retryCount = 5;
+                                            bool isSuccess = false;
+                                            while (retryCount >= 0 && !isSuccess)
+                                            {
+                                                try
+                                                {
+                                                    if (dataModel.returnCode == "200")
+                                                    {
+                                                        Thread.Sleep(7000);
+
+                                                        DataSet ds = DB.ExecuteDataset(ConnectionString2, "SelectCallBackWE", NewRequestId);
+                                                        if (ds.Tables.Count > 0)
+                                                        {
+                                                            if (ds.Tables[0].Rows.Count > 0)
+                                                            {
+                                                                if (!String.IsNullOrEmpty(ds.Tables[0].Rows[0][1].ToString()))
+                                                                {
+
+                                                                    if (ds.Tables[0].Rows[0][0].ToString() == "2" || ds.Tables[0].Rows[0][0].ToString() == "4")
+                                                                    {
+                                                                        Message_code = "200";
+
+                                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                        Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                         (added_money)
+                                                                                                         , 1,
+                                                                                                         UserId, customer_name, "", ds.Tables[0].Rows[0][2].ToString(), Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+                                                                        RequestStatus = 2;
+                                                                        if (DepositeId > 0)
+                                                                            isSuccess = true;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+
+
+
+                                                                        log_in.invoice_num = DepositeId.ToString();
+
+                                                                        TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                        (added_money)), Convert.ToDecimal(Amount), (added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+
+                                                                        log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                        log_in.returnCode = "200";
+                                                                        if (ds.Tables[0].Rows[0][0].ToString() == "4")
+                                                                        {
+                                                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, Language);
+                                                                            RequestStatus = 4;
+                                                                            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+                                                                            RequestStatus = 2;
+                                                                            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                        }
+                                                                        log_in.accountName = customer_name;
+                                                                        log_in.phoneNumber = Tele_code + Tele_number;
+                                                                        log_in.Tele_code = Tele_code;
+                                                                        log_in.Tele_number = Tele_number;
+                                                                        log_in.addedmoney = added_money.ToString();
+                                                                        log_in.AddedTime = DateTime.Now.ToString();
+                                                                        log_in.brn = ds.Tables[0].Rows[0][2].ToString();
+
+                                                                        log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+
+                                                                        Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                        commission.Exeucte();
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        DtMsg = DB_MessageMapping.GetMessage(int.Parse(ds.Tables[0].Rows[0][1].ToString()), DS.ServiceProviderID, Language);
+
+                                                                        RequestStatus = 3;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                        Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+
+                                                                    }
+                                                                }
+                                                                else
+                                                                {
+                                                                    //Check Status
+                                                                    int Brn = ProviderServiceRequestID;
+                                                                    ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(6, 1, Tele_code + Tele_number, Brn, D.ID, UserId);
+                                                                    //PR = WE_CheckTransaction("ChkTrxn" + D.ID + "-" + NewRequestId, D.ID + "-" + NewRequestId, Tele_code + Tele_number, ProviderServiceRequestID);
+
+
+
+                                                                    if (dataModel.returnCode == "200")
+                                                                    {
+                                                                        added_money = decimal.Parse(dataModel.addedmoney);
+                                                                        //JObject CheckTrxnO = JObject.Parse(PR.Message);
+                                                                        if (dataModel.returnCode == "200")
+                                                                        {
+                                                                            Message_code = "200";
+
+                                                                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                            Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                             (added_money)
+                                                                                                             , 1,
+                                                                                                             UserId, customer_name, "", ProviderServiceRequestID, Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+
+                                                                            if (DepositeId > 0)
+                                                                                isSuccess = true;
+                                                                            RequestStatus = 2;
+                                                                            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                            log_in.invoice_num = DepositeId.ToString();
+
+                                                                            TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                            (added_money)), Convert.ToDecimal(Amount), (added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+                                                                            //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
+                                                                            log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+
+
+                                                                            log_in.accountName = customer_name;
+                                                                            log_in.phoneNumber = Tele_code + Tele_number;
+                                                                            log_in.Tele_code = Tele_code;
+                                                                            log_in.Tele_number = Tele_number;
+                                                                            log_in.addedmoney = added_money.ToString();
+                                                                            log_in.AddedTime = DateTime.Now.ToString();
+                                                                            log_in.brn = dataModel.TransactionId.ToString();// CheckTrxnO["providerPaymentId"].ToString();
+                                                                            log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                                            DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                                                            Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                            commission.Exeucte();
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                                            RequestStatus = 3;
+                                                                            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                            DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, UserId);
+                                                                            //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                                        }
+
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
+                                                                        RequestStatus = 3;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                        Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                                    }
+                                                                }
+                                                            }
+                                                            else
+                                                            {
+                                                                //Check Status
+                                                                int Brn = ProviderServiceRequestID;
+                                                                ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(6, 1, Tele_code + Tele_number, Brn, D.ID, UserId);
+                                                                PR = WE_CheckTransaction("ChkTrxn" + D.ID + "-" + NewRequestId, D.ID + "-" + NewRequestId, Tele_code + Tele_number, ProviderServiceRequestID);
+
+
+
+                                                                if (PR.Code == 200)
+                                                                {
+                                                                    JObject CheckTrxnO = JObject.Parse(PR.Message);
+                                                                    if (CheckTrxnO["transactionStatus"].ToString().ToLower() != "declined")
+                                                                    {
+
+                                                                        Message_code = "200";
+
+                                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                        Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                         (added_money)
+                                                                                                         , 1,
+                                                                                                         UserId, customer_name, "", ProviderServiceRequestID, Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+
+                                                                        if (DepositeId > 0)
+                                                                            isSuccess = true;
+                                                                        RequestStatus = 2;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                        log_in.invoice_num = DepositeId.ToString();
+
+                                                                        TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                        (added_money)), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+                                                                        log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+
+
+                                                                        log_in.accountName = customer_name;
+                                                                        log_in.phoneNumber = Tele_code + Tele_number;
+                                                                        log_in.Tele_code = Tele_code;
+                                                                        log_in.Tele_number = Tele_number;
+                                                                        log_in.addedmoney = added_money.ToString();
+                                                                        log_in.AddedTime = DateTime.Now.ToString();
+                                                                        log_in.brn = CheckTrxnO["providerPaymentId"].ToString();
+
+                                                                        log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                                                        Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                        commission.Exeucte();
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                                        RequestStatus = 3;
+                                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                        DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, UserId);
+                                                                        Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                                    }
+
+                                                                }
+                                                                else
+                                                                {
+                                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
+                                                                    RequestStatus = 3;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                                }
+
+                                                            }
+                                                        }
+                                                        else
+                                                        {
+                                                            //Check Status
+                                                            int Brn = ProviderServiceRequestID;
+                                                            ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(6, 1, Tele_code + Tele_number, Brn, D.ID, UserId);
+                                                            PR = WE_CheckTransaction("ChkTrxn" + D.ID + "-" + NewRequestId, D.ID + "-" + NewRequestId, Tele_code + Tele_number, ProviderServiceRequestID);
+
+
+
+                                                            if (dataModel.returnCode == "200")
+                                                            {
+                                                                JObject CheckTrxnO = JObject.Parse(PR.Message);
+                                                                if (dataModel.returnCode == "200")
+                                                                {
+
+                                                                    Message_code = "200";
+
+
+                                                                    DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[Tedata_testMagic]",
+                                                                                                    Tele_code, Tele_number, DateTime.Now.ToString(), decimal.Parse(Amount.ToString()),
+                                                                                                     (added_money)
+                                                                                                     , 1,
+                                                                                                     UserId, customer_name, "", CheckTrxnO["providerPaymentId"].ToString(), Message_code, responseString, NewRequestId, "WE ADSL", log_in.ServId, dataModel.TransactionId));
+
+                                                                    if (DepositeId > 0)
+                                                                        isSuccess = true;
+                                                                    RequestStatus = 2;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    log_in.invoice_num = DepositeId.ToString();
+
+                                                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
+                                                                                    (added_money)), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, D.ID.ToString(), Convert.ToInt32(log_in.invoice_num), "", false, NewRequestId).ToString();
+
+                                                                    //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
+
+                                                                    log_in.Request_id = D.ID + "-" + NewRequestId;
+
+                                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
+
+
+                                                                    log_in.accountName = customer_name;
+                                                                    log_in.phoneNumber = Tele_code + Tele_number;
+                                                                    log_in.Tele_code = Tele_code;
+                                                                    log_in.Tele_number = Tele_number;
+                                                                    log_in.addedmoney = added_money.ToString();
+                                                                    log_in.AddedTime = DateTime.Now.ToString();
+                                                                    log_in.totalWithAddedMoney = ((decimal)Amount + (decimal)added_money).ToString();
+                                                                    log_in.brn = CheckTrxnO["providerPaymentId"].ToString();
+
+                                                                    log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
+                                                                    DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, UserId);
+                                                                    Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), D.ID, (decimal)Amount);
+                                                                    commission.Exeucte();
+                                                                }
+                                                                else
+                                                                {
+                                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                                    RequestStatus = 3;
+                                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                    DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, UserId);
+                                                                    Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                                }
+
+                                                            }
+                                                            else
+                                                            {
+                                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
+                                                                RequestStatus = 3;
+                                                                DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                                Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                            }
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+
+                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                                        RequestStatus = 3;
+                                                        DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                        Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                                    }
+                                                    retryCount--;
+                                                }
+                                                catch (SqlException ex)
+                                                {
+                                                    if (ex.ErrorCode == 1206)
+                                                    {
+                                                        retryCount--;
+                                                    }
+                                                    throw;
+                                                }
+                                            }
+                                        }
+                                        else
+                                        {
+                                            DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 3, UserId);
+                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                            RequestStatus = 3;
+                                            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                            Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+                                        }
+                                    }
 
 
 
@@ -760,7 +1814,8 @@ namespace MomknServices.Controllers
             DB_Request.UpdateRequest(TransactionId, NewRequestId, "", RequestStatus, UserId);
             log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", LoginedUser.AccountID).ToString();
             log_in.TransactionId = TransactionId;
-
+            log_in.phoneNumber = log_in.phoneNumber +
+                                (log_in.brn != null ? string.Format("\nبرقم مرجعي {0}", log_in.brn) : "");
             return log_in;
 
         }
@@ -1044,12 +2099,12 @@ namespace MomknServices.Controllers
                 _PaymentRequest.Amount = decimal.Parse(TotalAmount);
                 _PaymentRequest.Fees = AmountFees;
                 _PaymentRequest.SenderTrans = RequestID;
-                string baseAddress = @"http://localhost:8100/api/Khadamaty/Payment";// PSC[0];
+                string baseAddress = @"http://45.240.88.121:8900/api/Khadamaty/Payment";// PSC[0];
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
                 http.Method = "POST";
-                http.Timeout = 170000;
+                http.Timeout = 180000;
 
                 using (var streamWriter = new StreamWriter(http.GetRequestStream()))
                 {
@@ -1072,8 +2127,8 @@ namespace MomknServices.Controllers
                     return responseString;
                 }
             }
-            
-              catch (TimeoutException ex)
+
+            catch (TimeoutException ex)
             {
                 string responsestr = "{\"ServiceId\":2,\"KHDTransId\":55085857,\"SenderTransId\":\"55085857\",\"PaymentStatus\":\"Success\",\"Amount\":182.4,\"Fees\":4.00,\"NetAmount\":182.4,\"ServiceCount\":0,\"StatusCode\":1,\"Consumer\":null,\"Balance\":0.0,\"StatusDescription\":\"Success\",\"Fields\":[],\"Reciept\":{\"InvoiceId\":55085857,\"ServiceId\":2,\"PmtType\":null,\"ServiceName\":null,\"ProviderId\":0,\"ProviderName\":null,\"Categoryid\":0,\"AgentCode\":0,\"AgentName\":null,\"Totalprice\":186.40,\"Fees\":4.00,\"TotalAmount\":186.40,\"AddedTime\":\"2024-04-21T18:34:39.1930246+02:00\",\"ServiceCount\":1,\"Status\":1,\"Header\":null,\"InvoiceDescription\":null,\"Footer\":null,\"Date\":\"2024/04/21\",\"Time\":\"34:39\",\"Fields\":null}}";
                 responsestr.Replace("55085857", RequestID);
@@ -1093,6 +2148,279 @@ namespace MomknServices.Controllers
             }
 
         }
+
+        private TEDataInquiryResponse WEPaymentDamen(string requestID, string TeleCode, string TeleNumber, string totalAmount)
+        {
+            TEDataInquiryResponse inquery = WEInquiryDamen(TeleCode, TeleNumber);
+            int servId = 630;
+            double inqaddmoney = double.Parse(GetServiceCharge(servId, totalAmount)); double.Parse(totalAmount);
+
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+
+                // Create request body in the required DTO format
+                var requestBody = new DamenPaymentDTO.DamenPaymentRequestRootDTO
+                {
+                    ser_id = "630",
+                    request_type = "P",
+                    request_name = "ADSL_renew_pay",
+                    inquire_id = inquery.TransactionId,
+                    entity_transaction_id = requestID,
+                    serviceDataFileds = new DamenPaymentDTO.ServiceDataFileds
+                    {
+                        customer_number = TeleCode + TeleNumber,
+                        amount = double.Parse(totalAmount),
+                        service_charge = inqaddmoney
+                    }
+                };
+
+                // Serialize the request body to JSON
+                var jsonRequest = new JavaScriptSerializer().Serialize(requestBody);
+
+                // Create the HTTP request
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create("http://45.240.88.121:8900/api/Damen/Payment");
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 170000;
+
+                // Write the request body to the stream
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    streamWriter.Write(jsonRequest);
+                    streamWriter.Flush();
+                }
+
+                HttpStatusCode statusCode;
+
+                // Execute the request and get the response
+                using (var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse())
+                {
+                    statusCode = httpResponse.StatusCode;
+                    using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                    {
+                        string response = streamReader.ReadToEnd();
+
+                        // Deserialize the response into DamenPaymentResponseRootDTO
+                       // string responces = "{\"result\":{\"userServiceDataFileds\":{},\"balance\":\"9.8919\",\"referance_id\":\"8660000342025011255\",\"formatedReferance_id\":\"86600003425011255\",\"inquire_id\":\"0034250112141318275\"},\"status\":{\"level\":\"0\",\"code\":\"success\",\"msg\":{\"UserMessage\":\"success\",\"UserMessageAr\":\"عملية ناجحة\"}}}";
+                        var log_in = new JavaScriptSerializer().Deserialize<DamenPaymentDTO.DamenPaymentResponseRootDTO>(response);
+
+                        // Map the response to your Etisalat object (assuming conversion logic)
+                        TEDataInquiryResponse etisalatResult = new TEDataInquiryResponse
+                        {
+                            Tele_number = TeleNumber,
+                            Tele_code = TeleCode,
+                            TransactionId = log_in.result?.formatedReferance_id,
+                            Request_id = log_in.result?.formatedReferance_id,
+                            brn = log_in.result?.formatedReferance_id,
+                            invoice_num = log_in.result?.formatedReferance_id,
+                            returnCode = log_in.status?.level == "0" ? "200" : log_in.status?.code,
+                            message = log_in.status?.msg.UserMessageAr,
+                            AddedTime = DateTime.Now.ToString(),
+                            BalanceNow = "0",
+                            invoiceTotal = totalAmount,
+                            totalWithAddedMoney = (inqaddmoney + totalAmount).ToString(),
+                            addedmoney = inqaddmoney.ToString()
+                        };
+
+                        return etisalatResult;
+
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log or handle the exception as needed
+                return null;
+            }
+        }
+        private TEDataInquiryResponse WEPaymentFawry(string TeleCode, string TeleNumber, string totalAmount, UserData LoginedUser, decimal added_money)
+        {
+
+            string Inq = DB_Log.GetLog(int.Parse(TeleCode + TeleNumber), 8); //Inquiry(Tele_code, Tele_number, D.ID);
+            MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root _FawryInquiryResponse
+                                      = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryCSPInquiryDTO.FawryAPI.FawryCSPInquiryResponseDTO.Root>(Inq);
+
+            var originalAmount = _FawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
+            var fees = _FawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt.FirstOrDefault(x => x.BillSummAmtCode == "Fees").CurAmt.Amt.ToString();                                  // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
+
+            try
+            {
+                Guid newGuid = Guid.NewGuid();
+                string requestID = newGuid.ToString();
+                string paymentId = DateTime.Now.ToString("yyyyMMddhhmmss") + GetData.GenerateRandomNumeric(6);
+
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/Fawry/FawryCSPPayment");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+
+                var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                {
+                    requestId = requestID,
+                    billerRefInfo = _FawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0].BillRefNumber,
+                    asyncRequestId = _FawryInquiryResponse.Response.PresSvcRs.AsyncRqUID,
+                    billTypeCode = "117",
+                    posSerial = LoginedUser.ChannelIdentifier,
+                    amount = totalAmount,
+                    billingAcct = TeleCode + TeleNumber,
+                    extraBillingAcct = "",
+                    paymentId = paymentId
+                };
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
+                    fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
+
+                    if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                    {
+                        TEDataInquiryResponse etisalatResult = new TEDataInquiryResponse
+                        {
+                            Tele_number = TeleNumber,
+                            Tele_code = TeleCode,
+                            TransactionId = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),
+                            Request_id = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),
+                            invoice_num = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),
+                            returnCode = "200",
+                            message = "عمليه ناجحه",
+                            AddedTime = DateTime.Now.ToString(),
+                            BalanceNow = "0",
+                            invoiceTotal = totalAmount,
+                            addedmoney = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtInfo?.FeesAmt?.Amt.ToString() ?? "0",
+                            totalWithAddedMoney = (decimal.Parse(originalAmount.ToString()) + decimal.Parse(fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtInfo?.FeesAmt?.Amt.ToString()).ToString())
+                        };
+
+                        return etisalatResult;
+                    }
+                    else
+                    {
+                        var errorMessage = "عمليه فاشلة";
+                        if (!string.IsNullOrEmpty(fawryPaymentres.Response.PaySvcRs.Status.StatusDesc))
+                        {
+                            if (fawryPaymentres.Response.PaySvcRs.Status.StatusDesc.Contains("Payment Amount is less than allowed Payment amount"))
+                            {
+                                errorMessage = "المبلغ المدفوع اقل من الحد الادني";
+                            }
+                            else if (fawryPaymentres.Response.PaySvcRs.Status.StatusDesc.Contains("Payment Amount validation Error"))
+                            {
+                                errorMessage = "لا يمكن تجزئة عملية الدفع";
+                            }
+                        }
+
+                        TEDataInquiryResponse vodafoneInquiry = new TEDataInquiryResponse()
+                        {
+                            returnCode = "-1",
+                            returnMessage = errorMessage
+
+                        };
+                        return vodafoneInquiry;
+                    }
+
+
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+                TEDataInquiryResponse vodafoneInquiry = new TEDataInquiryResponse()
+                {
+                    returnCode = "-1",
+                    returnMessage = ex.ToString()
+
+                };
+                return vodafoneInquiry;
+            }
+        }
+
+
+        private TEDataInquiryResponse WEInquiryDamen(string TeleCode, string TeleNumber)
+        {
+            TEDataInquiryResponse log_in = new TEDataInquiryResponse();
+
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+
+                string baseAddress = "http://45.240.88.121:8900/api/Damen/Inquiry";
+
+                using (var httpClient = new HttpClient())
+                {
+                    httpClient.Timeout = TimeSpan.FromMilliseconds(120000);
+
+                    var request = new DamenInquiryDTO.DamenInquiryRequestRootDTO
+                    {
+                        ser_id = "630",
+                        request_type = "I",
+                        request_name = "ADSL_renew_inq",
+                        serviceDataFileds = new DamenInquiryDTO.ServiceDataFileds
+                        {
+                            customer_number = TeleCode + TeleNumber
+                        }
+                    };
+
+                    var requestJson = JsonConvert.SerializeObject(request);
+                    var jsonContent = new StringContent(
+                        new JavaScriptSerializer().Serialize(request),
+                        Encoding.UTF8,
+                        "application/json");
+
+                    HttpResponseMessage response = httpClient.PostAsync(baseAddress, jsonContent).Result;
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var responseString = response.Content.ReadAsStringAsync().Result;
+
+                        var responseDto = JsonConvert.DeserializeObject<DamenInquiryDTO.DamenInquiryResponseRootDTO>(responseString);
+
+                        if (responseDto != null)
+                        {
+                            log_in.Tele_code = TeleCode;
+                            log_in.Tele_number = TeleNumber;
+                            log_in.TransactionId = responseDto.result?.inquire_id;
+                            log_in.Request_id = responseDto.result?.inquire_id;
+                            log_in.brn = responseDto.result?.inquire_id;
+                            log_in.invoice_num = responseDto.result?.inquire_id;
+                            log_in.returnCode = responseDto.status?.level == "0" ? "200" : responseDto.status?.code;
+                            log_in.message = responseDto.status?.msg.UserMessageAr;
+                            log_in.invoiceTotal = responseDto.result?.userServiceDataFileds?.billing_amount.ToString() ?? "0";
+                            log_in.AddedTime = DateTime.Now.ToString();
+                            log_in.BalanceNow = "0";
+                            log_in.addedmoney = GetServiceCharge(630, log_in.invoiceTotal); // Default if the service charge request fails
+                            log_in.totalWithAddedMoney = (decimal.Parse(log_in.invoiceTotal) + decimal.Parse(log_in.addedmoney)).ToString();
+
+
+                        }
+                    }
+                    else
+                    {
+                        log_in.returnCode = ((int)response.StatusCode).ToString();
+                        log_in.message = "Error retrieving data";
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log or handle exception as needed
+                log_in.message = ex.Message;
+            }
+
+            return log_in;
+        }
+
         private vodafoneInquiry send_invoice(string request_id, string brn, string PhoneNumber, string InvoiceTotal, string serviceCharge, string ServiceVersion, int serviceID)
         {
             string baseAddress;
@@ -1110,7 +2438,7 @@ namespace MomknServices.Controllers
                 //Integeration.Instance.DenominationID = DenominationId;
                 //Integeration.Instance.GetPSC(PSC, DenominationId);
                 //PSC[0] = "http://164.160.104.66:7001/Vodafone/bill?";
-                baseAddress = @"http://localhost:8100/api/Masary/TransactionPaymentRequest"; //PSC[0];
+                baseAddress = @"http://45.240.88.121:8900/api/Masary/TransactionPaymentRequest"; //PSC[0];
                 //var newAddress = baseAddress.Split("api", StringSplitOptions.RemoveEmptyEntries)[1]
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
@@ -1168,6 +2496,99 @@ namespace MomknServices.Controllers
                 log_in_vodafone.Code = "-1";
             }
             return log_in_vodafone;
+        }
+        private string WEPaymentMomken(string Tele_number, string Tele_code, string Amount)
+        {
+            TopUpModel model = new TopUpModel();
+            string responseString = "", baseAddress = "";
+            TEDataInquiryResponse response = null;
+            string msg = "";
+            int insertdId = 0;
+
+            responseString = "";
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                baseAddress = string.Format("http://45.240.88.121:8900/api/Momken/TEDataBillPayment?Tele_code={0}&Tele_number={1}&Amount={2}", Tele_code, Tele_number, Amount);
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+                http.ContentType = "application/json";
+                http.Method = "GET";
+                http.Timeout = 180000;
+
+                //insertdId = Convert.ToInt32(DB.ExecuteScalar(ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "InsertTransactionLogMagic", null,
+                //((int)RequestType.Topup), "ElectronicCharge2", 0, null, null, baseAddress, null, decimal.Parse(amount), null, request_id, null, 1).ToString());
+
+                HttpStatusCode statusCode;
+
+
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    responseString = streamReader.ReadToEnd();
+
+                    //Logging Client Request
+                    Logging L = new Logging();
+                    L = new Logging(responseString, int.Parse(Tele_number), 5);
+                    L.Exeucte();
+                    return responseString;
+                }
+            }
+            catch (System.Exception ex)
+            {
+                msg = ex.Message;
+                model.Code = "-1";
+            }
+            if (msg.Contains("The operation has timed out"))
+            {
+                msg = "";
+            }
+
+            return "";
+        }
+        public string GetServiceCharge(int servid, string amount)
+        {
+            string fees = "";
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Damen/GetServiceCharge?servid={0}&amount={1}", servid, amount);
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "GET";
+                httpWebRequest.Timeout = 120000;
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    fees = new JavaScriptSerializer().Deserialize<string>(response);
+                }
+            }
+            // Create the object to be sent in the POST body
+            catch (Exception ex)
+            {
+                // Handle error (optional)
+                throw new Exception("Request failed with status: " + ex.ToString());
+            }
+            return fees;
+        }
+        private bool ValidateSales(int centerId)
+        {
+            bool Valid = true;
+
+            int count = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "ValidateSales", centerId).ToString());
+
+            if (count == 0)
+            {
+                Valid = false;
+            }
+
+            return Valid;
         }
     }
 }

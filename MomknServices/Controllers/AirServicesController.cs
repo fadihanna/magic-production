@@ -220,7 +220,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/VodafoneOffersAcknowledge");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/VodafoneOffersAcknowledge");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";
@@ -267,7 +267,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/VodafoneOffersInquiry");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/VodafoneOffersInquiry");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";

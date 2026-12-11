@@ -14,8 +14,8 @@ namespace MomknServices.Models
     }
     public class FeesDetail
     {
-        public int From { get; set; }
-        public int To { get; set; }
+        public decimal From { get; set; }
+        public decimal To { get; set; }
         public decimal Charge { get; set; }
         public decimal Slap { get; set; }
         public bool Percentage { get; set; }

@@ -4,10 +4,11 @@ using System.Collections.Generic;
 
 namespace MomknServices.Models
 {
- 
+
 
     public class Bill
     {
+        public string ProviderFooter { get; set; }
 
         private string customFlag;
         public string CustomFlag

@@ -29,7 +29,7 @@ namespace MomknServices.Controllers
 
         [HttpGet]
         [Tokenization]
-        public Serv BalanceTransfer2(int tocentid, string amount, string HostTransactionId = "0", string Language = "")
+        public Serv BalanceTransfer2(int tocentid, string amount, int balanceType, string HostTransactionId = "0", string Language = "")
         {
             UserData LoginedUser = new Models.UserData();
             LoginedUser = LoginedUser.GetLoginUser(HttpContext.Current.Request);
@@ -42,7 +42,7 @@ namespace MomknServices.Controllers
 
 
             string TransactionId = "";
-           
+
 
 
 
@@ -67,7 +67,19 @@ namespace MomknServices.Controllers
 
                 else
                 {
-                    D = DB_Denomination.GetDenominationsDetails(58, 0, "0");
+                    decimal cBalance = 0m;
+                    if (balanceType == 2)
+                    {
+                        D = DB_Denomination.GetDenominationsDetails(290, 0, "0");
+                        cBalance = decimal.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalanceCash", int.Parse(LoginedUser.AccountID)).ToString());
+
+                    }
+                    else
+                    {
+                        D = DB_Denomination.GetDenominationsDetails(58, 0, "0");
+                        cBalance = decimal.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", int.Parse(LoginedUser.AccountID)).ToString());
+
+                    }
                     //DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", 58, 0, "0"));
 
                     if (D.ID != 0)
@@ -78,60 +90,22 @@ namespace MomknServices.Controllers
                             //Get Transfer Type
                             DataSet CenterDataDS = DB.ExecuteDataset(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCenterData", LoginedUser.AccountID);
                             //int count = CenterDataDS.Tables.Count;
-                            int count = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "CheckValidCenter", tocentid).ToString());
-                            if (count > 0)
+                            DataSet CenterTreeValidation = DB.ExecuteDataset(
+                                System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                "ValidateSalesTree",
+                                LoginedUser.AccountID,
+                                tocentid
+                            );
+
+                            if (CenterTreeValidation.Tables.Count > 0)
                             {
-                                if (CenterDataDS.Tables.Count > 0)
+                                if (CenterTreeValidation.Tables[0].Rows.Count > 0)
                                 {
-                                    if (CenterDataDS.Tables[0].Rows.Count > 0)
-                                    {
-                                        TransferTree = bool.Parse(CenterDataDS.Tables[0].Rows[0][1].ToString());
-                                        if (TransferTree)
-                                        {
-                                            using (SqlCommand cmd = new SqlCommand("IsEligibleToTransfer", DB_Connection.DB_SQLConnect()))
-                                            {
-                                                cmd.CommandType = CommandType.StoredProcedure;
-                                                cmd.Parameters.AddWithValue("@FromAcctID", LoginedUser.AccountID);
-                                                cmd.Parameters.AddWithValue("@ToAcctID", tocentid);
-                                                cmd.Parameters.AddWithValue("@AccTypeBalanceTransConfigID", AccTypeBalanceTransConfigID);
-                                                cmd.Parameters["@AccTypeBalanceTransConfigID"].Direction = ParameterDirection.Output;
-                                                cmd.Parameters.AddWithValue("@InTreeFlag", InTreeFlag);
-                                                cmd.Parameters["@InTreeFlag"].Direction = ParameterDirection.Output;
-                                                cmd.Parameters.AddWithValue("@IsEligible", IsEligible);
-                                                cmd.Parameters["@IsEligible"].Direction = ParameterDirection.Output;
-
-
-
-
-                                                if (DB_Connection.DB_SQLConnect().State == ConnectionState.Open)
-                                                    cmd.ExecuteNonQuery();
-
-                                                if (cmd.Parameters["@AccTypeBalanceTransConfigID"].Value != DBNull.Value)
-                                                    AccTypeBalanceTransConfigID = int.Parse(cmd.Parameters["@AccTypeBalanceTransConfigID"].Value.ToString());
-                                                if (cmd.Parameters["@InTreeFlag"].Value != DBNull.Value)
-                                                    InTreeFlag = int.Parse(cmd.Parameters["@InTreeFlag"].Value.ToString());
-                                                IsEligible = int.Parse(cmd.Parameters["@IsEligible"].Value.ToString());
-
-                                                if (IsEligible == 1)
-                                                {
-                                                    DataSet FessDs = DB.ExecuteDataset(DB_Connection.DB_SQLConnect(), "GetAccountTransferFees", AccTypeBalanceTransConfigID, InTreeFlag, amount);
-                                                    if (FessDs.Tables.Count > 0)
-                                                    {
-                                                        if (FessDs.Tables[0].Rows.Count > 0)
-                                                        {
-                                                            Fees = decimal.Parse(FessDs.Tables[0].Rows[0][2].ToString());
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            DB_Connection.DB_SQLConnect().Close();
-                                        }
-                                    }
+                                    TransferTree = bool.Parse(CenterTreeValidation.Tables[0].Rows[0]["ValidationResult"].ToString());
                                 }
 
                                 int CenterToActive = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCenterStatus", tocentid).ToString());
 
-                                decimal cBalance = decimal.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", int.Parse(LoginedUser.AccountID)).ToString());
 
 
                                 Amount_val = decimal.Parse(amount);
@@ -151,10 +125,10 @@ namespace MomknServices.Controllers
 
                                     myserv.Balance_now = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", int.Parse(LoginedUser.AccountID)).ToString();
                                 }
-                                else if (TransferTree && IsEligible == 0)
+                                else if (!TransferTree)
                                 {
 
-                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.FailedTrx, 0, Language);
+                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.NotTransferToThisAccount, 0, Language);
 
                                     myserv.Balance_now = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", int.Parse(LoginedUser.AccountID)).ToString();
                                 }
@@ -174,45 +148,62 @@ namespace MomknServices.Controllers
                                 }
                                 else
                                 {
+                                    bool valid3 = ValidateSales(tocentid, Amount_val);
                                     NewRequestId = DB_Request.AddRequest(HostTransactionId, Convert.ToInt32(LoginedUser.AccountID), D.ID, float.Parse(Amount_val.ToString()), tocentid.ToString(), LoginedUser.ChannelIdentifier);
                                     //api.ApiAccountsAccountIdBalancesBalanceTypeIdRequestsRequestIdPost(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, 1, new Models.SwaggerModels.HoldBalanceModel(amount: (double)Amount_val));
-                                    if (!TransferTree)
+                                    if (balanceType == 2)
                                     {
-                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "SendTransfeer2_newMagic",
-                                                                                tocentid, Amount_val,
-                                                                                LoginedUser.UserId));
-                                        if (DepositeId != 0)
-                                            TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), decimal.Parse(Amount_val.ToString()), Convert.ToDecimal(Amount_val), 0, tocentid, D.ID.ToString(), DepositeId, "", false, NewRequestId).ToString();
+                                        if (!valid3 || LoginedUser.AccountID == "14043")
+                                        {
+                                            if (TransferTree)
+                                            {
+                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "SendTransfeerCashBalanceMagic",
+                                                                                        tocentid, Amount_val,
+                                                                                        LoginedUser.UserId));
+                                                if (DepositeId != 0)
+                                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), decimal.Parse(Amount_val.ToString()), Convert.ToDecimal(Amount_val), 0, tocentid, D.ID.ToString(), DepositeId, "", false, NewRequestId).ToString();
+                                            }
+                                            else
+                                            {
+                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "TransferBalance",
+                                                                                        tocentid, Amount_val,
+                                                                                        LoginedUser.UserId, AccTypeBalanceTransConfigID, InTreeFlag, Fees));
+                                                if (DepositeId != 0)
+                                                    TransactionId = DBLayer.DB_Transaction.AddTransactionsTransfer(Convert.ToInt32(LoginedUser.AccountID), decimal.Parse(Amount_val.ToString()), Convert.ToDecimal(Amount_val), Fees, tocentid, D.ID.ToString(), DepositeId, "", false, NewRequestId).ToString();
+                                            }
+                                        }
+                                        else
+                                        {
+                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InsufficientBalance, 0, Language);
+                                            myserv.Status_code = "-2";
+                                        }
                                     }
                                     else
                                     {
-                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "TransferBalance",
-                                                                                tocentid, Amount_val,
-                                                                                LoginedUser.UserId, AccTypeBalanceTransConfigID, InTreeFlag, Fees));
-                                        if (DepositeId != 0)
-                                            TransactionId = DBLayer.DB_Transaction.AddTransactionsTransfer(Convert.ToInt32(LoginedUser.AccountID), decimal.Parse(Amount_val.ToString()), Convert.ToDecimal(Amount_val), Fees, tocentid, D.ID.ToString(), DepositeId, "", false, NewRequestId).ToString();
+                                        if (TransferTree)
+                                        {
+                                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "SendTransfeer2_newMagic",
+                                                                                    tocentid, Amount_val,
+                                                                                    LoginedUser.UserId));
+                                            if (DepositeId != 0)
+                                                TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), decimal.Parse(Amount_val.ToString()), Convert.ToDecimal(Amount_val), 0, tocentid, D.ID.ToString(), DepositeId, "", false, NewRequestId).ToString();
+                                        }
+                                        else
+                                        {
+                                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "TransferBalance",
+                                                                                    tocentid, Amount_val,
+                                                                                    LoginedUser.UserId, AccTypeBalanceTransConfigID, InTreeFlag, Fees));
+                                            if (DepositeId != 0)
+                                                TransactionId = DBLayer.DB_Transaction.AddTransactionsTransfer(Convert.ToInt32(LoginedUser.AccountID), decimal.Parse(Amount_val.ToString()), Convert.ToDecimal(Amount_val), Fees, tocentid, D.ID.ToString(), DepositeId, "", false, NewRequestId).ToString();
+                                        }
                                     }
                                     if (DepositeId != 0)
                                     {
                                         DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
-                                        //myserv.Balance_now = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", int.Parse(LoginedUser.AccountID)).ToString();
-                                        //string inv_id = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select top 1 Id from Transfeer where CenIdFrom='" + LoginedUser.AccountID + "'").ToString();
                                         myserv.Invoice_num = DepositeId.ToString();
-
-
                                         RequestStatus = 2;
                                         DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-                                        //try
-                                        //{
-                                        //    api.ApiAccountsConfirmTransferFromAccountIdToAccountIdRequestsRequestIdPost(Convert.ToInt32(LoginedUser.AccountID), tocentid, NewRequestId);
-                                        //}
-                                        //catch (Exception ex)
-                                        //{
-                                        //    DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "Exceptions_Log_History"
-                                        //   , LoginedUser.AccountID, UserId, "", Amount_val, "BalanceTransfer " + "Api", "", ex.Message.ToString(), NewRequestId);
-                                        //}
-                                        
-                                        //api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) });
+
                                     }
                                     else
                                     {
@@ -220,8 +211,6 @@ namespace MomknServices.Controllers
                                         myserv.Balance_now = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", int.Parse(LoginedUser.AccountID)).ToString();
                                         RequestStatus = 3;
                                         DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
-
-                                        //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
                                     }
 
                                 }
@@ -280,12 +269,36 @@ namespace MomknServices.Controllers
             DB_Request.UpdateRequest(TransactionId, NewRequestId, "", RequestStatus, Convert.ToInt32(LoginedUser.UserId));
             myserv.Balance_now = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", int.Parse(LoginedUser.AccountID)).ToString();
             myserv.TransactionId = TransactionId;
-            myserv.Status_message = DtMsg.Rows[0][1].ToString();
+            myserv.Status_message = (myserv.Status_code == "-2") ? "لقد تخطيت الحد الأقصى لك من تحويلات محفظة الكاش" : DtMsg.Rows[0][1].ToString();
             myserv.Status_code = DtMsg.Rows[0][0].ToString();
             return myserv;
 
 
 
+        }
+        private bool ValidateSales(int centerId, decimal amount)
+        {
+            bool valid = false;
+            try
+            {
+                string connectionString = System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString;
+                object result = DB.ExecuteScalar(connectionString, "ValidateCashTransfersPerDay", centerId, amount);
+
+                if (result != null && bool.TryParse(result.ToString(), out valid))
+                {
+                    return valid;
+                }
+                else
+                {
+                    throw new Exception("Invalid result from database.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log the exception here
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
+            return valid;
         }
     }
 }

@@ -219,8 +219,15 @@
     <Folder Include="App_Data\" />
     <Folder Include="Helpers\" />
     <Folder Include="Views\AirServices\" />
+    <Folder Include="Views\EBCServices\" />
     <Folder Include="Views\FawryPayment\" />
+    <Folder Include="Views\GasCardFawry\" />
+    <Folder Include="Views\GasFawry\" />
+    <Folder Include="Views\MandoubDeposits\" />
     <Folder Include="Views\OrangeCorporet\" />
+    <Folder Include="Views\TelecomBills\" />
+    <Folder Include="Views\Utilities\" />
+    <Folder Include="Views\WaterCardFawry\" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="App_Start\BundleConfig.cs" />
@@ -257,6 +264,11 @@
     <Compile Include="Areas\HelpPage\XmlDocumentationProvider.cs" />
     <Compile Include="Classes\CashInIntegration.cs" />
     <Compile Include="Classes\Commission.cs" />
+    <Compile Include="Classes\Damen\CardDTO.cs" />
+    <Compile Include="Classes\Damen\DamenInquiryDTO.cs" />
+    <Compile Include="Classes\Damen\DamenPaymentDTO.cs" />
+    <Compile Include="Classes\Damen\InquiryGenericDTO.cs" />
+    <Compile Include="Classes\Damen\PamentGenericDTO.cs" />
     <Compile Include="Classes\DAO\ProviderResponse.cs" />
     <Compile Include="Classes\ElectricityCard\Cancelation.cs" />
     <Compile Include="Classes\ElectricityCard\ECIntegeration.cs" />
@@ -277,6 +289,7 @@
     <Compile Include="Classes\UPGIntegeration\QRGenerator.cs" />
     <Compile Include="Classes\UPGIntegeration\RefundTransaction.cs" />
     <Compile Include="Classes\UPGIntegeration\UPG.cs" />
+    <Compile Include="Classes\UPGLogger.cs" />
     <Compile Include="Classes\Validates.cs" />
     <Compile Include="Classes\victorysms.cs" />
     <Compile Include="Classes\VodafoneCashIntegration.cs" />
@@ -316,6 +329,7 @@
     <Compile Include="Controllers\chgsimController.cs" />
     <Compile Include="Controllers\DepositsController.cs" />
     <Compile Include="Controllers\DonationController.cs" />
+    <Compile Include="Controllers\EBCServicesController.cs" />
     <Compile Include="Controllers\EchargeNew_Controller.cs" />
     <Compile Include="Controllers\EDenoationsPaymentController.cs" />
     <Compile Include="Controllers\EDenoations_EfinanceController.cs" />
@@ -347,6 +361,7 @@
     <Compile Include="Controllers\FawryPaymentController.cs" />
     <Compile Include="Controllers\GasCalculateFeesController.cs" />
     <Compile Include="Controllers\GasCardEfinanceController.cs" />
+    <Compile Include="Controllers\GasCardFawryController.cs" />
     <Compile Include="Controllers\GasInquiryController.cs" />
     <Compile Include="Controllers\GasPaymentController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
@@ -360,6 +375,7 @@
     <Compile Include="Controllers\Link_egyptController.cs" />
     <Compile Include="Controllers\Link_ResellerController.cs" />
     <Compile Include="Controllers\LogExceptionController.cs" />
+    <Compile Include="Controllers\MandoubDepositsController.cs" />
     <Compile Include="Controllers\MicrosoftController.cs" />
     <Compile Include="Controllers\MLIController.cs" />
     <Compile Include="Controllers\MobinilController.cs" />
@@ -409,6 +425,7 @@
     <Compile Include="Controllers\TeData_search2Controller.cs" />
     <Compile Include="Controllers\TeData_search2_Controller.cs" />
     <Compile Include="Controllers\TeData_search2_testController.cs" />
+    <Compile Include="Controllers\TelecomBillsController.cs" />
     <Compile Include="Controllers\TelecomEgyptController.cs" />
     <Compile Include="Controllers\TelecomEgyptInquiryController.cs" />
     <Compile Include="Controllers\TelecomEgyptPaymentController.cs" />
@@ -429,6 +446,7 @@
     <Compile Include="Controllers\UserManagmentLoginController.cs" />
     <Compile Include="Controllers\UserManagmentLoginTestController.cs" />
     <Compile Include="Controllers\UserService.cs" />
+    <Compile Include="Controllers\UtilitiesController.cs" />
     <Compile Include="Controllers\ValUController.cs" />
     <Compile Include="Controllers\ValuesController.cs" />
     <Compile Include="Controllers\VodafoneCashController.cs" />
@@ -437,6 +455,7 @@
     <Compile Include="Controllers\WaterCardCalculateFeesController.cs" />
     <Compile Include="Controllers\WaterCardCancelPaymentController.cs" />
     <Compile Include="Controllers\WaterCardEfinanceController.cs" />
+    <Compile Include="Controllers\WaterCardFawryController.cs" />
     <Compile Include="Controllers\WaterCardInquiryController.cs" />
     <Compile Include="Controllers\WaterCardPaymentController.cs" />
     <Compile Include="Controllers\WaterEfinanceController.cs" />
@@ -457,6 +476,7 @@
     <Compile Include="DBLayer\DB_Fee.cs" />
     <Compile Include="DBLayer\DB_InquiryBill.cs" />
     <Compile Include="DBLayer\DB_Log.cs" />
+    <Compile Include="DBLayer\DB_MandoubDeposits.cs" />
     <Compile Include="DBLayer\DB_MessageMapping.cs" />
     <Compile Include="DBLayer\DB_PendingRequest.cs" />
     <Compile Include="DBLayer\DB_ProviderServiceRequest.cs" />
@@ -470,7 +490,9 @@
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
+    <Compile Include="IDrive\IDriveService.cs" />
     <Compile Include="IntegerationLayer\IL_Middleware.cs" />
+    <Compile Include="Models\ABA.cs" />
     <Compile Include="Models\AccountList.cs" />
     <Compile Include="Models\AccountModels.cs" />
     <Compile Include="Models\Balance.cs" />
@@ -511,6 +533,7 @@
     <Compile Include="Models\Linkdsl.cs" />
     <Compile Include="Models\Location.cs" />
     <Compile Include="Models\Logging.cs" />
+    <Compile Include="Models\MandoubDepositModels.cs" />
     <Compile Include="Models\MLI.cs" />
     <Compile Include="Models\Mobinil.cs" />
     <Compile Include="Models\MyTraceWriter.cs" />
@@ -548,6 +571,7 @@
     <Compile Include="Models\TeData.cs" />
     <Compile Include="Models\TeDataReport.cs" />
     <Compile Include="Models\Telecom.cs" />
+    <Compile Include="Models\TelecomBills.cs" />
     <Compile Include="Models\TopUp.cs" />
     <Compile Include="Models\TopupRequest.cs" />
     <Compile Include="Models\TopUpResponse.cs" />
@@ -559,6 +583,7 @@
     <Compile Include="Models\UPGModel.cs" />
     <Compile Include="Models\user.cs" />
     <Compile Include="Models\UserData.cs" />
+    <Compile Include="Models\Utilities.cs" />
     <Compile Include="Models\ValUModel.cs" />
     <Compile Include="Models\VersionAction.cs" />
     <Compile Include="Models\vodafone.cs" />
@@ -708,6 +733,7 @@
     <Content Include="Mockups\Production\GetServiceInputParameterList.json" />
     <Content Include="Mockups\MagicCustomServiceFees.json" />
     <Content Include="Mockups\BatchAccounts.json" />
+    <Content Include="Mockups\VersionAccounts.json" />
     <None Include="Properties\PublishProfiles\Testing.pubxml" />
     <None Include="Scripts\jquery-1.10.2.intellisense.js" />
     <Content Include="Scripts\jquery-1.10.2.js" />

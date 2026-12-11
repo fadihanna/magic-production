@@ -14,6 +14,7 @@ namespace MomknServices.Models
             get { return transactionId; }
             set { transactionId = value; }
         }
+        public string ProviderFooter { get; set; }
 
         private string ReturnCode;
         public string returnCode
@@ -162,6 +163,8 @@ namespace MomknServices.Models
             set { package_name = value; }
         }
 
+ 
+        
 
         private string packageId;
         public string PackageId

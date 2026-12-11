@@ -15,6 +15,8 @@ using System.Web;
 using MomknServices.ClientAPIs;
 using System.Configuration;
 using System.Threading.Tasks;
+using System.Text;
+using Newtonsoft.Json;
 
 namespace MomknServices.Controllers
 {
@@ -552,72 +554,226 @@ namespace MomknServices.Controllers
 
 
                                                 NewRequestId = DB_Request.AddRequest(model.HostTransactionId, Convert.ToInt32(CenterID), D.ID, (float)Amount, "", LoginedUser.ChannelIdentifier);
+                                                DataSet ds = DB.ExecuteDataset(ConnectionString2, "GetFailedTransaction", productcode);
 
-                                                //api.ApiAccountsAccountIdBalancesBalanceTypeIdRequestsRequestIdPost(Convert.ToInt32(CenterID), NewRequestId, 1, new Models.SwaggerModels.HoldBalanceModel(amount: (double)total_inv));
-                                                //productcode
-                                                msg = send_invoice_direct(productcode, NewRequestId.ToString());
-                                                
-                                                if (!string.IsNullOrEmpty(msg))
+                                                if (ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
                                                 {
-                                                    o = JObject.Parse(msg);
-
-                                                    if (o["errorCode"].ToString() == "")
+                                                    DataRow row = ds.Tables[0].Rows[0];
+                                                    if (row["Id"] != DBNull.Value)
                                                     {
+                                                        var trx = new
+                                                        {
+                                                            Id = row["Id"].ToString(),
+                                                            ProductId = row["ProductCode"].ToString(),
+                                                            TrxRefNumber = row["TrxRefNumber"].ToString(),
+                                                            Serial = row["Serial"].ToString(),
+                                                            Pin = row["Pin"].ToString(),
+                                                        };
+                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(
+              ConnectionString2,
+              "OneCard_egypt_sendMagic",
+              "EGP",
+              productName,
+              trx.Serial,
+              Amount,
+              added_money,
+              1,
+              UserId,
+              Name_person,
+              Mobile,
+               trx.Serial,
+              trx.TrxRefNumber
+          ));
 
-                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "OneCard_egypt_sendMagic",
-                                                                                      "EGP", productName, o["Serial"].ToString()
-                                                                                      , Amount, added_money, 1,
-                                                                                     UserId, Name_person, Mobile, o["Secret"].ToString(), o["OcTrxRefNumber"].ToString()));
                                                         RequestStatus = 2;
                                                         DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
 
-                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay",
-                                                                                          msg, 146));
 
-                                                        log_in.Serial = o["Serial"].ToString();
-                                                        //update to add secret number
-                                                        log_in.Secret = o["Secret"].ToString();
+                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay",
+                                                                                  msg, 146));
+
+                                                        // لو محتاج تعمل Insert في تابل تاني أو تكمل باقي الـ Flow
+                                                        // تكمله هنا 👇
+                                                        log_in.Serial = trx.Serial;
+                                                        log_in.Secret = trx.Pin;
                                                         log_in.Amount = Amount.ToString();
                                                         log_in.AddedMoney = added_money.ToString();
                                                         log_in.Total_Amount = (Amount + added_money).ToString();
-
-
-                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
-                                                        log_in.AddedTime = DateTime.Now.ToString();
+                                                        log_in.Invoice_num = DepositeId.ToString();
                                                         log_in.Mobile = Mobile;
                                                         log_in.Request_id = RequestID.ToString();
+                                                        log_in.AddedTime = DateTime.Now.ToString();
                                                         log_in.totalWithAddedMoney = (Amount + added_money).ToString();
-                                                        log_in.Invoice_num = DepositeId.ToString();
-                                                        TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (Amount + added_money),
-                                                                         Amount, added_money, 0, D.ID.ToString(), Convert.ToInt32(log_in.Invoice_num), "", false, NewRequestId).ToString();
 
-                                                        log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
-                                                        //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(CenterID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
+                                                        DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
+                                                        TransactionId = DBLayer.DB_Transaction.AddTransactions(
+                                                                                  Convert.ToInt32(CenterID),
+                                                                                  (Amount + added_money),
+                                                                                  Amount,
+                                                                                  added_money,
+                                                                                  0,
+                                                                                  D.ID.ToString(),
+                                                                                  Convert.ToInt32(log_in.Invoice_num),
+                                                                                  "",
+                                                                                  false,
+                                                                                  NewRequestId).ToString();
+
+                                                        log_in.BalanceNow = DB.ExecuteScalar(
+                                                                                System.Configuration.ConfigurationManager
+                                                                                      .ConnectionStrings["MomknConnection"].ConnectionString,
+                                                                                "GetCurrentBalance",
+                                                                                CenterID).ToString();
+
                                                         Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), D.ID, Amount);
                                                         commission.Exeucte();
+                                                    }
+                                                    else
+                                                    {
+                                                        msg = send_invoice_direct(productcode, NewRequestId.ToString());
+
+                                                        if (!string.IsNullOrEmpty(msg))
+                                                        {
+                                                            o = JObject.Parse(msg);
+
+                                                            // ✅ بدل الاعتماد على errorCode نعتمد على status
+                                                            if (o["Status"] != null && o["Status"].ToObject<bool>() == true)
+                                                            {
+                                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "OneCard_egypt_sendMagic",
+                                                                                          "EGP", productName, o["Serial"].ToString(),
+                                                                                          Amount, added_money, 1,
+                                                                                          UserId, Name_person, Mobile, o["Pin"].ToString(), o["BbTrxRefNumber"].ToString()));
+
+                                                                RequestStatus = 2;
+                                                                DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+
+                                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay",
+                                                                                          msg, 146));
+
+                                                                log_in.Serial = o["Serial"].ToString();
+                                                                // ✅ Secret بقت Pin
+                                                                log_in.Secret = o["Pin"].ToString();
+                                                                log_in.Amount = Amount.ToString();
+                                                                log_in.AddedMoney = added_money.ToString();
+                                                                log_in.Total_Amount = (Amount + added_money).ToString();
+
+                                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
+                                                                log_in.AddedTime = DateTime.Now.ToString();
+                                                                log_in.Mobile = Mobile;
+                                                                log_in.Request_id = RequestID.ToString();
+                                                                log_in.totalWithAddedMoney = (Amount + added_money).ToString();
+                                                                log_in.Invoice_num = DepositeId.ToString();
+
+                                                                TransactionId = DBLayer.DB_Transaction.AddTransactions(
+                                                                                    Convert.ToInt32(CenterID),
+                                                                                    (Amount + added_money),
+                                                                                    Amount,
+                                                                                    added_money,
+                                                                                    0,
+                                                                                    D.ID.ToString(),
+                                                                                    Convert.ToInt32(log_in.Invoice_num),
+                                                                                    "",
+                                                                                    false,
+                                                                                    NewRequestId).ToString();
+
+                                                                log_in.BalanceNow = DB.ExecuteScalar(
+                                                                                        System.Configuration.ConfigurationManager
+                                                                                              .ConnectionStrings["MomknConnection"].ConnectionString,
+                                                                                        "GetCurrentBalance",
+                                                                                        CenterID).ToString();
+
+                                                                Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), D.ID, Amount);
+                                                                commission.Exeucte();
+                                                            }
+                                                            else
+                                                            {
+                                                                // ✅ لو status=false نعتبرها خدمة غير مفعلة / فشل
+                                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, model.Language);
+                                                                log_in.Mobile = Mobile;
+                                                                log_in.Request_id = RequestID.ToString();
+                                                            }
+                                                        }
+                                                        else
+                                                        {
+                                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, model.Language);
+                                                            log_in.Mobile = Mobile;
+                                                            log_in.Request_id = RequestID.ToString();
+                                                        }
+                                                    }
+                                                }
+                                                //api.ApiAccountsAccountIdBalancesBalanceTypeIdRequestsRequestIdPost(Convert.ToInt32(CenterID), NewRequestId, 1, new Models.SwaggerModels.HoldBalanceModel(amount: (double)total_inv));
+                                                //productcode
+                                                else
+                                                {
+                                                    msg = send_invoice_direct(productcode, NewRequestId.ToString());
+
+                                                    if (!string.IsNullOrEmpty(msg))
+                                                    {
+                                                        o = JObject.Parse(msg);
+
+                                                        // ✅ بدل الاعتماد على errorCode نعتمد على status
+                                                        if (o["Status"] != null && o["Status"].ToObject<bool>() == true)
+                                                        {
+                                                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "OneCard_egypt_sendMagic",
+                                                                                      "EGP", productName, o["Serial"].ToString(),
+                                                                                      Amount, added_money, 1,
+                                                                                      UserId, Name_person, Mobile, o["Pin"].ToString(), o["BbTrxRefNumber"].ToString()));
+
+                                                            RequestStatus = 2;
+                                                            DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+
+                                                            DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "Etisalat_pay",
+                                                                                      msg, 146));
+
+                                                            log_in.Serial = o["Serial"].ToString();
+                                                            // ✅ Secret بقت Pin
+                                                            log_in.Secret = o["Pin"].ToString();
+                                                            log_in.Amount = Amount.ToString();
+                                                            log_in.AddedMoney = added_money.ToString();
+                                                            log_in.Total_Amount = (Amount + added_money).ToString();
+
+                                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
+                                                            log_in.AddedTime = DateTime.Now.ToString();
+                                                            log_in.Mobile = Mobile;
+                                                            log_in.Request_id = RequestID.ToString();
+                                                            log_in.totalWithAddedMoney = (Amount + added_money).ToString();
+                                                            log_in.Invoice_num = DepositeId.ToString();
+
+                                                            TransactionId = DBLayer.DB_Transaction.AddTransactions(
+                                                                                Convert.ToInt32(CenterID),
+                                                                                (Amount + added_money),
+                                                                                Amount,
+                                                                                added_money,
+                                                                                0,
+                                                                                D.ID.ToString(),
+                                                                                Convert.ToInt32(log_in.Invoice_num),
+                                                                                "",
+                                                                                false,
+                                                                                NewRequestId).ToString();
+
+                                                            log_in.BalanceNow = DB.ExecuteScalar(
+                                                                                    System.Configuration.ConfigurationManager
+                                                                                          .ConnectionStrings["MomknConnection"].ConnectionString,
+                                                                                    "GetCurrentBalance",
+                                                                                    CenterID).ToString();
+
+                                                            Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), D.ID, Amount);
+                                                            commission.Exeucte();
+                                                        }
+                                                        else
+                                                        {
+                                                            // ✅ لو status=false نعتبرها خدمة غير مفعلة / فشل
+                                                            DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, model.Language);
+                                                            log_in.Mobile = Mobile;
+                                                            log_in.Request_id = RequestID.ToString();
+                                                        }
                                                     }
                                                     else
                                                     {
                                                         DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, model.Language);
                                                         log_in.Mobile = Mobile;
                                                         log_in.Request_id = RequestID.ToString();
-
                                                     }
                                                 }
-
-                                                else
-                                                {
-                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, model.Language);
-                                                    log_in.Mobile = Mobile;
-                                                    log_in.Request_id = RequestID.ToString();
-                                                }
-                                            }
-                                            else
-                                            {
-                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InsufficientBalance, 0, model.Language);
-                                                log_in.Mobile = Mobile;
-                                                log_in.Request_id = RequestID.ToString();
-
                                             }
                                         }
                                     }
@@ -677,6 +833,13 @@ namespace MomknServices.Controllers
                 log_in.AddedTime = DateTime.Now.ToString();
 
                 RequestStatus = 3;
+                string logFilePath = @"C:\DB\NonDeductedCentersOrange.txt";
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine("====================================================");
+                sb.AppendLine($"DateTime     : {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+                 sb.AppendLine($"ERROR        : {ex}");
+                sb.AppendLine("====================================================");
+                File.AppendAllText(logFilePath, sb.ToString());
 
                 DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
                 log_in.Request_id = RequestID.ToString();
@@ -698,31 +861,64 @@ namespace MomknServices.Controllers
         private string send_invoice_direct(string productCode, string trxRefNumber)
         {
             string response = string.Empty;
+            string logFilePath = @"C:\DB\NonDeductedCentersOrange.txt";
+
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/OneCardPOS/POSPurchaseProduct?_productCode={0}&_trxRefNumber={1}", productCode, trxRefNumber);
+
+                string BaseAddress = $"http://45.240.88.121:8900/api/OneCard/PurchaseProduct?_productCode={productCode}&_trxRefNumber={trxRefNumber}";
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
+                httpWebRequest.Method = "POST";
                 httpWebRequest.ContentType = "application/json";
-                httpWebRequest.Method = "GET";
                 httpWebRequest.Timeout = 120000;
 
-                HttpStatusCode statusCode;
-
-                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
-                statusCode = httpResponse.StatusCode;
-                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                // ✅ لازم تبعت Body علشان Content-Length يتبعت
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
                 {
-                    response = streamReader.ReadToEnd();
+                    streamWriter.Write("{}"); // أو ممكن تبعتها فاضية ""
+                    streamWriter.Flush();
                 }
-            }
 
+                using (var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse())
+                {
+                    using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                    {
+                        response = streamReader.ReadToEnd();
+                    }
+                }
+
+                // ====== log success ======
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine("====================================================");
+                sb.AppendLine($"DateTime     : {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+                sb.AppendLine($"ProductCode  : {productCode}");
+                sb.AppendLine($"TrxRefNumber : {trxRefNumber}");
+                sb.AppendLine($"RequestUrl   : {BaseAddress}");
+                sb.AppendLine($"Response     : {response}");
+                sb.AppendLine("====================================================");
+                File.AppendAllText(logFilePath, sb.ToString());
+            }
             catch (System.Exception ex)
             {
+                // ====== log error ======
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine("====================================================");
+                sb.AppendLine($"DateTime     : {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+                sb.AppendLine($"ProductCode  : {productCode}");
+                sb.AppendLine($"TrxRefNumber : {trxRefNumber}");
+                sb.AppendLine($"RequestUrl   : http://45.240.88.121:8900/api/OneCard/PurchaseProduct?_productCode={productCode}&_trxRefNumber={trxRefNumber}");
+                sb.AppendLine($"ERROR        : {ex}");
+                sb.AppendLine("====================================================");
+                File.AppendAllText(logFilePath, sb.ToString());
+
+                response = $"ERROR: {ex.Message}";
             }
+
             return response;
         }
+
 
         private string send_invoice(string productCode, string reqest_id, string mobile, string amount, int DenominationId)
         {

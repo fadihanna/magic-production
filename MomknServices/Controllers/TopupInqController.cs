@@ -88,12 +88,17 @@ namespace MomknServices.Controllers
                     type.Topup.Add(tl);
 
                 }
+
                 //customization for Etisalat Aqwa kart Mega sequence 
                 if (model.Provider == 3)
                 {
-                    TopupList item = type.Topup.Where(x => x.Id == "194").FirstOrDefault();
-                    type.Topup.Remove(item);
-                    type.Topup.Insert(1, item);
+                    //TopupList item = type.Topup.Where(x => x.Id == "89").FirstOrDefault();
+                    //type.Topup.Remove(item);
+                    //type.Topup.Insert(1, item);
+
+                    //TopupList item2 = type.Topup.Where(x => x.Id == "563").FirstOrDefault();
+                    //type.Topup.Remove(item2);
+                    //type.Topup.Insert(3, item2);
                 }
                 if (ds.Tables[0].Rows.Count > 0)
                 {
@@ -153,7 +158,7 @@ namespace MomknServices.Controllers
                 {
 
                     TopupCatList tl = new TopupCatList();
-
+                  //  tl.Price = ds.Tables[0].Rows[i][2].ToString()+ "  " + ds.Tables[0].Rows[i][3].ToString();
                     tl.Price = ds.Tables[0].Rows[i][2].ToString();
                     tl.Val = ds.Tables[0].Rows[i][1].ToString();
                     tl.Id = ds.Tables[0].Rows[i][0].ToString();

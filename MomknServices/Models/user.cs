@@ -338,6 +338,8 @@ namespace MomknServices.Models
 
     public class AuthenticationDAO
     {
+        public string serial { get; set; } = null;
+
         private string userName;
         public string UserName
         {

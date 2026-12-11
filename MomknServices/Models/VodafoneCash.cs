@@ -104,4 +104,27 @@ namespace MomknServices.Models
         public string agentmsisdn { get; set; }
         public string pin { get; set; }
     }
+    public class OrangeCashRequest
+    {
+        public string requestId { get; set; }
+        public string billerTypeCode { get; set; }
+        public string billingAccount { get; set; }
+        public decimal Amount { get; set; }
+        public int Brn { get; set; }
+        public string Language { get; set; } = "ar";
+        public string HostTransactionId { get; set; } = "0";
+    }
+    public class OrangeCashPaymentRequest
+    {
+        public string billingAccount { get; set; }
+        public string requestId { get; set; }
+        public string billTypeCode { get; set; }
+        public string posSerial { get; set; }
+        public string Amount { get; set; }
+        public string paymentId { get; set; }
+        public string FCRN { get; set; }// FCRN
+        public string BNKPTN { get; set; }// BNKPTN
+        public string notifyMobile { get; set; }
+
+    }
 }

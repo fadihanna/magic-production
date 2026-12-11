@@ -278,7 +278,7 @@ namespace MomknServices.Controllers
                 //if (Validates.Authenticate(UserName, Password, CenterID, out UserId))
                 //{
                 D = DB_Denomination.GetDenominationsDetails(ServId, 0, service_id);
-                DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
+                DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetailsCustom(D.ID);
                 DenominationId = D.ID;
                 //DenominationId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[SelectDenominationId]", ServId, 0, service_id));
 
@@ -348,8 +348,9 @@ namespace MomknServices.Controllers
                                         //if (isBeeService == "1" && service_id != "99019")
                                         if (service_id == "99021")
                                             send_invoice(model);
-                                        else if (service_id == "99019")
-                                            Beesend_invoice(model);
+                                        else if (DS.Partner == 6)
+                                            // Beesend_invoice(model);
+                                            FawryPayment(model, LoginedUser, DS.NameAr);
                                         else
                                             MasarySwitchPayment(model);
                                         //else
@@ -359,112 +360,262 @@ namespace MomknServices.Controllers
                                         //{
                                         if (log_in.Code == "200")
                                         {
+                                            // إنشاء مسار ملف اللوج مع تاريخ اليوم
+                                            string logFilePath = System.IO.Path.Combine(
+                                                System.AppDomain.CurrentDomain.BaseDirectory,
+                                                "Logs",
+                                                $"TransactionLog_{DateTime.Now.ToString("yyyy-MM-dd")}.txt"
+                                            );
 
+                                            // دالة مساعدة لتسجيل اللوج
+                                           
                                             try
                                             {
+                                                WriteLog($"=== بدء المعاملة ===");
+                                                WriteLog($"service_id: {service_id}, account_number: {account_number}, Amount: {Amount}, AddedMoney: {log_in.AddedMoney}");
+                                                WriteLog($"UserId: {UserId}, CenterID: {CenterID}, NewRequestId: {NewRequestId}");
+
+                                                // ===== الخطوة 1: التحقق من service_id =====
+                                                
+                                                WriteLog($"AddedMoney بعد التحقق: {log_in.AddedMoney}");
+                                               
+                                              
                                                 if (service_id == "99021")
-                                                    log_in.AddedMoney = "0";
-                                                //if (string.IsNullOrEmpty(AccountName))
-                                                //    AccountName = "";
-                                                //msg = cls.MessageDetails;
-                                                //log_in.AddedMoney = (decimal.Parse(EFinance_Fees.ToString()) + added_money).ToString();
-                                                //added_money = decimal.Parse(EFinance_Fees.ToString()) + added_money;
-                                                //log_in.AddedMoney = added_money.ToString();
+                                                {
+                                                    string rawValue = log_in.AddedMoney;
+                                                    string cleanedValue = rawValue.Replace("EGP", "").Trim();
+
+                                                    // الحل: نعرف المتغير result2 بره
+                                                    decimal result2;
+                                                    decimal added_money2 = decimal.TryParse(cleanedValue, out result2) ? result2 : 0;
+                                                    log_in.AddedMoney = added_money2.ToString();
+                                                    string rawAmount = Amount.ToString() ?? "0";
+                                                    string cleanedAmount = rawAmount.Replace("EGP", "").Trim();
+                                                    decimal resultAmount;
+                                                    decimal amountValue = decimal.TryParse(cleanedAmount, out resultAmount) ? resultAmount : 0;
+                                                    log_in.Amount = amountValue.ToString();
+                                                    WriteLog($"========== تفاصيل تحويل AddedMoney ==========");
+                                                    WriteLog($"القيمة الأصلية (cleanedValue): '{cleanedValue}'");
+                                                    WriteLog($"نتيجة التحويل (result2): {result2}");
+                                                    WriteLog($"القيمة بعد التحويل (added_money2): {added_money2}");
+                                                    WriteLog($"القيمة المخزنة في log_in.AddedMoney: '{log_in.AddedMoney}'");
+                                                    WriteLog($"نوع القيمة: {added_money2.GetType().Name}");
+                                                    WriteLog($"=============================================");
+                                                    // يمكنك أيضاً تسجيل معلومات إضافية
+                                                    WriteLog($"حالة التحويل: {(decimal.TryParse(cleanedValue, out result2) ? "نجاح" : "فشل - تم استخدام 0")}");
+                                                    // ===== الخطوة 2: استدعاء electricity_egypt_sendMagic =====
+                                                    WriteLog($"محاولة استدعاء electricity_egypt_sendMagic مع المعاملات: service_id={service_id}, account_number={account_number}, Amount={log_in.Amount}, AddedMoney={log_in.AddedMoney}");
+                                                    log_in.AddedMoney = "0"; 
+                                                }
+                                                else
+                                                {
+                                                    WriteLog($"log_in.Amount: {log_in.Amount}, model.Default_Amount: {model.Default_Amount}, Amount: {Amount}");
+                                                }
+                                                WriteLog($"========== بداية استدعاء electricity_egypt_sendMagic ==========");
+                                                WriteLog($"المعاملات المرسلة إلى الـ SP:");
+                                                WriteLog($"  - service_id: '{service_id}' (Type: {service_id?.GetType().Name})");
+                                                WriteLog($"  - account_number: '{account_number}' (Type: {account_number?.GetType().Name})");
+                                                WriteLog($"  - AccountName: '{AccountName}' (Type: {AccountName?.GetType().Name})");
+                                                WriteLog($"  - (فارغ): ''");
+                                                WriteLog($"  - Due_Date: '{Due_Date}' (Type: {Due_Date?.GetType().Name})");
+                                                WriteLog($"  - Amount: '{log_in.Amount}' (Type: {log_in.Amount?.GetType().Name})");
+                                                WriteLog($"  - AddedMoney: '{log_in.AddedMoney}' (Type: {log_in.AddedMoney?.GetType().Name})");
+                                                WriteLog($"  - (رقم ثابت): 1");
+                                                WriteLog($"  - UserId: '{UserId}')");
+                                                WriteLog($"  - msg: '{msg}' (Type: {msg?.GetType().Name})");
+                                                WriteLog($"  - msg (مكرر): '{msg}'");
+                                                WriteLog($"  - (null): null");
+                                                WriteLog($"  - msg.ToString(): '{msg?.ToString()}'");
+                                                WriteLog($"  - (فارغ): ''");
+                                                WriteLog($"  - log_in.TransactionId: '{log_in.TransactionId}' (Type: {log_in.TransactionId?.GetType().Name})");
+                                                WriteLog($"================================================================");
+
+
                                                 DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "electricity_egypt_sendMagic",
                                                                                  service_id, account_number, AccountName,
                                                                                  "", Due_Date, log_in.Amount, decimal.Parse(log_in.AddedMoney), 1,
                                                                                  UserId, msg, msg, null, msg.ToString(), "", log_in.TransactionId));
 
+                                                WriteLog($"تم تنفيذ electricity_egypt_sendMagic بنجاح، DepositeId = {DepositeId}");
+
+                                                // ===== الخطوة 3: تعيين deduct = 1 =====
                                                 deduct = 1;
+                                                WriteLog($"تم تعيين deduct = 1");
 
-                                                //log_in.Account_number = account_number.ToString();
-                                                //log_in.AccountName = AccountName.ToString();
-                                                //log_in.Address = "";
-                                                //log_in.Due_Date = Due_Date;
-                                                //log_in.Bill_Number_val = Bill_Number_val;
-                                                //log_in.Bills_Count = Bills_Count;
-                                                //log_in.Default_Amount = Default_Amount;
-                                                //log_in.EFinance_Fees = EFinance_Fees;
-                                                //log_in.EPay_Bill_Record_ID = ePay_Bill_Record_ID;
-                                                //log_in.billingAccount = billingAccount;
-                                                //log_in.Amount = Amount.ToString();
-
-                                                //log_in.Total_Amount = (decimal.Parse(Amount.ToString()) + added_money).ToString();
+                                                // ===== الخطوة 4: جلب رسالة النجاح =====
                                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
-                                                log_in.AddedTime = DateTime.Now.ToString();
-                                                log_in.CenterID = CenterID;
-                                                //log_in.Request_id_payment = cls.request_id.ToString();
-                                                //log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + added_money).ToString();
+                                                WriteLog($"تم جلب رسالة النجاح: {DtMsg}");
 
+                                                // ===== الخطوة 5: تحديث وقت الإضافة =====
+                                                log_in.AddedTime = DateTime.Now.ToString();
+                                                WriteLog($"تم تحديث AddedTime = {log_in.AddedTime}");
+
+                                                // ===== الخطوة 6: تحديث حالة الطلب =====
                                                 RequestStatus = 2;
                                                 DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                WriteLog($"تم تحديث حالة الطلب إلى RequestStatus = {RequestStatus}");
 
-                                                log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
+                                                // ===== الخطوة 7: جلب الرصيد الحالي =====
+                                                log_in.BalanceNow = DB.ExecuteScalar(
+                                                    System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                                    "GetCurrentBalance", CenterID).ToString();
+                                                WriteLog($"الرصيد الحالي: {log_in.BalanceNow}");
 
-
-                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "INVOICE_NUM",
-                                                                                      ServId, UserId));
-
+                                                // ===== الخطوة 8: استدعاء INVOICE_NUM =====
+                                                DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "INVOICE_NUM", ServId, UserId));
                                                 log_in.Invoice_num = DepositeId.ToString();
-                                                TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), (decimal.Parse(Amount.ToString()) +
-                                                              added_money), Convert.ToDecimal(sumObject), Convert.ToDecimal(log_in.AddedMoney), 0, DenominationId.ToString(), Convert.ToInt32(log_in.Invoice_num), "", false, NewRequestId).ToString();
+                                                WriteLog($"تم إنشاء INVOICE_NUM: {DepositeId}");
 
+                                                // ===== الخطوة 9: إضافة المعاملة =====
+                                                decimal totalAmount = decimal.Parse(Amount.ToString()) + added_money;
+                                                WriteLog($"محاولة إضافة معاملة: CenterID={CenterID}, totalAmount={totalAmount}, sumObject={sumObject}, AddedMoney={log_in.AddedMoney}");
 
+                                                TransactionId = DBLayer.DB_Transaction.AddTransactions(
+                                                    Convert.ToInt32(CenterID), totalAmount,
+                                                    Convert.ToDecimal(sumObject), Convert.ToDecimal(log_in.AddedMoney),
+                                                    0, DenominationId.ToString(), Convert.ToInt32(log_in.Invoice_num),
+                                                    "", false, NewRequestId).ToString();
+                                                WriteLog($"تم إضافة المعاملة، TransactionId = {TransactionId}");
+
+                                                // ===== الخطوة 10: حساب العمولة =====
+                                                WriteLog($"محاولة حساب العمولة: TransactionId={TransactionId}, CenterID={CenterID}, DenominationId={DenominationId}, Default_Amount={Default_Amount}");
                                                 Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), DenominationId, Convert.ToDecimal(Default_Amount));
                                                 commission.Exeucte();
+                                                WriteLog($"تم حساب العمولة بنجاح");
 
+                                                WriteLog($"=== انتهت المعاملة بنجاح ===");
                                             }
-
                                             catch (System.Exception ex)
                                             {
-                                                string request_message = "UserName:" + UserName + ":CenterID:" + CenterID + ":account_number:" + account_number + ":Amount_val:" + Amount_val + ":AccountName:" + AccountName + ":Address:" + Address + ":Due_Date:" + Due_Date + ":Bills_Count:" + Bills_Count + ":ePay_Bill_Record_ID:" + ePay_Bill_Record_ID + ":Bill_Number_val:" + Bill_Number_val + ":Default_Amount" + Default_Amount + ":EFinance_Fees:" + EFinance_Fees + ":service_id:" + service_id + ":request_id_inquiry:" + request_id_inquiry + ":paymentRefInfo:" + paymentRefInfo + ":billingAccount:" + billingAccount + " :result:" + ex.Message + ": amount:" + Amount + "added_money:" + added_money + "total_inv" + total_inv + " response: " + ex.Message;
+                                                // ===== تسجيل الخطأ بالتفصيل =====
+                                                WriteLog($"!!! حدث خطأ في المعاملة !!!", true);
+                                                WriteLog($"نوع الخطأ: {ex.GetType().Name}", true);
+                                                WriteLog($"رسالة الخطأ: {ex.Message}", true);
+                                                WriteLog($"تفاصيل الخطأ: {ex.StackTrace}", true);
 
+                                                if (ex.InnerException != null)
+                                                {
+                                                    WriteLog($"Inner Exception: {ex.InnerException.Message}", true);
+                                                    WriteLog($"Inner Exception StackTrace: {ex.InnerException.StackTrace}", true);
+                                                }
 
-                                                DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "electricity_update", request_message, request_id);
+                                                // ===== تجميع بيانات الطلب للخطأ =====
+                                                string request_message = "UserName:" + UserName + ":CenterID:" + CenterID +
+                                                                        ":account_number:" + account_number + ":Amount_val:" + Amount_val +
+                                                                        ":AccountName:" + AccountName + ":Address:" + Address +
+                                                                        ":Due_Date:" + Due_Date + ":Bills_Count:" + Bills_Count +
+                                                                        ":ePay_Bill_Record_ID:" + ePay_Bill_Record_ID +
+                                                                        ":Bill_Number_val:" + Bill_Number_val + ":Default_Amount" + Default_Amount +
+                                                                        ":EFinance_Fees:" + EFinance_Fees + ":service_id:" + service_id +
+                                                                        ":request_id_inquiry:" + request_id_inquiry + ":paymentRefInfo:" + paymentRefInfo +
+                                                                        ":billingAccount:" + billingAccount + " :result:" + ex.Message +
+                                                                        ": amount:" + Amount + "added_money:" + added_money + "total_inv" + total_inv +
+                                                                        " response: " + ex.Message;
+
+                                                WriteLog($"بيانات الطلب عند الخطأ: {request_message}", true);
+
+                                                // ===== تحديث قاعدة البيانات بالخطأ =====
+                                                try
+                                                {
+                                                    DB.ExecuteNonQuery(
+                                                        System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                                        "electricity_update", request_message, request_id);
+                                                    WriteLog($"تم تحديث electricity_update بالخطأ");
+                                                }
+                                                catch (Exception dbEx)
+                                                {
+                                                    WriteLog($"فشل تحديث electricity_update: {dbEx.Message}", true);
+                                                }
+
+                                                // ===== محاولة استعادة إذا لم يتم الخصم =====
                                                 if (deduct != 1)
-                                                    DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "electricity_egypt_sendMagic",
-                                                                               service_id, account_number, "",
-                                                                               "", "", Amount, added_money, 1,
-                                                                               UserId, ex.Message, ex.Message, null, ex.Message.ToString(), "", string.Empty));
-                                                RequestStatus = 4;
-                                                DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                {
+                                                    WriteLog($"محاولة استعادة المعاملة لأن deduct != 1");
+                                                    try
+                                                    {
+                                                        DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "electricity_egypt_sendMagic",
+                                                                   service_id, account_number, "",
+                                                                   "", "", Amount, added_money, 1,
+                                                                   UserId, ex.Message, ex.Message, null, ex.Message.ToString(), "", string.Empty));
+                                                        WriteLog($"تم تنفيذ electricity_egypt_sendMagic للاستعادة بنجاح");
+                                                    }
+                                                    catch (Exception restoreEx)
+                                                    {
+                                                        WriteLog($"فشل تنفيذ electricity_egypt_sendMagic للاستعادة: {restoreEx.Message}", true);
+                                                    }
+                                                }
 
-                                                //log_in.Account_number = account_number.ToString();
-                                                //log_in.AccountName = AccountName;
-                                                //log_in.Address = Address;
-                                                //log_in.Due_Date = Due_Date;
-                                                //log_in.Bill_Number_val = Bill_Number_val;
-                                                //log_in.Bills_Count = Bills_Count;
-                                                //log_in.Default_Amount = Default_Amount;
-                                                //log_in.EFinance_Fees = EFinance_Fees;
-                                                //log_in.EPay_Bill_Record_ID = ePay_Bill_Record_ID;
-                                                //log_in.billingAccount = billingAccount;
+                                                // ===== تحديث حالة الطلب إلى مرفوض =====
+                                                try
+                                                {
+                                                    RequestStatus = 4;
+                                                    DB_Request.UpdateRequestStatus(RequestStatus, NewRequestId);
+                                                    WriteLog($"تم تحديث حالة الطلب إلى RequestStatus = {RequestStatus} (مرفوض)");
+                                                }
+                                                catch (Exception statusEx)
+                                                {
+                                                    WriteLog($"فشل تحديث حالة الطلب: {statusEx.Message}", true);
+                                                }
 
-                                                //log_in.Amount = Amount.ToString();
-                                                //log_in.AddedMoney = added_money.ToString();
-                                                //log_in.Total_Amount = (decimal.Parse(Amount.ToString()) + added_money).ToString();
+                                                // ===== جلب رسالة معلق =====
+                                                try
+                                                {
+                                                    DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, model.Language);
+                                                    WriteLog($"تم جلب رسالة PendingTrx: {DtMsg}");
+                                                }
+                                                catch (Exception msgEx)
+                                                {
+                                                    WriteLog($"فشل جلب رسالة PendingTrx: {msgEx.Message}", true);
+                                                }
 
+                                                // ===== تحديث بيانات log_in =====
+                                                try
+                                                {
+                                                    log_in.AddedTime = DateTime.Now.ToString();
+                                                    log_in.CenterID = CenterID;
+                                                    log_in.Request_id_payment = log_in.Request_id_payment.ToString();
+                                                    log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + added_money).ToString();
+                                                    WriteLog($"تم تحديث log_in.AddedTime = {log_in.AddedTime}");
+                                                }
+                                                catch (Exception logEx)
+                                                {
+                                                    WriteLog($"فشل تحديث log_in: {logEx.Message}", true);
+                                                }
 
-                                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.PendingTrx, 0, model.Language);
-                                                log_in.AddedTime = DateTime.Now.ToString();
-                                                log_in.CenterID = CenterID;
-                                                log_in.Request_id_payment = log_in.Request_id_payment.ToString();
-                                                log_in.totalWithAddedMoney = (decimal.Parse(Amount.ToString()) + added_money).ToString();
+                                                // ===== جلب الرصيد الحالي =====
+                                                try
+                                                {
+                                                    log_in.BalanceNow = DB.ExecuteScalar(
+                                                        System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                                        "GetCurrentBalance", CenterID).ToString();
+                                                    WriteLog($"الرصيد الحالي بعد الخطأ: {log_in.BalanceNow}");
+                                                }
+                                                catch (Exception balanceEx)
+                                                {
+                                                    WriteLog($"فشل جلب الرصيد الحالي: {balanceEx.Message}", true);
+                                                }
 
-                                                log_in.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
+                                                // ===== إضافة معاملة للخطأ =====
+                                                try
+                                                {
+                                                    log_in.Invoice_num = "001001";
+                                                    decimal totalAmount = Amount + added_money;
+                                                    WriteLog($"محاولة إضافة معاملة للخطأ: totalAmount={totalAmount}");
 
+                                                    TransactionId = DBLayer.DB_Transaction.AddTransactions(
+                                                        Convert.ToInt32(CenterID), totalAmount,
+                                                        Convert.ToDecimal(sumObject), Convert.ToDecimal(log_in.AddedMoney),
+                                                        0, DenominationId.ToString(), Convert.ToInt32(log_in.Invoice_num),
+                                                        "", false, NewRequestId).ToString();
+                                                    WriteLog($"تم إضافة معاملة للخطأ، TransactionId = {TransactionId}");
+                                                }
+                                                catch (Exception transEx)
+                                                {
+                                                    WriteLog($"فشل إضافة معاملة للخطأ: {transEx.Message}", true);
+                                                }
 
-
-
-
-                                                log_in.Invoice_num = "001001";
-                                                TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), Amount + added_money,
-                                                                 Convert.ToDecimal(sumObject), Convert.ToDecimal(log_in.AddedMoney), 0, DenominationId.ToString(), Convert.ToInt32(log_in.Invoice_num), "", false, NewRequestId).ToString();
-
-                                                //Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), DenominationId, total_inv);
-                                                //commission.Exeucte();
+                                                WriteLog($"=== انتهت المعاملة بالخطأ ===", true);
                                             }
-
                                         }
                                         else
                                         {
@@ -627,6 +778,137 @@ namespace MomknServices.Controllers
             return log_in;
 
         }
+        private electricityEfinance FawryPayment(Efinance_paymentlast paymentRequest, UserData LoginedUser, string billTypeCode)
+        {
+            string paymentId = DateTime.Now.ToString("yyyyMMddhhmmss") + GetData.GenerateRandomNumeric(6);
+
+            try
+            {
+                Guid newGuid = Guid.NewGuid();
+                string requestID = newGuid.ToString();
+
+                int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewBeeServiceID", paymentRequest.service_id).ToString());
+                //decimal Fees = GetServiceCharge(newServiceID, double.Parse(paymentRequest.Default_Amount));
+                paymentRequest.service_id = newServiceID.ToString();
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/Fawry/FawryCSPPayment");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 180000;
+
+                var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                {
+                    requestId = requestID,
+                    billerRefInfo = paymentRequest.ePay_Bill_Record_ID,
+                    asyncRequestId = paymentRequest.Address,
+                    billTypeCode = billTypeCode,
+                    posSerial = LoginedUser.ChannelIdentifier,
+                    amount = paymentRequest.Default_Amount,
+                    billingAcct = paymentRequest.account_number,
+                    extraBillingAcct = "",
+                    paymentId = paymentId
+                };
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json_new = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+                    streamWriter.Write(json_new);
+                }
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
+                    fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
+
+                    if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                    {
+
+                        log_in = new electricityEfinance()
+                        {
+                            Account_number = paymentRequest.account_number,
+                            AccountName = paymentRequest.AccountName,
+                            /*AccountName = dataModel.data?.details_list?.Count > 0 ? string.Join(",",
+                                        dataModel.data.details_list.FirstOrDefault()
+                                        .Select(x => new
+                                        {
+                                            desc = x.key.Replace("customer_id", "رقم العميل")
+                                                        .Replace("customer_name", "اسم العميل")
+                                                        .Replace("customer_address", "العنوان")
+                                                        .Replace("total_unpaid_amount", "المتبقي")
+                                                        .Replace("esdar_month", "شهر")
+                                                        .Replace("esdar_year", "سنة") + ": " + x.value + Environment.NewLine
+                                        })
+                                        .Select(x => x.desc)) : "عملية ناجحة",*/
+                            Address = paymentRequest.Address,
+                            Due_Date = DateTime.Now.ToShortDateString(),
+                            //Bill_Number = dataModel.data != null ? dataModel.data?.transaction_id : null,
+                            Bills_Count = "1",
+                            AddedMoney = paymentRequest.EFinance_Fees,
+                            AddedTime = DateTime.Now.ToString(),
+                            Amount = paymentRequest.Default_Amount,
+                            Default_Amount = paymentRequest.Default_Amount,
+                            billingAccount = paymentRequest.account_number,
+                            // Bill_Number_val = dataModel.data != null ? dataModel.data?.transaction_id : null,
+                            // Code = (dataModel.data != null && dataModel.data.status == "SUCCESS" || dataModel.data.status == "NEW" || dataModel.data.status == "IN_PROGRESS") ? "200" : "-1",
+                            Code = "200",
+                            EFinance_Fees = paymentRequest.EFinance_Fees,
+                            //EPay_Bill_Record_ID = dataModel.data != null ? dataModel.data?.transaction_id : null,
+                            EPay_Bill_Record_ID = paymentRequest.ePay_Bill_Record_ID,
+                            Invoice_num = paymentId,
+                            //Message = (dataModel.data != null && dataModel.data.status == "SUCCESS" || dataModel.data.status == "NEW" || dataModel.data.status == "IN_PROGRESS") ? "عمليه ناجحه" : "عملية فاشلة",
+                            Message = "عملية ناجحة",
+                            Request_id_inquiry = request_id.ToString(),
+                            Request_id_payment = request_id.ToString(),
+                            totalWithAddedMoney = (decimal.Parse(paymentRequest.Default_Amount) + decimal.Parse(paymentRequest.EFinance_Fees)).ToString(),
+                            Total_Amount = (decimal.Parse(paymentRequest.Default_Amount) + decimal.Parse(paymentRequest.EFinance_Fees)).ToString(),
+                            TransactionId = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString()
+                        };
+                    }
+                    else
+                    {
+                        log_in.Code = "-1";
+                    }
+                }
+            }
+
+            catch (System.Exception ex)
+            {
+                log_in = new electricityEfinance()
+                {
+                    Account_number = paymentRequest.account_number,
+                    AccountName = paymentRequest.AccountName,
+                    Address = paymentRequest.Address,
+                    Due_Date = DateTime.Now.ToShortDateString(),
+                    Bills_Count = "1",
+                    AddedMoney = paymentRequest.EFinance_Fees,
+                    AddedTime = DateTime.Now.ToString(),
+                    Amount = paymentRequest.Default_Amount,
+                    Default_Amount = paymentRequest.Default_Amount,
+                    billingAccount = paymentRequest.account_number,
+                    Code = "200",
+                    EFinance_Fees = paymentRequest.EFinance_Fees,
+                    EPay_Bill_Record_ID = paymentRequest.ePay_Bill_Record_ID,
+                    Invoice_num = paymentId,
+                    Message = "عملية ناجحة",
+                    Request_id_inquiry = request_id.ToString(),
+                    Request_id_payment = request_id.ToString(),
+                    totalWithAddedMoney = (decimal.Parse(paymentRequest.Default_Amount) + decimal.Parse(paymentRequest.EFinance_Fees)).ToString(),
+                    Total_Amount = (decimal.Parse(paymentRequest.Default_Amount) + decimal.Parse(paymentRequest.EFinance_Fees)).ToString(),
+                    TransactionId = paymentId
+                };
+                return log_in;
+
+            }
+            return log_in;
+        }
+
 
         private electricityEfinance Beesend_invoice(Efinance_paymentlast paymentRequest)
         {
@@ -636,7 +918,7 @@ namespace MomknServices.Controllers
                 decimal Fees = GetServiceCharge(newServiceID, double.Parse(paymentRequest.Default_Amount));
                 paymentRequest.service_id = newServiceID.ToString();
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/Bee/ElectricityPaymentlast");
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/Bee/ElectricityPaymentlast");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -714,7 +996,7 @@ namespace MomknServices.Controllers
 
             try
             {
-                baseAddress = @"http://localhost:8100/api/Masary/TransactionPaymentRequest"; //PSC[0];
+                baseAddress = @"http://45.240.88.121:8900/api/Masary/TransactionPaymentRequest"; //PSC[0];
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -826,7 +1108,7 @@ namespace MomknServices.Controllers
             decimal result = 0;
             try
             {
-                baseAddress = @"http://localhost:8100/api/Masary/GetServiceCharge";
+                baseAddress = @"http://45.240.88.121:8900/api/Masary/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -867,7 +1149,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/MomkenElectricity/ElectricityPaymentlast");
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/MomkenElectricity/ElectricityPaymentlast");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -902,7 +1184,7 @@ namespace MomknServices.Controllers
             decimal result = 0;
             try
             {
-                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/GetServiceCharge";
+                baseAddress = @"http://45.240.88.121:8900/api/TransactionPaymentRequest/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -936,6 +1218,32 @@ namespace MomknServices.Controllers
             }
             // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
             return result;
+        }
+        private void WriteLog(string message, bool isError = false)
+        {
+            try
+            {
+                // تحديد مسار مجلد اللوج
+                string logDirectory = HttpContext.Current?.Server?.MapPath("~/App_Data/Logs") ??
+                                       Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "App_Data", "Logs");
+
+                if (!Directory.Exists(logDirectory))
+                {
+                    Directory.CreateDirectory(logDirectory);
+                }
+
+                string fileName = $"TransactionLog_{DateTime.Now:yyyyMMdd}.log";
+                string logFilePath = Path.Combine(logDirectory, fileName);
+
+                string logEntry = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} | {(isError ? "ERROR" : "INFO")} | {message}";
+
+                // استخدام lock لمنع مشاكل الكتابة المتزامنة
+                lock (logFilePath)
+                {
+                    File.AppendAllText(logFilePath, logEntry + Environment.NewLine);
+                }
+            }
+            catch { /* تجاهل أخطاء التسجيل */ }
         }
 
     }

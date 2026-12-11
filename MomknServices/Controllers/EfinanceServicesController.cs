@@ -18,6 +18,7 @@ using MomknServices.ClientAPIs;
 using System.Configuration;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
+using System.Text;
 
 namespace MomknServices.Controllers
 {
@@ -62,11 +63,13 @@ namespace MomknServices.Controllers
             {
                 //Add ProviderServiceRequest
                 var ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, billingAcct, null, serviceId, userId);
-                string requestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss") + "-" + billingAcct.Split('-')[0];
+                string requestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss") /*+ "-" + billingAcct.Split('-')[0]*/;
                 decimal totalAmount = payAmt.Sum(x => decimal.Parse(x.Amt));
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8903/SequenceFees/{0}/{1}", requestId, ePayBillRecID);
+                //string BaseAddress = string.Format("http://localhost:8200/api/Efinance/SequenceFees");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Efinance/SequenceFees");
+
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -75,9 +78,19 @@ namespace MomknServices.Controllers
 
                 using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
                 {
-                    string json_new = new JavaScriptSerializer().Serialize(payAmt);
-                    streamWriter.Write(json_new);
+                    var json = new
+                    {
+                        EPayBillRecID = ePayBillRecID,
+                        RequestID = requestId,
+                        payAmts = payAmt
+                    };
+
+                    //string json_new = new JavaScriptSerializer().Serialize(payAmt);
+                    //    streamWriter.Write(json_new);
+                    streamWriter.Write(JsonConvert.SerializeObject(json));
+
                 }
+
 
                 HttpStatusCode statusCode;
 
@@ -86,18 +99,26 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\LogUniv.txt";
+                    sb.Append(Environment.NewLine + " Request Inquire >> " + BaseAddress);
+                    sb.Append(Environment.NewLine + " Response Inquire >> " + response);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
                     L = new Logging(JsonConvert.SerializeObject(response) + ":" + "EfinanaceFees", ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
                     L.Exeucte();
 
-                    Models.EfinanceFees.EFBPS fees = null;
-                    var serializer = new XmlSerializer(typeof(MomknServices.Models.EfinanceFees.EFBPS));
+                    /* Models.EfinanceFees.EFBPS fees = null;
+                     var serializer = new XmlSerializer(typeof(MomknServices.Models.EfinanceFees.EFBPS));
 
-                    using (TextReader reader = new StringReader(response))
-                    {
-                        fees = (Models.EfinanceFees.EFBPS)serializer.Deserialize(reader);
-                    }
+                     using (TextReader reader = new StringReader(response))
+                     {
+                         fees = (Models.EfinanceFees.EFBPS)serializer.Deserialize(reader);
+                     }*/
+                    Models.MomknServices.Models.EfinancePrepaidCardFees.EFBPSResponse fees = new JavaScriptSerializer().Deserialize<Models.MomknServices.Models.EfinancePrepaidCardFees.EFBPSResponse>(response);
 
-                    if (fees != null && fees.BankSvcRs.Status != null && fees.BankSvcRs.Status.StatusCode == 0)
+
+                    if (fees != null && fees.BankSvcRs.Status != null && fees.BankSvcRs.Status.StatusCode == "0")
                     {
                         var feesAmt = fees.BankSvcRs.FeeInqRs.FeesAmt.Amt;
 
@@ -128,18 +149,153 @@ namespace MomknServices.Controllers
             }
             return feesResponse;
         }
-        private SubscriptionChannelsEfinance EfinanceInquiry_IN(int ServiceID, string billingAccount, string requestId, string serviceType)
+        //private SubscriptionChannelsEfinance EfinanceInquiry_IN(int ServiceID, string billingAccount, string requestId, string serviceType)
+        //{
+        //    SubscriptionChannelsEfinance inquiryResponse = null;
+        //    try
+        //    {
+        //        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+        //        string BaseAddress = string.Format("http://localhost:8903/Enquiry/{0}/{1}/{2}/{3}", ServiceID, serviceType, billingAccount, requestId);
+        //        var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+        //        httpWebRequest.ContentType = "application/json";
+        //        httpWebRequest.Method = "GET";
+        //        httpWebRequest.Timeout = 120000;
+
+        //        HttpStatusCode statusCode;
+
+        //        var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+        //        statusCode = httpResponse.StatusCode;
+        //        using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+        //        {
+        //            string response = streamReader.ReadToEnd();
+        //            Models.Efinance.EFBPS insurance = null;
+        //            var serializer = new XmlSerializer(typeof(Models.Efinance.EFBPS));
+
+        //            using (TextReader reader = new StringReader(response))
+        //            {
+        //                insurance = (Models.Efinance.EFBPS)serializer.Deserialize(reader);
+        //            }
+
+        //            L = new Logging(JsonConvert.SerializeObject(insurance), ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
+        //            L.Exeucte();
+
+        //            if (insurance != null && insurance.BankSvcRs.Status != null && insurance.BankSvcRs.Status.StatusCode == 0)
+        //            {
+        //                var customerName = insurance.BankSvcRs.BillInqRs.BillRec.Msg[0].Text;
+        //                var educationYear = insurance.BankSvcRs.BillInqRs.BillRec.DisplayLabel.Where(x => x.LanguagePref == "ar-eg").FirstOrDefault().Text;
+        //                var accountNumber = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.AccountId.BillingAcct;
+        //                var curAmt = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.CurAmt;
+        //                var curAmount = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.CurAmt;
+        //                var billNumber = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.BillNumber;
+        //                var refInfo = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.BillRefInfo;
+        //                var minAmt = curAmt.FirstOrDefault().RangeInfo.MinAmt;
+        //                var program = curAmt.FirstOrDefault().ShortDesc.FirstOrDefault().Text;
+        //                var epayBillRec = insurance.BankSvcRs.BillInqRs.BillRec.EPayBillRecID;
+
+        //                var invoiceDataList = new List<paymentAmounts>();
+        //                var payAmtList = new List<PayAmt>();
+        //                var invoiceData = new paymentAmounts();
+        //                foreach (var item in curAmt)
+        //                {
+        //                    PayAmt payAmt = new PayAmt() { Amt = item.OriginalAmt, CurCode = "818", Sequence = item.Sequence.ToString() };
+        //                    payAmtList.Add(payAmt);
+
+        //                    invoiceData = new paymentAmounts()
+        //                    {
+        //                        amount = item.OriginalAmt,
+        //                        currentCode = item.CurCode.ToString(),
+        //                        minAmount = item.RangeInfo.ToString(),
+        //                        paymentMode = item.PymtMode,
+        //                        sequence = item.Sequence.ToString(),
+        //                        shortDescAR = item.ShortDesc.Where(x => x.LanguagePref == "ar-eg").FirstOrDefault().Text,
+        //                        shortDescEN = item.ShortDesc.Where(x => x.LanguagePref == "en-gb").FirstOrDefault().Text
+        //                    };
+        //                    invoiceDataList.Add(invoiceData);
+        //                }
+        //                inquiryResponse = new SubscriptionChannelsEfinance()
+        //                {
+        //                    AccountName = customerName,
+        //                    Account_number = accountNumber.ToString(),
+        //                    AddedMoney = "0",
+        //                    AddedTime = DateTime.Now.ToString(),
+        //                    Total_Amount = invoiceDataList.Sum(x => decimal.Parse(x.amount)).ToString(),
+        //                    billingAccount = accountNumber.ToString(),
+        //                    Bill_Number = billNumber.ToString(),
+        //                    Default_Amount = invoiceDataList.Sum(x => decimal.Parse(x.amount)).ToString(),
+        //                    EFinance_Fees = "0",
+        //                    EPay_Bill_Record_ID = epayBillRec,
+        //                    Ref_Info = refInfo.ToString(),
+        //                    Request_id_inquiry = ProviderServiceRequestID.ToString(),
+        //                    totalWithAddedMoney = invoiceDataList.Sum(x => decimal.Parse(x.amount)).ToString(),
+        //                    CovergeEndDate = "",
+        //                    minAmount = minAmt,
+        //                    ProgramName = program,
+        //                    Code = "200",
+        //                    Message = "عمليه ناجحه",
+        //                    Invoices = invoiceDataList
+        //                };
+        //                var feesRequestModel = new FeesRequest()
+        //                {
+        //                    Amount = invoiceDataList.Sum(x => decimal.Parse(x.amount)),
+        //                    Brn = ProviderServiceRequestID,
+        //                    ServiceListVersion = "1",
+        //                    Version = "1"
+        //                };
+
+        //                var fees = EfinanaceFees_IN(ServiceID, UserId, epayBillRec, billingAccount, payAmtList, ProviderServiceRequestID);
+        //                inquiryResponse.EFinance_Fees = fees.Fees.ToString();
+        //                inquiryResponse.AddedMoney = fees.Fees.ToString();
+        //                inquiryResponse.totalWithAddedMoney = (fees.Fees + invoiceDataList.Sum(x => decimal.Parse(x.amount))).ToString();
+        //                inquiryResponse.Total_Amount = (fees.Fees + invoiceDataList.Sum(x => decimal.Parse(x.amount))).ToString();
+
+        //                L = new Logging(JsonConvert.SerializeObject(inquiryResponse), ProviderServiceRequestID, ((int)LogTypeID.MyResponseInquire));
+        //                L.Exeucte();
+        //            }
+        //            else
+        //            {
+        //                inquiryResponse = new SubscriptionChannelsEfinance()
+        //                {
+        //                    Code = "-1",
+        //                    Message = "خطا عام",
+        //                    Total_Amount = "0",
+        //                    Request_id_inquiry = ProviderServiceRequestID.ToString(),
+        //                    Invoices = null
+        //                };
+        //            }
+        //        }
+        //    }
+
+        //    catch (System.Exception ex)
+        //    {
+        //    }
+        //    return inquiryResponse;
+        //}
+        private SubscriptionChannelsEfinance InsuranceInquiry_IN(int ServiceID, string billingAccount, string requestId, string serviceType, int tryCount = 0)
         {
             SubscriptionChannelsEfinance inquiryResponse = null;
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8903/Enquiry/{0}/{1}/{2}/{3}", ServiceID, serviceType, billingAccount, requestId);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Efinance/PostEnquireBills");
+
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
-                httpWebRequest.Method = "GET";
+                httpWebRequest.Method = "POST";
                 httpWebRequest.Timeout = 120000;
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    var json = new
+                    {
+                        BillingAcct = billingAccount,
+                        ServiceType = serviceType,
+                        BillerID = ServiceID.ToString(),
+                        RequestID = requestId
+                    };
+                    streamWriter.Write(JsonConvert.SerializeObject(json));
+                }
 
                 HttpStatusCode statusCode;
 
@@ -148,15 +304,10 @@ namespace MomknServices.Controllers
                 using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                 {
                     string response = streamReader.ReadToEnd();
-                    Models.Efinance.EFBPS insurance = null;
-                    var serializer = new XmlSerializer(typeof(Models.Efinance.EFBPS));
+                    Models.Efinance.EFBPS insurance = JsonConvert.DeserializeObject<Models.Efinance.EFBPS>(response);
 
-                    using (TextReader reader = new StringReader(response))
-                    {
-                        insurance = (Models.Efinance.EFBPS)serializer.Deserialize(reader);
-                    }
 
-                    L = new Logging(JsonConvert.SerializeObject(insurance), ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
+                    L = new Logging(response, ProviderServiceRequestID, ((int)LogTypeID.ClientResponseInquire));
                     L.Exeucte();
 
                     if (insurance != null && insurance.BankSvcRs.Status != null && insurance.BankSvcRs.Status.StatusCode == 0)
@@ -168,21 +319,21 @@ namespace MomknServices.Controllers
                         var curAmount = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.CurAmt;
                         var billNumber = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.BillNumber;
                         var refInfo = insurance.BankSvcRs.BillInqRs.BillRec.BillInfo.BillRefInfo;
+                        var epayBillRec = insurance.BankSvcRs.BillInqRs.BillRec.EPayBillRecID;
                         var minAmt = curAmt.FirstOrDefault().RangeInfo.MinAmt;
                         var program = curAmt.FirstOrDefault().ShortDesc.FirstOrDefault().Text;
-                        var epayBillRec = insurance.BankSvcRs.BillInqRs.BillRec.EPayBillRecID;
 
                         var invoiceDataList = new List<paymentAmounts>();
                         var payAmtList = new List<PayAmt>();
                         var invoiceData = new paymentAmounts();
                         foreach (var item in curAmt)
                         {
-                            PayAmt payAmt = new PayAmt() { Amt = item.OriginalAmt, CurCode = "818", Sequence = item.Sequence.ToString() };
+                            PayAmt payAmt = new PayAmt() { Amt = item.AmtDue, CurCode = "818", Sequence = item.Sequence.ToString() };
                             payAmtList.Add(payAmt);
 
                             invoiceData = new paymentAmounts()
                             {
-                                amount = item.OriginalAmt,
+                                amount = item.AmtDue,
                                 currentCode = item.CurCode.ToString(),
                                 minAmount = item.RangeInfo.ToString(),
                                 paymentMode = item.PymtMode,
@@ -231,16 +382,47 @@ namespace MomknServices.Controllers
                         L = new Logging(JsonConvert.SerializeObject(inquiryResponse), ProviderServiceRequestID, ((int)LogTypeID.MyResponseInquire));
                         L.Exeucte();
                     }
+                    else if (tryCount == 0 && ServiceID == 99926 && !string.IsNullOrEmpty(response) && response.Contains("No matched customer found"))
+                    {
+                        string efinancerequestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss") + "1" + "-" + billingAccount;
+                        inquiryResponse = InsuranceInquiry_IN(11221, billingAccount, efinancerequestId, serviceType, 1);
+                    }
                     else
                     {
-                        inquiryResponse = new SubscriptionChannelsEfinance()
+                        if (!string.IsNullOrEmpty(response) && (response.Contains("No bill found for the mentioned customer") || response.Contains("تم بالفعل سداد المصاريف على هذه الخدم")))
                         {
-                            Code = "-1",
-                            Message = "خطا عام",
-                            Total_Amount = "0",
-                            Request_id_inquiry = ProviderServiceRequestID.ToString(),
-                            Invoices = null
-                        };
+
+                            inquiryResponse = new SubscriptionChannelsEfinance()
+                            {
+                                Code = "-1",
+                                Message = "لا توجد فواتير مستحقة على العميل",
+                                Total_Amount = "0",
+                                Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                                Invoices = null
+                            };
+                        }
+                        else if (response.Contains("لم يتم العثور على بيانات بهذا الكود أو الرقم"))
+                        {
+                            inquiryResponse = new SubscriptionChannelsEfinance()
+                            {
+                                Code = "-1",
+                                Message = "لم يتم العثور على بيانات بهذا الكود أو الرقم القومي",
+                                Total_Amount = "0",
+                                Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                                Invoices = null
+                            };
+                        }
+                        else
+                        {
+                            inquiryResponse = new SubscriptionChannelsEfinance()
+                            {
+                                Code = "-1",
+                                Message = "خطا عام",
+                                Total_Amount = "0",
+                                Request_id_inquiry = ProviderServiceRequestID.ToString(),
+                                Invoices = null
+                            };
+                        }
                     }
                 }
             }
@@ -283,7 +465,7 @@ namespace MomknServices.Controllers
                 }
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://45.240.88.121:8100/api/Efinance/SequencePayment");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Efinance/SequencePayment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -412,7 +594,7 @@ namespace MomknServices.Controllers
                     {
                         ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, billingAccount, null, DS.ID, int.Parse(LoginedUser.UserId));
                         string efinancerequestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss") + "-" + billingAccount.Split('-')[0];
-                        log_in = EfinanceInquiry_IN(int.Parse(DS.ProviderCode), billingAccount, efinancerequestId, "MOE");
+                        log_in = InsuranceInquiry_IN(int.Parse(DS.ProviderCode), billingAccount, efinancerequestId, "MOE");
                         ////Integeration.Instance.DenominationID = DenominationId;
                         //Integeration.Instance.GetPSC(PSC, DenominationId);
                         //var baseAddress = PSC[0] + "inquireBills";
@@ -926,7 +1108,7 @@ namespace MomknServices.Controllers
 
 
                                 ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, billingAccount, null, DS.ID, int.Parse(LoginedUser.UserId));
-                                string efinancerequestId = NewRequestId + "-" + DateTime.Now.ToString("MMddyyyymmss") + "-" + billingAccount.Split('-')[0];
+                                string efinancerequestId = NewRequestId + "-" + DateTime.Now.ToString("MMddyyyymmss");
                                 log_in = EfinancePayment_IN(int.Parse(DS.ProviderCode), int.Parse(request_id_inquiry), efinancerequestId, NewRequestId);
 
                                 log_in.UserId = LoginedUser.UserId;
@@ -1418,7 +1600,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEfinance/Inquiry");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/MomkenEfinance/Inquiry");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -1452,7 +1634,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEfinance/Payment");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/MomkenEfinance/Payment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

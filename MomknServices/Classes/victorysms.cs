@@ -4,6 +4,7 @@ using System.Linq;
 using System.Web;
 using System.Net;
 using System.IO;
+using Newtonsoft.Json;
 
 namespace MomknServices.Classes
 {
@@ -26,6 +27,52 @@ namespace MomknServices.Classes
             return request;
         }
         public static string getMessage(string body, string lang, string receiver)
+        {
+            string responseString = string.Empty;
+
+            try
+            {
+                var baseAddress = "https://app.community-ads.com/SendSMSAPI/api/SMSSender/SendSMS";
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 60000;
+
+                // Prepare the JSON payload
+                var jsonPayload = new
+                {
+                    UserName = "MagicpayAPI",
+                    Password = "f5u]%^[qmL",
+                    SMSText = body,
+                    SMSLang = "a",
+                    SMSSender = "Magic Pay",
+                    SMSReceiver = receiver,
+                    SMSID = Guid.NewGuid()
+                };
+
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = JsonConvert.SerializeObject(jsonPayload);
+                    streamWriter.Write(json);
+                    streamWriter.Flush();
+                }
+
+                // Get the response
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    responseString = streamReader.ReadToEnd();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error sending SMS: {ex.Message}");
+            }
+
+            return responseString;
+        }
+        public static string getMessage2(string body, string lang, string receiver)
         {
             try
             {

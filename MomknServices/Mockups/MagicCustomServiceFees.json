@@ -5,36 +5,57 @@
     "Fees": [
       {
         "from": 0,
-        "to": 101,
-        "charge": 5.5,
+        "to": 100,
+        "charge": 3,
         "slap": 0.0,
         "percentage": false
       },
       {
-        "from": 101,
+        "from": 100,
         "to": 500,
-        "charge": 6.2,
+        "charge": 6,
         "slap": 0.0,
         "percentage": false
       },
       {
-        "from": 501,
+        "from": 500,
         "to": 1000,
-        "charge": 8,
+        "charge": 11.5,
         "slap": 0.0,
         "percentage": false
       },
       {
-        "from": 1001,
+        "from": 1000,
+        "to": 2000,
+        "charge": 25,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 2000,
+        "to": 3500,
+        "charge": 45,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 3500,
         "to": 5000,
-        "charge": 20,
+        "charge": 60,
         "slap": 0.0,
         "percentage": false
       },
       {
-        "from": 5001,
+        "from": 5000,
+        "to": 10000,
+        "charge": 85,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 10000,
         "to": 1000000000,
-        "charge": 50,
+        "charge": 96.50,
         "slap": 0.0,
         "percentage": false
       }
@@ -172,6 +193,190 @@
         "from": 1000,
         "to": 1000000000,
         "charge": 2,
+        "slap": 0.0,
+        "percentage": false
+      }
+    ]
+  },
+  {
+    "Code": "ABA",
+    "DefaultFees": 10,
+    "Fees": [
+      {
+        "from": 1,
+        "to": 300,
+        "charge": 2.3,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 301,
+        "to": 500,
+        "charge": 6.3,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 501,
+        "to": 1000,
+        "charge": 8.6,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 1001,
+        "to": 2000,
+        "charge": 10.9,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 2001,
+        "to": 100000,
+        "charge": 16.6,
+        "slap": 0.0,
+        "percentage": false
+      }
+    ]
+  },
+  {
+    "Code": "Sanda",
+    "DefaultFees": 11.5,
+    "Fees": [
+      {
+        "from": 1,
+        "to": 1000,
+        "charge": 9.25,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 1001,
+        "to": 2000,
+        "charge": 11.5,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 2001,
+        "to": 1000000000,
+        "charge": 16,
+        "slap": 0.0,
+        "percentage": false
+      }
+    ]
+  },
+  {
+    "Code": "TanmeyatPortSaeed",
+    "DefaultFees": 6,
+    "Fees": [
+      {
+        "from": 1,
+        "to": 500,
+        "charge": 3,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 501,
+        "to": 1000,
+        "charge": 6,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 1001,
+        "to": 2000,
+        "charge": 9,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 2001,
+        "to": 1000000000,
+        "charge": 13,
+        "slap": 0.0,
+        "percentage": false
+      }
+    ]
+  },
+  {
+    "Code": "PrePaidGasFawry",
+    "DefaultFees": 15,
+    "Fees": [
+      {
+        "from": 1,
+        "to": 50,
+        "charge": 4.80,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 50,
+        "to": 100,
+        "charge": 6.27,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 100,
+        "to": 200,
+        "charge": 8.27,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 200,
+        "to": 400,
+        "charge": 10.26,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 400,
+        "to": 100000,
+        "charge": 11.70,
+        "slap": 0.0,
+        "percentage": false
+      }
+    ]
+  },
+  {
+    "Code": "PrePaidWaterFawry",
+    "DefaultFees": 15,
+    "Fees": [
+      {
+        "from": 1,
+        "to": 50.01,
+        "charge": 2.25,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 50.01,
+        "to": 100.01,
+        "charge": 4.50,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 100.01,
+        "to": 200.01,
+        "charge": 7,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 200.01,
+        "to": 400.01,
+        "charge": 9,
+        "slap": 0.0,
+        "percentage": false
+      },
+      {
+        "from": 400.01,
+        "to": 100000,
+        "charge": 11,
         "slap": 0.0,
         "percentage": false
       }

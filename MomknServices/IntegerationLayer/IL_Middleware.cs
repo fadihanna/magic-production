@@ -354,7 +354,7 @@ namespace MomknServices.IntegerationLayer
             {
 
                 //PSC[0] = "http://164.160.104.66:7001/Topup/";
-                string baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/TransactionRequest";
+                string baseAddress = @"http://45.240.88.121:8900/api/TransactionPaymentRequest/TransactionRequest";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";

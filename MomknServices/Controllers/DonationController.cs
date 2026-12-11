@@ -368,9 +368,14 @@ namespace MomknServices.Controllers
                                                     log_in.Code = "200";
                                                     log_in.TransactionId = NewRequestId.ToString();
                                                 }
-                                                else if (provider.Contains("57357") || provider.Contains("مصر الخير") || provider.Contains("جمعية الاورمان"))
+                                                else if (provider.Contains("57357") || provider.Contains("مصر الخير") || provider.Contains("جمعية الاورمان") || Service_ID=="100")
                                                 {
                                                     log_in = BeePayment(Mobile, Name_person, NewRequestId.ToString(), Amount.ToString(), int.Parse(Service_ID));
+                                                    added_money = decimal.Parse(log_in.AddedMoney);
+                                                }
+                                                else if (int.Parse(serviceId) == 265 || serviceId== "211303" || serviceId== "263987" || serviceId== "272" || serviceId== "282662"  ||  serviceId== "263" || serviceId== "269")// Bank ta3am
+                                                {
+                                                    log_in = BeePayment(Mobile, Name_person, NewRequestId.ToString(), Amount.ToString(), int.Parse(serviceId));
                                                     added_money = decimal.Parse(log_in.AddedMoney);
                                                 }
                                                 else if (string.IsNullOrEmpty(serviceId))
@@ -792,7 +797,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/Donation?provider={0}&Service_ID={1}&value={2}&Name_person={3}&Mobile={4}", provider, Service_ID, value, Name_person, Mobile);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/Donation?provider={0}&Service_ID={1}&value={2}&Name_person={3}&Mobile={4}", provider, Service_ID, value, Name_person, Mobile);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -820,7 +825,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -1253,15 +1258,16 @@ namespace MomknServices.Controllers
             {
                 serviceID = 319;
             }
-
+         
 
 
             string action_result = "";
             int insertdId = 0;
             try
             {
+                
                 //Integeration.Instance.DenominationID = DenominationId;
-                string baseAddress = @"http://localhost:8100/api/Masary/TransactionRequestListInputparamter";
+                string baseAddress = @"http://45.240.88.121:8900/api/Masary/TransactionRequestListInputparamter";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application /json";
@@ -1269,8 +1275,16 @@ namespace MomknServices.Controllers
                 http.Timeout = 120000;
 
                 var inputParams = new List<string>();
-                inputParams.Add(mobile);
-                inputParams.Add(name);
+                if (serviceID == 265)
+                {
+                    inputParams.Add(name);
+                    inputParams.Add(mobile);
+                }
+                else
+                {
+                    inputParams.Add(mobile);
+                    inputParams.Add(name);
+                }
                 using (var streamWriter = new StreamWriter(http.GetRequestStream()))
                 {
                     MasaryRequest topupRequest = new MasaryRequest();

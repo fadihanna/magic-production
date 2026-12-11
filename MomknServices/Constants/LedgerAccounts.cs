@@ -19,5 +19,11 @@ namespace MomknServices.Constants
         public const string Railway = "Railway"; //university
         public const string Talabat = "Talabat"; //Talabat
         public const string PrePaidElectricity = "PrePaidElectricity"; //university
+        public const string ABA = "ABA";
+        public const string Sanda = "Sanda";
+        public const string TanmeyatPortSaeed = "TanmeyatPortSaeed";
+        public const string PrePaidGasFawry= "PrePaidGasFawry"; 
+        public const string PrePaidWaterFawry = "PrePaidWaterFawry"; 
+
     }
 }

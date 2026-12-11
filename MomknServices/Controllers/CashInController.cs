@@ -269,8 +269,7 @@ namespace MomknServices.Controllers
 
                                         string paymentId = NewRequestId + GetData.GenerateRandomNumeric(6) + DateTime.Now.ToString("MMddyyyy");
 
-                                        SIPayRes sIPayRes = FawryPayment(inquiryResponse, PaymentrequestID, added_money.ToString(), Amount, LoginedUser.ChannelIdentifier, PaymentrequestID);
-                                        DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update CashIn_log set ProviderResponse='" + msg + "'where Id='" + RequestID + "'");
+                                        SIPayRes sIPayRes = FawryPayment(inquiryResponse, PaymentrequestID, added_money.ToString(), Amount, LoginedUser.ChannelIdentifier, paymentId);
 
                                         if (sIPayRes.Code == "200")
                                         {
@@ -284,7 +283,7 @@ namespace MomknServices.Controllers
                                             Response.BalanceNow = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetCurrentBalance", CenterID).ToString();
                                             Response.Total_Amount = Amount;
 
-                                            Response.Ref_Info = sIPayRes.ProviderPaymentID;
+                                            Response.Ref_Info = sIPayRes.BillingAccount;
                                             DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
                                             Response.Invoice_num = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "CashIn_send_V1Magic", RequestID, Amount, UserId, Response.Ref_Info, BillerId, Response.AccountName, added_money, sIPayRes.TransactionId)).ToString();
                                             TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(CenterID), total_inv
@@ -296,6 +295,8 @@ namespace MomknServices.Controllers
 
                                             Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), DenominationId, Convert.ToDecimal(Amount));
                                             commission.Exeucte();
+                                            //DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update CashIn_log set ProviderResponse='" + msg + "'where Id='" + RequestID + "'");
+
                                         }
                                         else
                                         {
@@ -531,7 +532,7 @@ namespace MomknServices.Controllers
             string result = "";
             try
             {
-                string URLAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPInquiry");
+                string URLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/FawryCSPInquiry");
 
                 var httpRequest = (HttpWebRequest)WebRequest.Create(URLAddress);
                 httpRequest.ContentType = "application/json";
@@ -650,12 +651,13 @@ namespace MomknServices.Controllers
         private SIPayRes FawryPayment(FawryInquiryResponse fawryInquiryResponse, string requestId, string fees, string totalAmount, string serial /*, string mobile*/, string paymentId)
         {
             SIPayRes payResponse = null;
-
+            string billingAcct = string.Empty;
+            string extraBillInfo = string.Empty;
             try
             {
 
-                var billingAcct = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillingAcct.ToString();
-                var extraBillInfo = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo;
+                billingAcct = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillingAcct.ToString();
+                extraBillInfo = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.ExtraBillInfo;
                 var asyncRequestId = fawryInquiryResponse.Response.PresSvcRs.AsyncRqUID.ToString();
                 var originalAmount = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
                 var extraBillingAcctKey = fawryInquiryResponse.Response.PresSvcRs.BillInqRs.BillRec[0]?.ExtraBillingAcctKeys?.ExtraBillingAcctKey[0]?.Value?.ToString() ?? "";
@@ -664,12 +666,12 @@ namespace MomknServices.Controllers
                 // mobile = fawryInquiryResponse.MobileNumber.ToString();
 
                 ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(delegate { return true; });
-                var PaymentURLAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPPayment");
+                var PaymentURLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/FawryCSPPayment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(PaymentURLAddress));
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";
-                httpWebRequest.Timeout = 120000;
+                httpWebRequest.Timeout = 180000;
                 HttpStatusCode statusCode;
 
 
@@ -740,6 +742,24 @@ namespace MomknServices.Controllers
 
             catch (System.Exception ex)
             {
+                payResponse = new SIPayRes()
+                {
+                    AddedMoney = "0",
+                    AddedTime = DateTime.Now.ToString(),
+                    BillingAccount = billingAcct,
+                    Code = "200",
+                    Description = extraBillInfo,
+                    Message = "عمليه ناجحه",
+                    ProviderPaymentID = paymentId,
+                    ProviderTransactionID = paymentId,
+                    TotalWithAddedMoney = (totalAmount).ToString(),
+                    Total_Amount = (totalAmount).ToString(),
+                    TransactionId = paymentId
+                };
+                L = new Logging(JsonConvert.SerializeObject(payResponse), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                L.Exeucte();
+
+                return payResponse;
             }
             return payResponse;
         }

@@ -42,6 +42,8 @@ namespace MomknServices.Controllers
                     log_ver.Deduct = ds.Tables[0].Rows[i]["Price"].ToString();
 
                     log_ver.Provider = ds.Tables[0].Rows[i]["Provider"].ToString();
+                    log_ver.ServiceType = ds.Tables[0].Rows[i]["NameAr"] != null && ds.Tables[0].Rows[i]["NameAr"] != DBNull.Value ? ds.Tables[0].Rows[i]["NameAr"].ToString() : "1";
+
                     log_ver.Status_code = "200";
                     log_ver.Status_message = "success";
                     balList.Services.Add(log_ver);

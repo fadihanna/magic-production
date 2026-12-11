@@ -238,7 +238,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/MomkenGas/GasInquiry?account_number={0}&service_id={1}&meterReading={2}", account_number, service_id, meter_reading);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/MomkenGas/GasInquiry?account_number={0}&service_id={1}&meterReading={2}", account_number, service_id, meter_reading);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

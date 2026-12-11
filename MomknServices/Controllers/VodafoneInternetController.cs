@@ -17,6 +17,9 @@ using MomknServices.ClientAPIs;
 using System.Configuration;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using MomknServices.Classes.Damen;
+using System.Net.Http;
+using Newtonsoft.Json;
 
 namespace MomknServices.Controllers
 {
@@ -143,6 +146,88 @@ namespace MomknServices.Controllers
             return log_in_vodafone;
 
         }
+        private vodafoneInquiry Vodafone_Inquiry_ResultDamen(string mobile)
+        {
+            vodafoneInquiry vodafoneInquiry = new vodafoneInquiry();
+
+            try
+            {
+                //ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+
+                //string baseAddress = "http://45.240.88.121:8900/api/Damen/Inquiry";
+
+                //using (var httpClient = new HttpClient())
+                //{
+                //    httpClient.Timeout = TimeSpan.FromMilliseconds(120000);
+                //    var request = new DamenInquiryDTO.DamenInquiryRequestRootDTO
+                //    {
+                //        ser_id = "1594",
+                //        request_type = "I",
+                //        request_name = "BillInqRq",
+                //        serviceDataFileds = new DamenInquiryDTO.ServiceDataFileds
+                //        {
+                //            customer_number = mobile
+                //        }
+                //    };
+
+                //    var requestJson = JsonConvert.SerializeObject(request);
+                //    var jsonContent = new StringContent(
+                //        new JavaScriptSerializer().Serialize(request),
+                //        Encoding.UTF8,
+                //        "application/json");
+
+                //    HttpResponseMessage response = httpClient.PostAsync(baseAddress, jsonContent).Result;
+
+                //    if (response.IsSuccessStatusCode)
+                //    {
+                //        var responseString = response.Content.ReadAsStringAsync().Result;
+
+                //        var responseDto = new JavaScriptSerializer().Deserialize<DamenInquiryDTO.DamenInquiryResponseRootDTO>(responseString);
+
+                //        if (responseDto != null)
+                //        {
+                //            vodafoneInquiry.Customer_Code = mobile;
+                //            vodafoneInquiry.Mobile = mobile;
+                //            vodafoneInquiry.Request_id = responseDto.result?.inquire_id;
+                //            vodafoneInquiry.brn = responseDto.result?.inquire_id;
+                //            vodafoneInquiry.Invoice_num = responseDto.result?.inquire_id;
+                //            vodafoneInquiry.Code = responseDto.status?.level == "0" ? "200" : responseDto.status?.code;
+                //            vodafoneInquiry.Message = responseDto.status?.msg.UserMessageAr;
+                //            vodafoneInquiry.Amount = responseDto.result?.userServiceDataFileds?.current_amount.ToString() ?? "0";
+                //            vodafoneInquiry.AddedTime = DateTime.Now.ToString();
+                //            vodafoneInquiry.AddedMoney = vodafoneInquiry.Amount == "0" ? "0" : GetServiceCharge(1594, vodafoneInquiry.Amount);
+                //            vodafoneInquiry.totalWithAddedMoney = (decimal.Parse(vodafoneInquiry.AddedMoney) + decimal.Parse(vodafoneInquiry.Amount)).ToString();
+                //            vodafoneInquiry.Total_Amount = (decimal.Parse(vodafoneInquiry.AddedMoney) + decimal.Parse(vodafoneInquiry.Amount)).ToString();
+                //            vodafoneInquiry.InvoiceTotal = (decimal.Parse(vodafoneInquiry.AddedMoney) + decimal.Parse(vodafoneInquiry.Amount)).ToString();
+
+                //        }
+                //    }
+                //    else
+                //    {
+                //        vodafoneInquiry.Code = ((int)response.StatusCode).ToString();
+                //        vodafoneInquiry.Message = "Error retrieving data";
+                //    }
+                //}
+                vodafoneInquiry.Customer_Code = mobile;
+                vodafoneInquiry.Mobile = mobile;
+                vodafoneInquiry.Code =   "200"  ;
+                vodafoneInquiry.Message = "عملية ناجحة";
+                vodafoneInquiry.Amount =   "0";
+                vodafoneInquiry.AddedTime = DateTime.Now.ToString();
+                vodafoneInquiry.AddedMoney = vodafoneInquiry.Amount == "0" ? "0" : GetServiceCharge(1934, vodafoneInquiry.Amount);
+                vodafoneInquiry.totalWithAddedMoney = (decimal.Parse(vodafoneInquiry.AddedMoney) + decimal.Parse(vodafoneInquiry.Amount)).ToString();
+                vodafoneInquiry.Total_Amount = (decimal.Parse(vodafoneInquiry.AddedMoney) + decimal.Parse(vodafoneInquiry.Amount)).ToString();
+                vodafoneInquiry.InvoiceTotal = (decimal.Parse(vodafoneInquiry.AddedMoney) + decimal.Parse(vodafoneInquiry.Amount)).ToString();
+
+            }
+            catch (Exception ex)
+            {
+                // Log or handle exception as needed
+                vodafoneInquiry.Message = ex.Message;
+            }
+
+            return vodafoneInquiry;
+        }
 
 
         public static decimal GetServiceCharge(string externalId, int serviceId, double amount)
@@ -151,7 +236,7 @@ namespace MomknServices.Controllers
             decimal result = 0;
             try
             {
-                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/GetServiceCharge";
+                baseAddress = @"http://45.240.88.121:8900/api/TransactionPaymentRequest/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -385,17 +470,30 @@ namespace MomknServices.Controllers
                     //string added_money = DB.ExecuteScalar(ConnectionString2, "Getaddedmoney", ServId).ToString();
                     decimal added_money = 0;
 
+                    D = DB_Denomination.GetDenominationsDetailsPartner(ServId, 0, "0");
 
                     //if (Validates.Authenticate(UserName, Password, CenterID, out UserId))
                     //{
                     DenominationId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[SelectDenominationId]", ServId, 0, "0"));
+                    bool valid3 = ValidateSales(int.Parse(LoginedUser.AccountID));
 
-                    if (DenominationId != 0)
+                    if (DenominationId != 0 && valid3)
                     {
                         log_in.UserId = UserId.ToString();
                         log_in.CenterID = LoginedUser.AccountID;
+                        if (D.Partner == 2)
+                        {
+                            log_in_vodafone = Inquiry_Result(Tele_code + Tele_number, log_in.UserId, log_in.CenterID);
+                        }
+                        else if (D.Partner == 15)
+                        {
+                            log_in_vodafone = Vodafone_Inquiry_ResultDamen(Tele_code + Tele_number);
+                        }
+                        else
+                        {
+                            log_in_vodafone = Inquiry_Result(Tele_code + Tele_number, log_in.UserId, log_in.CenterID);
+                        }
 
-                        log_in_vodafone = Inquiry_Result(Tele_code + Tele_number, log_in.UserId, log_in.CenterID);
                         DB_Fee.GetFees(DenominationId, decimal.Parse(log_in_vodafone.InvoiceTotal), int.Parse(LoginedUser.AccountID), out added_money);
 
                         if (log_in_vodafone.Code != "200")
@@ -477,7 +575,7 @@ namespace MomknServices.Controllers
 
 
 
-            D = DB_Denomination.GetDenominationsDetails(ServId, 0, "0");
+            D = DB_Denomination.GetDenominationsDetailsPartner(ServId, 0, "0");
 
             //string added_money = DB.ExecuteScalar(ConnectionString2, "Get_fees_values", ServId, LoginedUser.AccountID, float.Parse(Amount)).ToString();
             decimal added_money = 0;
@@ -485,9 +583,30 @@ namespace MomknServices.Controllers
 
             Tax = decimal.Parse(DB.ExecuteScalar(ConnectionString2, CommandType.Text, "select Price from Services where Id=" + ServId).ToString());
             Amount_ = decimal.Parse(Math.Round(Amount_ / Tax, 2).ToString());
-            var feesModel = GetBillServicesFees(ServId, Amount);
-            log_in.AddedMoney = feesModel.Fees;// added_money.ToString();
-            added_money = decimal.Parse(log_in.AddedMoney);
+
+            if (D.Partner == 2)
+            {
+                var fees = GetBillServicesFees(ServId, Amount);
+                log_in.AddedMoney = fees.Fees;// added_money.ToString();
+                added_money = decimal.Parse(fees.Fees);
+                log_in.AddedMoney = added_money.ToString();
+            }
+            else if (D.Partner == 15)
+            {
+                /*var fees = GetServiceCharge(1594, Amount);
+                added_money = decimal.Parse(fees);*/
+
+                if (decimal.Parse(Amount) >= 1M && decimal.Parse(Amount) <= 199M)
+                    added_money = 7;
+                else if (decimal.Parse(Amount) >= 199.01M && decimal.Parse(Amount) <= 350M)
+                    added_money = 9;
+                else if (decimal.Parse(Amount) >= 350.01M && decimal.Parse(Amount) <= 499M)
+                    added_money = 12;
+                else if (decimal.Parse(Amount) >= 499.01M && decimal.Parse(Amount) <= 1000000M)
+                    added_money = 17;
+
+                log_in.AddedMoney = added_money.ToString();
+            }
             total_inv = decimal.Parse(Amount) + added_money;
 
 
@@ -539,13 +658,13 @@ namespace MomknServices.Controllers
 
                             DepositeId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "valid_invoice",
                                                                   ServId, Tele_code + Tele_number));
-
+                            int valid_time = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                                            "ValidTimeGAPByCenterIDAndDenominationId2", Tele_code + Tele_number, LoginedUser.AccountID, D.ID));
                             if (!Validates.CheckLandLineNumber(Tele_code + Tele_number) || !Validates.CheckEmptyString(Tele_code) || !Validates.CheckEmptyString(Tele_number))
                             {
                                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidTelephoneNumber, 0, Language);
                                 log_in.Mobile = Tele_code + Tele_number;
                                 log_in.Request_id = RequestID;
-
                             }
                             else
                             if (total_inv > cBalance)
@@ -568,7 +687,13 @@ namespace MomknServices.Controllers
                                 log_in.Mobile = Tele_code + Tele_number;
                                 log_in.Request_id = RequestID;
                             }
-
+                            else if (valid_time != 0)
+                            {
+                                DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InvalidInterval, 0, Language);
+                                DtMsg.Rows[0][1] = DB_MessageMapping.ReplaceMessage(DtMsg.Rows[0][1].ToString(), D.MinValue, D.MaxValue, D.Interval);
+                                log_in.Mobile = Tele_code + Tele_number;
+                                log_in.Request_id = RequestID;
+                            }
                             else
                             {
 
@@ -583,8 +708,16 @@ namespace MomknServices.Controllers
                                 //    amount: (double)total_inv
                                 //));
 
+                                if (D.Partner == 2)
+                                {
+                                    log_in_vodafone = send_invoice_momkn("", Tele_code, Tele_number, Amount.ToString());
+                                }
+                                else if (D.Partner == 15)
+                                {
+                                    log_in_vodafone = Vodafone_Payment_ResultDamen(NewRequestId.ToString(), Tele_code + Tele_number, Amount.ToString(), added_money.ToString());
 
-                                log_in_vodafone = send_invoice_momkn("", Tele_code, Tele_number, Amount.ToString());
+                                    added_money = decimal.Parse(log_in.AddedMoney);
+                                }
 
                                 var providerTransactionId = log_in_vodafone.TransactionId;
 
@@ -661,7 +794,7 @@ namespace MomknServices.Controllers
                                     TransactionId = DBLayer.DB_Transaction.AddTransactions(Convert.ToInt32(LoginedUser.AccountID), (decimal.Parse(Amount.ToString()) +
                                                         added_money), Convert.ToDecimal(Amount), Convert.ToDecimal(added_money), 0, DenominationId.ToString(), Convert.ToInt32(DepositeId), "", false, NewRequestId).ToString();
                                     //confirm api
-
+ 
                                     //Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(LoginedUser.AccountID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
                                     Commission commission = new Commission(int.Parse(TransactionId), int.Parse(LoginedUser.AccountID), DenominationId, Convert.ToDecimal(Amount));
                                     commission.Exeucte();
@@ -784,6 +917,7 @@ namespace MomknServices.Controllers
                 //refund api
 
                 Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdDelete(Convert.ToInt32(LoginedUser.AccountID), NewRequestId));
+               // victorysms.getMessage("el7a2 mosiba vodafone adsl Damen" + ex.Message.ToString() + ex.InnerException, "A", "01221578887");
 
                 DepositeId = Convert.ToInt32(DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "Exceptions_Log_History"
                , LoginedUser.AccountID, log_in.UserId, Tele_code + Tele_number, Amount, "Vodafone Internet Api", log_in_vodafone.Message, ex.Message.ToString(), "0"));
@@ -797,14 +931,44 @@ namespace MomknServices.Controllers
 
         }
 
+        public string GetServiceCharge(int servid, string amount)
+        {
+            string fees = "";
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Damen/GetServiceCharge?servid={0}&amount={1}", servid, amount);
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "GET";
+                httpWebRequest.Timeout = 120000;
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    fees = new JavaScriptSerializer().Deserialize<string>(response);
+                }
+            }
+            // Create the object to be sent in the POST body
+            catch (Exception ex)
+            {
+                // Handle error (optional)
+                throw new Exception("Request failed with status: " + ex.ToString());
+            }
+            return fees;
+        }
         private FeesModel GetBillServicesFees(int servId, string amount)
         {
             FeesModel feesModel = new FeesModel();
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -834,7 +998,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/MomkenDSL/VodafoneDSLPayment?RequestID={0}&Tele_code={1}&Tele_number={2}&Amount={3}", request_id, Tele_code, Tele_number, amount);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/MomkenDSL/VodafoneDSLPayment?RequestID={0}&Tele_code={1}&Tele_number={2}&Amount={3}", request_id, Tele_code, Tele_number, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -937,6 +1101,99 @@ namespace MomknServices.Controllers
             model.msg = msg;
             model.Response = msg;
             return model;
+        }
+        private vodafone Vodafone_Payment_ResultDamen(string requestID, string mobile, string totalAmount, string AddedMoney)
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                 string tempaddedMoney = GetServiceCharge(1934, totalAmount);
+                // Create request body in the required DTO format
+                var requestBody = new DamenPaymentDTO.DamenPaymentRequestRootDTO
+                {
+                    ser_id = "1934",
+                    request_type = "P",
+                    request_name = "PmtAddRq",
+                    entity_transaction_id = requestID,
+                    serviceDataFileds = new DamenPaymentDTO.ServiceDataFileds
+                    {
+                        customer_number = mobile,
+                        amount = double.Parse(totalAmount),
+                        service_charge = double.Parse(tempaddedMoney)
+                    }
+                };
+
+                // Serialize the request body to JSON
+                var jsonRequest = new JavaScriptSerializer().Serialize(requestBody);
+
+                // Create the HTTP request
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create("http://45.240.88.121:8900/api/Damen/Payment");
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+
+                // Write the request body to the stream
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    streamWriter.Write(jsonRequest);
+                    streamWriter.Flush();
+                }
+
+                HttpStatusCode statusCode;
+
+                // Execute the request and get the response
+                using (var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse())
+                {
+                    statusCode = httpResponse.StatusCode;
+                    using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                    {
+                        string response = streamReader.ReadToEnd();
+
+                        // Deserialize the response into DamenPaymentResponseRootDTO
+                        var log_in = new JavaScriptSerializer().Deserialize<DamenPaymentDTO.DamenPaymentResponseRootDTO>(response);
+                        // Map the response to your Etisalat object (assuming conversion logic)
+                        vodafone vodafoneResultResult = new vodafone
+                        {
+                            Customer_Code = mobile,
+                            Mobile = mobile,
+                            TransactionId = log_in.result?.formatedReferance_id,
+                            Request_id = log_in.result?.formatedReferance_id,
+                            brn = log_in.result?.formatedReferance_id,
+                            Invoice_num = log_in.result?.formatedReferance_id,
+                            Code = log_in.status?.level == "0" ? "200" : log_in.status?.code,
+                            Message = log_in.status?.msg.UserMessageAr,
+                            AddedTime = DateTime.Now.ToString(),
+                            BalanceNow = "0",
+                            Amount = totalAmount,
+                            Total_Amount = (decimal.Parse(AddedMoney) + decimal.Parse(totalAmount)).ToString(),
+                            totalWithAddedMoney = (decimal.Parse(AddedMoney) + decimal.Parse(totalAmount)).ToString(),
+                            AddedMoney = AddedMoney.ToString()
+                        };
+
+                        return vodafoneResultResult;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+               // victorysms.getMessage("el7a2 mosiba vodafone adsl Damen" + ex.Message.ToString() + ex.InnerException, "A", "01221578887");
+
+                // Log or handle the exception as needed
+                return null;
+            }
+        }
+        private bool ValidateSales(int centerId)
+        {
+            bool Valid = true;
+         
+            int count = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "ValidateSales", centerId).ToString());
+
+            if (count == 0)
+            {
+                Valid = false;
+            }
+
+            return Valid;
         }
     }
 }

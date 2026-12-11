@@ -20,6 +20,7 @@ using MomknServices.ClientAPIs;
 using System.Configuration;
 using System.Threading.Tasks;
 using System.Text;
+using System.Net.Security;
 
 namespace MomknServices.Controllers
 {
@@ -86,7 +87,7 @@ namespace MomknServices.Controllers
             {
                 AccountInformation Account_info = new AccountInformation();
 
-                D = DB_Denomination.GetDenominationsDetails(ServId, 0, model.ServiceID);
+                D = DB_Denomination.GetDenominationsDetailsPartner(ServId, 0, model.ServiceID);
                 DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
                 DenominationId = D.ID;
 
@@ -122,7 +123,14 @@ namespace MomknServices.Controllers
                                     {
                                         NewRequestId = DB_Request.AddRequest(model.HostTransactionId, Convert.ToInt32(CenterID), DenominationId, (float)total_inv, model.BillingAccount, LoginedUser.ChannelIdentifier);
 
-                                        log_in = BeePayment(NewRequestId.ToString(), inquiryResponse.Request_id_inquiry, model.BillingAccount, inquiryResponse.Default_Amount, "0", 201029, string.Empty);
+                                        // log_in = BeePayment(NewRequestId.ToString(), inquiryResponse.Request_id_inquiry, model.BillingAccount, inquiryResponse.Default_Amount, "0", 201029, string.Empty);
+                                        // log_in = MasaryPayment(NewRequestId.ToString(), inquiryResponse.Request_id_inquiry, model.BillingAccount, inquiryResponse.Default_Amount, "0", 201029, string.Empty);
+                                        //fawry 
+                                        string paymentId = NewRequestId + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy");
+                                        Guid newGuid = Guid.NewGuid();
+                                        string PaymentrequestID = newGuid.ToString();
+                                        log_in = FawryCommonPayment_API(LoginedUser, PaymentrequestID, paymentId, inquiryResponse, model);
+                                        //fawry
 
                                         if (log_in.Code == "200")
                                         {
@@ -269,6 +277,241 @@ namespace MomknServices.Controllers
             log_in.TransactionId = TransactionId;
             return log_in;
         }
+
+        private SubscriptionChannelsEfinancePayment FawryCommonPayment_API(UserData LoginedUser, string requestId, string paymentId, SubscriptionChannelsEfinance inquiryResponseString, Efinance_SubscriptionChannels_paymentlast Model)
+        {
+            SubscriptionChannelsEfinancePayment payResponse = null;
+            string billingAcct = string.Empty;
+            string customerName = string.Empty;
+            string totalAmount = string.Empty;
+
+            try
+            {
+                billingAcct = inquiryResponseString.Account_number.ToString();
+                var pmtRefInfo = inquiryResponseString.Bill_Number.ToString();
+                var asyncRequestId = inquiryResponseString.Request_id_inquiry.ToString();
+                customerName = inquiryResponseString.ProgramName.ToString();
+                totalAmount = inquiryResponseString.totalWithAddedMoney.ToString();
+                string amount = inquiryResponseString.Default_Amount.ToString();
+
+                ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(delegate { return true; });
+                var PaymentURLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/FawryCSPPayment");
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(PaymentURLAddress));
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 180000;
+                HttpStatusCode statusCode;
+
+                var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                {
+                    requestId = requestId,
+                    billerRefInfo = pmtRefInfo,
+                    asyncRequestId = asyncRequestId,
+                    billTypeCode = "606",
+                    posSerial = LoginedUser.ChannelIdentifier,
+                    amount = amount.ToString(),
+                    billingAcct = billingAcct,
+                    extraBillingAcct = "",
+                    paymentId = paymentId
+                };
+
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+                    streamWriter.Write(json);
+                }
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    var fawryPaymentres = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot();
+                    fawryPaymentres = new JavaScriptSerializer().Deserialize<MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentResDTO.CSPPaymentResRoot>(response);
+
+                    if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                    {
+                        payResponse = new SubscriptionChannelsEfinancePayment()
+                        {
+                            AddedMoney = "0",
+                            BillingAccount = billingAcct,
+                            Code = "200",
+                            AccountName = customerName,
+                            Message = "عملية ناجحة",
+                            TransactionId = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),// paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString()
+                            TotalWithAddedMoney = totalAmount,
+                            Total_Amount = totalAmount,
+                            Account_number = billingAcct,
+                            Bill_Number = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),// paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString(),
+                            EPay_Bill_Record_ID = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),// paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString()
+                            ProviderPaymentID = paymentId,
+                            Request_id_payment = paymentId
+                        };
+                    }
+                    else
+                    {
+                        var errorMessage = "عمليه فاشلة";
+                        if (!string.IsNullOrEmpty(fawryPaymentres.Response.PaySvcRs.Status.StatusDesc))
+                        {
+                            if (fawryPaymentres.Response.PaySvcRs.Status.StatusDesc.Contains("Payment Amount is less than allowed Payment amount"))
+                            {
+                                errorMessage = "المبلغ المدفوع اقل من الحد الادني";
+                            }
+                            else if (fawryPaymentres.Response.PaySvcRs.Status.StatusDesc.Contains("Payment Amount validation Error"))
+                            {
+                                errorMessage = "لا يمكن تجزئة عملية الدفع";
+                            }
+                        }
+
+                        payResponse = new SubscriptionChannelsEfinancePayment()
+                        {
+                            Code = "-1",
+                            Message = errorMessage
+
+                        };
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                payResponse = new SubscriptionChannelsEfinancePayment()
+                {
+                    AddedMoney = "0",
+                    BillingAccount = billingAcct,
+                    Code = "200",
+                    AccountName = customerName,
+                    Message = "عملية ناجحة",
+                    TransactionId = paymentId,// paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString()
+                    TotalWithAddedMoney = totalAmount,
+                    Total_Amount = totalAmount,
+                    Account_number = billingAcct,
+                    Bill_Number = paymentId,
+                    EPay_Bill_Record_ID = paymentId,
+                    ProviderPaymentID = paymentId,
+                    Request_id_payment = paymentId
+                };
+                return payResponse;
+            }
+            return payResponse;
+        }
+
+
+        private SubscriptionChannelsEfinancePayment MasaryPayment(string request_id, string brn, string PhoneNumber, string InvoiceTotal, string serviceCharge, int serviceID, string inputParameter2)
+        {
+            string baseAddress;
+            SubscriptionChannelsEfinancePayment payRes = new SubscriptionChannelsEfinancePayment();
+
+            int serviceId = serviceID;//306488
+
+            string amount = InvoiceTotal;
+            string responseSerivce = "";
+
+
+            try
+            {
+                baseAddress = @"http://45.240.88.121:8900/api/Masary/TransactionPaymentRequest"; //PSC[0];
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 180000;
+
+                DirectTopupPayment directTopupPayment = new DirectTopupPayment();
+                directTopupPayment.amount = decimal.Parse(amount);
+                directTopupPayment.externalId = request_id.ToString();
+                directTopupPayment.inquiry_transaction_id = brn;
+                directTopupPayment.lang = "ar";
+                directTopupPayment.parameterInput = PhoneNumber;
+                directTopupPayment.parameterInput2 = inputParameter2;
+                directTopupPayment.serviceId = 550;
+                directTopupPayment.ServiceVersion = 534; // 184
+                directTopupPayment.chargeAmount = decimal.Parse(serviceCharge);
+                var request = string.Empty;
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(directTopupPayment).ToString();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\Bein-bee.txt";
+                    sb.Append(Environment.NewLine + "Request>>>" + json);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+
+                    streamWriter.Write(json);
+                    request = json;
+                }
+
+                HttpStatusCode statusCode;
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    responseSerivce = streamReader.ReadToEnd();
+                    StringBuilder sb = new StringBuilder();
+                    var filePath = @"C:\DB\Bein-bee.txt";
+                    sb.Append(Environment.NewLine + "Response>>>" + responseSerivce);
+                    File.AppendAllText(filePath, sb.ToString());
+                    sb.Clear();
+                    //responseSerivce = "{\n  \"success\": true,\n  \"language\": \"ar\",\n  \"action\": \"TransactionPayment\",\n  \"version\": 2,\n  \"data\": {\n    \"transaction_id\": \"322702204609\",\n    \"status\": \"SUCCESS\",\n    \"status_text\": \"ناجح\",\n    \"date_time\": \"15/08/2022 02:06:08\",\n    \"details_list\": [\n      [\n        {\n          \"key\": \"pmt_id\",\n          \"value\": \"322702204609\"\n        },\n        {\n          \"key\": \"bill_description\",\n          \"value\": \"محفوظ معوض ع الحميد - ش عوضهاشم من ال شاح ا0\"\n        },\n        {\n          \"key\": \"bill_date\",\n          \"value\": \"\"\n        },\n        {\n          \"key\": \"amount_due\",\n          \"value\": \"9.0\"\n        },\n        {\n          \"key\": \"fee_amount\",\n          \"value\": \"1.14\"\n        },\n        {\n          \"key\": \"amount\",\n          \"value\": \"10.14\"\n        }\n      ]\n    ]\n  }\n}";
+                    //responseSerivce = "{\n \"success\": true,\n \"language\": \"en\",\n \"action\": \"TransactionPayment\",\n \"version\": 2,\n \"data\": {\n \"transaction_id\": \"310313827391\",\n \"status\": \"SUCCESS\",\n \"status_text\": \"ناجح\",\n \"date_time\": \"13/04/2022 13:11:52\",\n \"details_list\": [\n []\n ]\n }\n}";//streamReader.ReadToEnd();
+                    DirectPaymnentResponse response = new JavaScriptSerializer().Deserialize<DirectPaymnentResponse>(responseSerivce);
+                    if (response.success && (response.data?.status_text == "ناجح" || response.data?.status == "SUCCESS" || response.data?.status == "IN_PROGRESS"
+                        || response.data?.status == "NEW" || response.data?.status_text?.ToLower() == "success"))////o["success"].ToString() == "true"
+                    {
+                        payRes = new SubscriptionChannelsEfinancePayment()
+                        {
+                            AddedMoney = serviceCharge,
+                            BillingAccount = PhoneNumber,
+                            Code = "200",
+                            AccountName = response.data?.details_list?.Count > 0 ? string.Join(",",
+                                                                        response.data.details_list.FirstOrDefault()
+                                                                        .Select(x => new
+                                                                        {
+                                                                            desc = x.key.Replace("customer_name", "اسم العميل")
+                                                                                        .Replace("due_date", "عن تاريخ")
+                                                                                        .Replace("total_outstanding", "اجمالي المتبقي")
+                                                                                        .Replace("remain_install", "الاقساط المتبقية")
+                                                                                        .Replace("next_monthly_install", "قسط الشهر القادم")
+                                                                                        .Replace("next_due_date", "تاريخ الاستحقاق القادم")
+                                                                                        .Replace("original_due_amount", "المبلغ المتبقي") + ": " + x.value + Environment.NewLine
+                                                                        })
+                                                                        .Select(x => x.desc)) : "عملية ناجحة",
+                            Message = "عملية ناجحة",
+                            TransactionId = response.data?.transaction_id,
+                            TotalWithAddedMoney = amount + serviceCharge,
+                            Total_Amount = amount + serviceCharge,
+                            Account_number = PhoneNumber,
+                            Bill_Number = response.data?.transaction_id,
+                            EPay_Bill_Record_ID = response.data?.transaction_id,
+                            ProviderPaymentID = response.data?.transaction_id,
+                            Request_id_payment = response.data?.transaction_id
+                        };
+                    }
+                    else
+                    {
+                        payRes = new SubscriptionChannelsEfinancePayment()
+                        {
+                            AddedMoney = serviceCharge,
+                            BillingAccount = PhoneNumber,
+                            Code = "-1",
+                            Message = "عملية فاشلة",
+                        };
+                    }
+                }
+
+            }
+            catch (System.Exception ex)
+            {
+                responseSerivce = ex.Message;
+                payRes = new SubscriptionChannelsEfinancePayment()
+                {
+                    AddedMoney = serviceCharge,
+                    BillingAccount = PhoneNumber,
+                    Code = "-1",
+                    Message = "عملية فاشلة",
+                };
+            }
+            return payRes;
+        }
+
         private SubscriptionChannelsEfinancePayment BeePayment(string request_id, string brn, string PhoneNumber, string InvoiceTotal, string serviceCharge, int serviceID, string inputParameter2)
         {
             string baseAddress;
@@ -282,7 +525,7 @@ namespace MomknServices.Controllers
 
             try
             {
-                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/TransactionPaymentRequest"; //PSC[0];
+                baseAddress = @"http://45.240.88.121:8900/api/TransactionPaymentRequest/TransactionPaymentRequest"; //PSC[0];
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";

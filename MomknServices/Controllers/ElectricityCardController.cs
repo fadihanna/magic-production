@@ -11,7 +11,9 @@ using MomknServices.Models.FawryDTO.ElectricityInquiryReqDTO.MomknServices.Model
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Data;
+using System.Data.SqlClient;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -124,20 +126,22 @@ namespace MomknServices.Controllers
             string Password = model.Password;
             string CenterID = LoginedUser.AccountID;
 
-            StringBuilder sb = new StringBuilder();
-            var filePath = @"C:\DB\Electricitycard.txt";
-            sb.Append(Environment.NewLine + "Inquiry Init>>> " + new JavaScriptSerializer().Serialize(model));
-            File.AppendAllText(filePath, sb.ToString());
-            sb.Clear();
+            // --- دالة مخصصة لتسجيل الخطوات في الملف إذا كان CenterID == "1" ---
+            Action<string> writeLog = (stepMessage) =>
+            {
+                if (CenterID == "1")
+                {
+                    try
+                    {
+                        var filePath = @"C:\DB\Electricitycard.txt";
+                        string logLine = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} - {stepMessage}{Environment.NewLine}";
+                        System.IO.File.AppendAllText(filePath, logLine);
+                    }
+                    catch { } // تجاهل أي أخطاء متعلقة بفتح الملف حتى لا تتعطل العملية الأساسية
+                }
+            };
 
-            /*  model.CardData = "/qee7R4M2P8TKrQR6hkguYEp/tyP6V1yxJPo5noyMLeXhAGl0s9PBbG0mOTSP5Eh+kk1BHk2gLI9N7k8OiHmG/rdAlT0rFMS+t0CVPSsUxL63QJU9KxTEiEHvjlyt7/F2ypgKFv9GVP7R0pSTOVm+kHW8IInHv/vW8UHiUCgl8u65/YK+TJrH9cSpFmwRgVoNXOMGhkXR9Su6a2ta9nsbOiBLSa5XUaKLmya+cpzCj0ZeFZ3IRy52/rdAlT0rFMS++YYogZX28r63QJU9KxTEvrdAlT0rFMS+t0CVPSsUxL63QJU9KxTEvrdAlT0rFMSc7KH5LDeK+eitT4f7hy0oPrdAlT0rFMS+t0CVPSsUxLbKmAoW/0ZU/rdAlT0rFMS+t0CVPSsUxL63QJU9KxTEvrdAlT0rFMS2G/ODRCyOunJt+iKDoEuY/rdAlT0rFMS+t0CVPSsUxL63QJU9KxTEvrdAlT0rFMS+t0CVPSsUxL63QJU9KxTEvrdAlT0rFMS+t0CVPSsUxL1MxuxWkZJNuDP3YUpVNQf4M/dhSlU1B/gz92FKVTUH+DP3YUpVNQf4M/dhSlU1B/gz92FKVTUH+DP3YUpVNQf4M/dhSlU1B/gz92FKVTUH+DP3YUpVNQf4M/dhSlU1B/gz92FKVTUH+DP3YUpVNQf4M/dhSlU1B801a5wrSGopeDBtKUAAAAAPMeMvozGjL4AAAAAvQ+gpQAAAAAAAAAA4MG0pXF7nqVQApFwAQAAAADQfXHU+a2lAceMvvHGjL4AAAAAAAAAAK0hqKUAAAAA";
-              model.BillingAccount = "4CF16A2069C436010E0E";
-              model.ElectricityCompany = "02";
-              model.BillerID = "599";
-              model.VendorIdentifier = "GT";
-              model.SectorIdentifier = "0";
-              model.MeterIdentifier = "0";
-              model.ClientIdentifier = "0000000000000000000000";*/
+            writeLog($"Inquiry Init >>> Model Data: {new JavaScriptSerializer().Serialize(model)}");
 
             string TransactionId = "";
             int status = 1;
@@ -155,38 +159,80 @@ namespace MomknServices.Controllers
             int brn = 0;
             string response = "";
 
+            writeLog("Executing GetServicesForm to check if service is Active...");
             DataSet myDataSet = DB.ExecuteDataset(ConnectionString2, "GetServicesForm", ServiceID, 1);
 
             if (!Convert.ToBoolean(myDataSet.Tables[0].Rows[0]["Active"]))
             {
+                writeLog("Service is InActive. Returning InActiveService message.");
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.InActiveService, 0, model.Language);
             }
             else
             {
+                writeLog("Service is Active. Proceeding to rate limit check...");
+                try
+                {
+                    string query = @"INSERT INTO CardInquiryLog (BillingAccount, CreatedOn)
+            SELECT @BillingAccount, GETDATE()
+            WHERE (
+                SELECT COUNT(*) 
+                FROM CardInquiryLog
+                WHERE BillingAccount = @BillingAccount
+                  AND CreatedOn >= DATEADD(MINUTE, -1, GETDATE())
+            ) < 3;
+              SELECT @@ROWCOUNT; ";
+
+                    object result = DB.ExecuteScalar(
+                    System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                    CommandType.Text,
+                    query,
+                    new SqlParameter("@BillingAccount", model.BillingAccount)
+                     );
+
+                    int rowsInserted = Convert.ToInt32(result);
+
+                    if (rowsInserted == 0)
+                    {
+                        writeLog("Rate limit exceeded (more than 3 requests in a minute). Returning error.");
+                        log_in.Code = "-1";
+                        log_in.Message = "برجاء المحاولة في وقت اخر";
+                        return log_in;
+                    }
+                    writeLog("Rate limit passed.");
+                }
+                catch (Exception ex)
+                {
+                    writeLog($"Exception in Rate limit check: {ex.Message}");
+                }
+
+                writeLog("Getting Denominations Details...");
                 Denomination D = DB_Denomination.GetDenominationsDetails(ServiceID, 0, model.BillerID);
 
                 if (D != null)
                 {
                     ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, model.BillingAccount, null, ServiceID, int.Parse(UserId.ToString()));
+                    writeLog($"ProviderServiceRequestID created: {ProviderServiceRequestID}");
 
                     L = new Logging(JsonConvert.SerializeObject(LoginedUser) + "-DenominationID:" + ServiceID + "-BillingAccount:" + model.BillingAccount + "  " + "CardBuffer:" + JsonConvert.SerializeObject(model.CardData) + " " + "RequestID:" + requestID, ProviderServiceRequestID, 1);
                     L.Exeucte();
 
                     try
                     {
+                        writeLog("Preparing CardData and API Request...");
                         Dictionary<string, string> Card = GetCardData(model.CardData);
 
-                        string URLAddress = string.Format("http://localhost:8100/api/Fawry/ElectricityInquiry");
+                        string URLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/ElectricityInquiry");
+                        writeLog($"Target API URL: {URLAddress}");
 
                         ServicePointManager.ServerCertificateValidationCallback = new
-                        RemoteCertificateValidationCallback
+                        System.Net.Security.RemoteCertificateValidationCallback
                         (
                            delegate { return true; }
                         );
                         var httpRequest = (HttpWebRequest)WebRequest.Create(URLAddress);
                         httpRequest.ContentType = "application/json";
                         httpRequest.Method = "POST";
-                        httpRequest.Timeout = 120000;
+                        httpRequest.Timeout = 180000;
                         if (string.IsNullOrEmpty(model.MetaData))
                         {
                             model.MetaData = "";
@@ -210,33 +256,34 @@ namespace MomknServices.Controllers
                             electricityInquiryInputDTO.MetaData = "";
                         }
 
+                        string json = new JavaScriptSerializer().Serialize(electricityInquiryInputDTO);
+                        writeLog($"API Request Body: {json}");
+
                         using (var streamWriter = new StreamWriter(httpRequest.GetRequestStream()))
                         {
-                            string json = new JavaScriptSerializer().Serialize(electricityInquiryInputDTO);
                             streamWriter.Write(json);
                         }
-                        HttpStatusCode statusCode;
 
+                        HttpStatusCode statusCode;
+                        writeLog("Waiting for API Response...");
                         var httpResponse = (HttpWebResponse)httpRequest.GetResponse();
                         statusCode = httpResponse.StatusCode;
 
                         using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                         {
                             response = streamReader.ReadToEnd();
-                            sb = new StringBuilder();
-                            sb.Append(Environment.NewLine + "request Inquiry>>> " + new JavaScriptSerializer().Serialize(electricityInquiryInputDTO));
-                            sb.Append(Environment.NewLine + "response Inquiry>>> " + response);
-                            File.AppendAllText(filePath, sb.ToString());
-                            sb.Clear();
+                            writeLog($"API Response StatusCode: {statusCode}");
+                            writeLog($"API Response Body: {response}");
 
                             if (statusCode.ToString() == "OK")
                             {
+                                writeLog("Parsing OK Response...");
                                 ElectricityInquiryResRoot electricityInquiryResRoot = new ElectricityInquiryResRoot();
-
                                 electricityInquiryResRoot = new JavaScriptSerializer().Deserialize<ElectricityInquiryResRoot>(response);
 
                                 if (electricityInquiryResRoot != null && electricityInquiryResRoot.Response.PresSvcRs.Status.StatusCode == 200)
                                 {
+                                    writeLog("External API Status is 200 (Success). Mapping properties...");
                                     string amountDue = electricityInquiryResRoot.Response.PresSvcRs.BillInqRs.BillRec[0].BillInfo?.BillSummAmt?.Where(x => x.BillSummAmtCode == "TotalAmtDue")?.FirstOrDefault()?.CurAmt?.Amt.ToString();
 
                                     log_in.UserId = UserId.ToString();
@@ -256,15 +303,18 @@ namespace MomknServices.Controllers
                                     log_in.Total_Amount = electricityInquiryResRoot.Response.PresSvcRs.BillInqRs.BillRec[0].BillInfo.BillSummAmt[0].CurAmt.Amt.ToString();
                                     log_in.Test = DateTime.Now.ToString("yyyyMMddhhmmss");
                                     log_in.Request_id_inquiry = ProviderServiceRequestID.ToString();
-                                    log_in.AddedMoney = electricityInquiryResRoot.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt.FirstOrDefault(x => x.BillSummAmtCode == "Fees").CurAmt.Amt.ToString();                                  // DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set AccountName='" + log_in.AccountName + "',amount=0 ,Code='" + log_in.Code + "',totalDeducts='" + (log_in.TotalDeducts) + "',minAmount='" + log_in.minAmount + "',billRecId='" + log_in.EPay_Bill_Record_ID + "',account_number='" + log_in.billingAccount + "',ServicesId='" + ServiceID + "',billNumber='" + log_in.Bill_Number + "',Provider_Response='" + response.ToString() + "'where Id='" + requestID + "'");
+                                    log_in.AddedMoney = electricityInquiryResRoot.Response.PresSvcRs.BillInqRs.BillRec.FirstOrDefault().BillInfo.BillSummAmt.FirstOrDefault(x => x.BillSummAmtCode == "Fees").CurAmt.Amt.ToString();
                                     log_in.AsyncRequestId = electricityInquiryResRoot.Response.PresSvcRs.AsyncRqUID.ToString();
                                     log_in.customerCode = log_in.billingAccount;
                                     log_in.prepaidAmount = amountDue;
                                     log_in.TotalDeducts = amountDue;
 
+                                    if (log_in.minAmount == "10")
+                                        log_in.TotalDeducts = "0";
                                 }
                                 else
                                 {
+                                    writeLog($"External API Status is NOT 200. Error: {electricityInquiryResRoot?.Response?.PresSvcRs?.Status?.StatusDesc}");
                                     log_in.Code = "-1";
                                     log_in.Description = electricityInquiryResRoot.Response.PresSvcRs?.Status?.StatusDesc + " " +
                                         electricityInquiryResRoot.Response.PresSvcRs?.Status?.StatusCode;
@@ -274,18 +324,18 @@ namespace MomknServices.Controllers
                                     }
                                     else
                                         log_in.Message = log_in.Description;
-
                                 }
                             }
                         }
 
+                        writeLog("Executing Logging object for MyResponseInquire...");
                         L = new Logging(JsonConvert.SerializeObject(log_in), ProviderServiceRequestID, ((int)LogTypeID.MyResponseInquire));
                         L.Exeucte();
 
                     }
                     catch (Exception e)
                     {
-
+                        writeLog($"Exception during API Call: {e.Message} | StackTrace: {e.StackTrace}");
                         L = new Logging(e.Message, ProviderServiceRequestID, 4);
                         L.Exeucte();
 
@@ -297,22 +347,22 @@ namespace MomknServices.Controllers
 
             if (string.IsNullOrEmpty(log_in.Description))
             {
+                writeLog("Description is Empty. Returning 'Not a charging card' error.");
                 log_in.Code = "-1";
                 log_in.Message = "هذا ليس كارت شحن";
                 return log_in;
-
             }
 
             if (log_in.Code == "200")
             {
-
+                writeLog("Operation Successful. Updating ProviderServiceRequestStatus to 2.");
                 DB_ProviderServiceRequest.UpdateProviderServiceRequestStatus(ProviderServiceRequestID, 2, int.Parse(UserId.ToString()));
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, model.Language);
             }
 
+            writeLog($"Inquiry Finished. Final Response Code: {log_in.Code}, Message: {log_in.Message}");
             return log_in;
         }
-
         [HttpPost]
         [Tokenization]
         public ElectricityCardEfinanceFees Fees([FromBody] Efinance_Card_Calculate_Fees_model model)
@@ -424,13 +474,62 @@ namespace MomknServices.Controllers
             string PaymentURLAddress = "";
             string paymentRefInfo = model.PaymentRefInfo;
             string cancelURLAddress = string.Empty;
+            string ProviderResponse2 = null;
+            ElectricityCardEfinance electricityCardFawry2 = null;
+            decimal amt = 0;
+            decimal fees = 0;
 
-            var amt = decimal.Parse(model.EfinancePaymentAmt);
-            var fees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.PrePaidElectricity, amt);
+            try
+            {
+                // 1. التحقق من صحة المعرف قبل التحويل
+                if (string.IsNullOrWhiteSpace(model.EPay_Bill_Record_ID)  )
+                {
+                    throw new Exception($"EPay_Bill_Record_ID is invalid or null: '{model.EPay_Bill_Record_ID}'");
+                }
 
+                // 2. جلب الرد من الداتابيز
+                ProviderResponse2 = DB_Log.GetLog(Convert.ToInt32(model.EPay_Bill_Record_ID), 2);
+                if (string.IsNullOrWhiteSpace(ProviderResponse2))
+                {
+                    throw new Exception($"ProviderResponse2 returned empty/null for RecordID: {Convert.ToInt32(model.EPay_Bill_Record_ID)}");
+                }
+
+                // 3. فك التشفير للـ JSON
+                electricityCardFawry2 = JsonConvert.DeserializeObject<ElectricityCardEfinance>(ProviderResponse2);
+
+                // 4. تحويل المبلغ وحساب الرسوم
+                amt = decimal.Parse(model.EfinancePaymentAmt);
+                fees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.PrePaidElectricity, amt);
+            }
+            catch (Exception ex)
+            {
+                var filePath = @"C:\DB\sohola-cairochamb.txt";
+                var errorLog = $"{Environment.NewLine}=== [EXCEPTION OCCURRED: {DateTime.Now:yyyy-MM-dd HH:mm:ss}] ===" +
+                               $"{Environment.NewLine}Message: {ex.Message}" +
+                               $"{Environment.NewLine}EPay_Bill_Record_ID: {model.EPay_Bill_Record_ID}" +
+                               $"{Environment.NewLine}EfinancePaymentAmt: {model.EfinancePaymentAmt}" +
+                               $"{Environment.NewLine}ProviderResponse2 Raw: {ProviderResponse2}" +
+                               $"{Environment.NewLine}StackTrace: {ex.StackTrace}" +
+                               $"{Environment.NewLine}======================================================={Environment.NewLine}";
+
+                File.AppendAllText(filePath, errorLog);
+
+                // هنا تقدر تعمل return برسالة خطأ أو throw على حسب مسار العمل عندك
+                // throw;
+            }
             Guid newGuid = Guid.NewGuid();
-            string PaymentrequestID = newGuid.ToString();
+            // string PaymentrequestID = newGuid.ToString();
+            string PaymentrequestID = electricityCardFawry2.AsyncRequestId;
+            if (string.IsNullOrWhiteSpace(PaymentrequestID))
+            {
+                var filePath = @"C:\DB\sohola-cairochamb.txt";
+                var logText = $"{Environment.NewLine}--- [NULL ASYNC_ID DETECTED: {DateTime.Now:yyyy-MM-dd HH:mm:ss}] ---" +
+                              $"{Environment.NewLine}EPay_Bill_Record_ID: {model.EPay_Bill_Record_ID}" +
+                              $"{Environment.NewLine}ProviderResponse2 Raw>>> {ProviderResponse2}" +
+                              $"{Environment.NewLine}-------------------------------------------------------";
 
+                File.AppendAllText(filePath, logText);
+            }
             try
             {
                 DataSet myDataSet = DB.ExecuteDataset(ConnectionString2, "GetServicesForm", ServiceID, 1);
@@ -457,13 +556,14 @@ namespace MomknServices.Controllers
                             model.BillingAccount = DB_ProviderServiceRequest.GetProviderServiceRequestBillingAccountMagic(ProviderServiceRequestID, int.Parse(UserId.ToString()), DenominationId);
 
                             NewRequestId = DB_Request.AddRequest(model.HostTransactionId, Convert.ToInt32(CenterID), ServiceID, float.Parse(model.EfinancePaymentAmt), model.BillingAccount, LoginedUser.ChannelIdentifier);
-                            PaymentURLAddress = string.Format("http://localhost:8100/api/Fawry/ElectricityPayment");
+                            // PaymentURLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/ElectricityPayment");
+                            PaymentURLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/ElectricityPayment");
                             ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(delegate { return true; });
 
                             var httpRequest = (HttpWebRequest)WebRequest.Create(PaymentURLAddress);
                             httpRequest.ContentType = "application/json";
                             httpRequest.Method = "POST";
-                            httpRequest.Timeout = 120000;
+                            httpRequest.Timeout = 180000;
                             ElectricityPaymentInputDTO electricityPaymentInputDTO = new ElectricityPaymentInputDTO()
                             {
                                 serial = LoginedUser.ChannelIdentifier,
@@ -510,7 +610,7 @@ namespace MomknServices.Controllers
                                     {
                                         newGuid = Guid.NewGuid();
                                         string cancelRequestID = newGuid.ToString();
-                                        cancelURLAddress = string.Format("http://localhost:8100/api/Fawry/ElectricityCancel?BillerId=" + BillerId +
+                                        cancelURLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/ElectricityCancel?BillerId=" + BillerId +
                                        "&billingAcct=" + model.BillingAccount +
                                        "&PosSerialNumber=" + LoginedUser.ChannelIdentifier + "&RequestId=" +
                                        cancelRequestID + "&mobile=" + model.Mobile +
@@ -588,7 +688,7 @@ namespace MomknServices.Controllers
                                     newGuid = Guid.NewGuid();
                                     string cancelRequestID = newGuid.ToString();
 
-                                    cancelURLAddress = string.Format("http://localhost:8100/api/Fawry/ElectricityCancel?BillerId=" + BillerId +
+                                    cancelURLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/ElectricityCancel?BillerId=" + BillerId +
                                     "&billingAcct=" + model.BillingAccount +
                                     "&PosSerialNumber=" + LoginedUser.ChannelIdentifier + "&RequestId=" +
                                     cancelRequestID + "&mobile=" + model.Mobile +
@@ -718,6 +818,7 @@ namespace MomknServices.Controllers
             MainResponse M = new Models.MainResponse();
             try
             {
+                var insert = DB.ExecuteScalar(ConnectionString2, "AddCardConfirm", paymentId, 3, DateTime.Now);
                 var query = DB.ExecuteNonQuery(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "delete from CardQueue where PaymentId = " + "'" + paymentId + "'");
 
                 DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.Sucess, 0, Language);
@@ -727,6 +828,11 @@ namespace MomknServices.Controllers
             }
             catch
             {
+                StringBuilder sb = new StringBuilder();
+                var filePath = @"C:\DB\cancelelecException.txt";
+                sb.Append(Environment.NewLine + " CancelCatch>>> " + paymentId);
+                File.AppendAllText(filePath, sb.ToString());
+                sb.Clear();
                 var cancelResponse = CancelPayment(paymentId);
                 //   DtMsg = DB_MessageMapping.GetMessage((int)DB_MessageMapping.MomknMessage.GeneralError, 0, Language);
                 M.Message = "خطأ عام";
@@ -737,71 +843,266 @@ namespace MomknServices.Controllers
 
         public int CancelPayment(string paymentId)
         {
+            LogToFile($"Start CancelPayment for PaymentId: {paymentId}");
+
             try
             {
-                string cancelURL = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT CancelURL FROM CardQueue where PaymentId=" + "'" + paymentId + "'").ToString();
-                ServicePointManager.ServerCertificateValidationCallback = new
-                               RemoteCertificateValidationCallback
-                               (
-                                  delegate { return true; }
-                               );
-                var http = (HttpWebRequest)WebRequest.Create(new Uri(cancelURL));
-
-                http.ContentType = "application/json";
-                http.Method = "POST";
-                http.Timeout = 120000;
-                http.ContentLength = 0;
-                HttpStatusCode statusCode;
-
-                var httpResponse = (HttpWebResponse)http.GetResponse();
-                statusCode = httpResponse.StatusCode;
-
-                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                // ===============================
+                // Step 1: Fetch CancelURL
+                // ===============================
+                LogToFile($"Step 1: Fetching CancelURL for PaymentId: {paymentId}");
+                string cancelURL = string.Empty;
+                try
                 {
-                    string result = streamReader.ReadToEnd();
+                    cancelURL = DB.ExecuteScalar(
+                        ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                        CommandType.Text,
+                        "SELECT CancelURL FROM CardQueue where PaymentId = @paymentId",
+                        new SqlParameter("@paymentId", paymentId)
+                    )?.ToString();
+                    LogToFile($"Step 1: CancelURL = {cancelURL}");
+                }
+                catch (Exception ex)
+                {
+                    LogToFile($"ERROR Step 1: {ex.Message}");
+                    return -1;
+                }
 
-                    var cancel = new JavaScriptSerializer().Deserialize<ElectricityCancelResRoot>(result);
+                if (string.IsNullOrEmpty(cancelURL))
+                {
+                    LogToFile($"Step 1: CancelURL is null or empty");
+                    return -1;
+                }
 
-                    if (cancel.Response.PaySvcRs.Status.StatusCode == "200" || cancel.Response.PaySvcRs.Status.StatusCode == "2602")
+                // ===============================
+                // Step 2: Send cancellation request
+                // ===============================
+                LogToFile($"Step 2: Sending cancellation request");
+                ServicePointManager.ServerCertificateValidationCallback = delegate { return true; };
+
+                string result = string.Empty;
+                HttpStatusCode httpStatusCode = HttpStatusCode.OK;
+
+                try
+                {
+                    var http = (HttpWebRequest)WebRequest.Create(new Uri(cancelURL));
+                    http.ContentType = "application/json";
+                    http.Method = "POST";
+                    http.Timeout = 180000;
+                    http.ContentLength = 0;
+
+                    using (var httpResponse = (HttpWebResponse)http.GetResponse())
                     {
-                        int centerId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT CenterId FROM CardQueue where PaymentId = " + "'" + paymentId + "'"));
+                        httpStatusCode = httpResponse.StatusCode;
+                        LogToFile($"Step 2: HTTP StatusCode = {httpStatusCode}");
 
-                        string invoiceId = DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select InvoiceId from CardQueue where PaymentId =" + "'" + paymentId + "'").ToString();
-                        decimal income = 0.5m;// Convert.ToDecimal(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "select income from invoice where id =" + "'" + invoiceId + "'"));
-                        int Qty = 1;
-                        decimal amount = Convert.ToDecimal(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, CommandType.Text, "SELECT Amount FROM CardQueue where PaymentId = " + "'" + paymentId + "'"));
-                        if (amount != 0)
+                        using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
                         {
-                            var finalAmount = amount - income;
-                            int refund = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "insertRefundTBLPortal", centerId, "", finalAmount));
-                            string currentDate = DateTime.Now.ToString("d-M-yyyy");
-                            string Description = $"رد حركة شحن كارت كهرباء يوم | AUTO_REFUND {currentDate} عدد: {Qty} رقم عملية: {invoiceId} بقيمة ({amount}) مع خصم العمولة ({income}) رد حركات فاشلة";
-                            int refundfinal = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "RefundFailedTrandactions", Description));
+                            result = streamReader.ReadToEnd();
+                            LogToFile($"Step 2: Response Body = {result}");
                         }
-                        removeQueue(paymentId);
                     }
-                    else if (statusCode.ToString() == "OK") // 200 httpstatus but timeout in response description
-                    {
-                        removeQueue(paymentId);
-                        //int refund = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "insertRefundTBLPortal", cancelCenter, "", amount));
-                        //int refundfinal = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "RefundFailedTrandactions", "رد عملية كارك الكهرباء"));
-                    }
-                    return int.Parse(cancel.Response.PaySvcRs.Status.StatusCode);
+                }
+                catch (WebException webEx)
+                {
+                    LogToFile($"ERROR WebException: {webEx.Message} | Status: {webEx.Status}");
+
+                    // لو في 500 Internal Server Error أو Timeout
+                    // هنعمل Refund احتياطي لأن العملية مش واضحة
+                    LogToFile($"Step 2: WebException - Performing refund just in case");
+                    PerformRefund(paymentId);
+                    removeQueue(paymentId);
+                    return -1;
+                }
+                catch (Exception ex)
+                {
+                    LogToFile($"ERROR Step 2: {ex.Message}");
+                    PerformRefund(paymentId);
+                    removeQueue(paymentId);
+                    return -1;
+                }
+
+                // ===============================
+                // Step 3: Deserialize and check response
+                // ===============================
+                LogToFile($"Step 3: Deserializing response");
+                ElectricityCancelResRoot cancel = null;
+
+                try
+                {
+                    cancel = new JavaScriptSerializer().Deserialize<ElectricityCancelResRoot>(result);
+                }
+                catch (Exception ex)
+                {
+                    LogToFile($"ERROR Step 3: {ex.Message}");
+                    // لو الـ Response مش JSON صحيح، نعمل Refund احتياطي
+                    PerformRefund(paymentId);
+                    removeQueue(paymentId);
+                    return -1;
+                }
+
+                if (cancel?.Response?.PaySvcRs?.Status == null)
+                {
+                    LogToFile($"Step 3: Response structure is null");
+                    PerformRefund(paymentId);
+                    removeQueue(paymentId);
+                    return -1;
+                }
+
+                string responseStatusCode = cancel.Response.PaySvcRs.Status.StatusCode;
+                string statusDesc = cancel.Response.PaySvcRs.Status.StatusDesc;
+                LogToFile($"Step 3: Response StatusCode = {responseStatusCode}, StatusDesc = {statusDesc}");
+
+                // ===============================
+                // Step 4: Handle based on Response StatusCode
+                // ===============================
+
+                // **حالة النجاح**
+                if (responseStatusCode == "200" || responseStatusCode == "2602")
+                {
+                    LogToFile($"Step 4: Success - Performing refund");
+                    PerformRefund(paymentId);
+                    removeQueue(paymentId);
+                    return int.Parse(responseStatusCode);
+                }
+
+                // **حالة "لا توجد بيانات" - العملية مش موجودة أصلاً**
+                else if (responseStatusCode == "26" && statusDesc.Contains("لا توجد بيانات"))
+                {
+                    LogToFile($"Step 4: Payment not found - No refund needed");
+                    removeQueue(paymentId);
+                    return int.Parse(responseStatusCode);
+                }
+
+                // **حالات فشل تانية - نعمل Refund احتياطي**
+                else if (responseStatusCode == "26" || responseStatusCode == "99" || responseStatusCode == "500")
+                {
+                    LogToFile($"Step 4: Failure with code {responseStatusCode} - Performing refund");
+                    PerformRefund(paymentId);
+                    removeQueue(paymentId);
+                    return int.Parse(responseStatusCode);
+                }
+
+                // **أي حالة غير متوقعة**
+                else
+                {
+                    LogToFile($"Step 4: Unknown status code {responseStatusCode} - Performing refund just in case");
+                    PerformRefund(paymentId);
+                    removeQueue(paymentId);
+                    return int.Parse(responseStatusCode);
                 }
             }
-
             catch (Exception ex)
             {
-                StringBuilder sb = new StringBuilder();
-                var filePath = @"C:\DB\refund.txt";
-                sb.Append(Environment.NewLine + " exception2>>> " + ex.Message + " StackTrace " + ex.StackTrace);
-                File.AppendAllText(filePath, sb.ToString());
-                sb.Clear();
-
+                LogToFile($"ERROR Outer: {ex.Message} | StackTrace: {ex.StackTrace}");
                 return -1;
-                throw ex;
             }
+        }
 
+        // ===============================
+        // دالة منفصلة لعملية الـ Refund
+        // ===============================
+        private void PerformRefund(string paymentId)
+        {
+            try
+            {
+                LogToFile($"PerformRefund: Starting for PaymentId: {paymentId}");
+
+                // جلب البيانات المطلوبة
+                int centerId = Convert.ToInt32(DB.ExecuteScalar(
+                    ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                    CommandType.Text,
+                    "SELECT CenterId FROM CardQueue where PaymentId = @paymentId",
+                    new SqlParameter("@paymentId", paymentId)
+                ));
+
+                string invoiceId = DB.ExecuteScalar(
+                    ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                    CommandType.Text,
+                    "select InvoiceId from CardQueue where PaymentId = @paymentId",
+                    new SqlParameter("@paymentId", paymentId)
+                )?.ToString();
+
+                decimal amount = Convert.ToDecimal(DB.ExecuteScalar(
+                    ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                    CommandType.Text,
+                    "SELECT Amount FROM CardQueue where PaymentId = @paymentId",
+                    new SqlParameter("@paymentId", paymentId)
+                ));
+
+                decimal income = 0.5m;
+                int Qty = 1;
+
+                if (amount != 0)
+                {
+                    var finalAmount = amount - income;
+                    LogToFile($"PerformRefund: Amount={amount}, Income={income}, FinalAmount={finalAmount}");
+
+                    // تأكد من عدد المعاملات في الإجراء المخزن
+                    int refund = Convert.ToInt32(DB.ExecuteScalar(
+                        ConnectionString2,
+                        "insertRefundTBLPortal",
+                        new object[] { centerId, "", finalAmount , invoiceId }
+                    ));
+                    LogToFile($"PerformRefund: insertRefundTBLPortal returned: {refund}");
+
+                    string currentDate = DateTime.Now.ToString("d-M-yyyy");
+
+                    // محاولة جلب providerTransactionId
+                    string providerTransactionId = string.Empty;
+                    if (!string.IsNullOrEmpty(invoiceId))
+                    {
+                        try
+                        {
+                            var result = DB.ExecuteScalar(
+                                ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString,
+                                CommandType.Text,
+                                "SELECT top 1 providertransactionId FROM Balance nolock where invid = @invoiceId and providerid = 6 order by 1 desc",
+                                new SqlParameter("@invoiceId", invoiceId)
+                            );
+                            if (result != null)
+                            {
+                                providerTransactionId = result.ToString();
+                                invoiceId = providerTransactionId;
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            LogToFile($"PerformRefund: Error getting providerTransactionId: {ex.Message}");
+                        }
+                    }
+
+                    string Description = $"رد حركة شحن كارت كهرباء يوم | AUTO_REFUND {currentDate} عدد: {Qty} رقم عملية: {invoiceId} بقيمة ({amount}) مع خصم العمولة ({income}) رد حركات فاشلة";
+                    LogToFile($"PerformRefund: Description = {Description}");
+
+                    // تأكد من عدد المعاملات في الإجراء المخزن
+                    int refundfinal = Convert.ToInt32(DB.ExecuteScalar(
+                        ConnectionString2,
+                        "RefundFailedTrandactions",
+                        new object[] { Description }
+                    ));
+                    LogToFile($"PerformRefund: RefundFailedTrandactions returned: {refundfinal}");
+                }
+                else
+                {
+                    LogToFile($"PerformRefund: Amount is zero, skipping refund");
+                }
+            }
+            catch (Exception ex)
+            {
+                LogToFile($"ERROR PerformRefund: {ex.Message} | StackTrace: {ex.StackTrace}");
+                // لا نرمي الاستثناء عشان العملية تكمل
+            }
+        }
+
+        private void LogToFile(string message)
+        {
+            try
+            {
+                var filePath = @"C:\DB\refund_detailed.txt";
+                File.AppendAllText(filePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} - {message}{Environment.NewLine}");
+            }
+            catch { }
         }
         public void removeQueue(string paymentId)
         {

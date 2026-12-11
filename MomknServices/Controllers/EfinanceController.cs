@@ -21,6 +21,7 @@ namespace MomknServices.Controllers
     public class EfinanceController : ApiController
     {
         DataTable DtMsg;
+        DenominationServiceProvider DS;
         string ConnectionString2 = System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString;
         int ServId = 140, DenominationId = 0, UserId;
 
@@ -115,6 +116,8 @@ namespace MomknServices.Controllers
             //List<paymentAmounts> paymentAmounts_all = new List<paymentAmounts>();
             //List<paymentAmounts> paymentAmounts = new List<paymentAmounts>();
 
+            var fawryResult = new electricityEfinance();
+
             try
             {
                 var result = "";
@@ -140,6 +143,7 @@ namespace MomknServices.Controllers
 
 
                     DenominationId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[SelectDenominationId]", ServId, 0, service_id));
+                    DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetailsCustom(DenominationId);
 
                     if (DenominationId != 0)
                     {
@@ -149,8 +153,10 @@ namespace MomknServices.Controllers
                         //if (isBeeService == "1" && service_id != "99019")
                         if (service_id == "99021")
                             Efinance_Inquiry_Result(model, request_id);
-                        else if (service_id == "99019")
-                            BeeElectricityInquiry(request_id, account_number, int.Parse(model.service_id));
+                        else if (DS.Partner == 6)
+                            //   BeeElectricityInquiry(request_id, account_number, int.Parse(model.service_id));
+                            fawryResult = FawryFees(request_id_inquiry, account_number, int.Parse(service_id));
+
                         else
                             MasarySwitchInquiry(request_id, account_number, int.Parse(model.service_id));
                         //BeeElectricityInquiry(request_id, account_number, int.Parse(model.service_id));
@@ -334,6 +340,65 @@ namespace MomknServices.Controllers
 
         }
 
+        private electricityEfinance FawryFees(string request_id, string accountNumber, int serviceID)
+        {
+            try
+            {
+                int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewBeeServiceID", serviceID).ToString());
+
+                DataSet myDataSet_electricity = DB.ExecuteDataset(ConnectionString2, "get_electricity_details", request_id);
+
+                var billingAccount = Convert.ToString(myDataSet_electricity.Tables[0].Rows[0]["account_number"]);
+                var Amount = Convert.ToDecimal(myDataSet_electricity.Tables[0].Rows[0]["amount"].ToString());
+                var Amount_val = Amount.ToString();
+                var originalAmount = Convert.ToString(myDataSet_electricity.Tables[0].Rows[0]["paymentAmounts"]);
+                var fees = Convert.ToString(myDataSet_electricity.Tables[0].Rows[0]["feesAmounts"]);
+                var asyncRequestId = Convert.ToString(myDataSet_electricity.Tables[0].Rows[0]["billRecId"]);
+
+                log_in = new electricityEfinance();
+                log_in.Account_number = accountNumber;
+                log_in.Due_Date = string.Empty;
+                log_in.Bill_Number = string.Empty;
+                log_in.Bills_Count = "1";
+                log_in.EPay_Bill_Record_ID = asyncRequestId;
+                log_in.Bill_Number_val = string.Empty;
+                log_in.Ref_Info = accountNumber;
+                log_in.Default_Amount = originalAmount != null ? originalAmount.ToString() : null;
+                log_in.EFinance_Fees = fees.ToString();
+                log_in.Request_id_inquiry = request_id.ToString();
+                log_in.Code = "200";
+                log_in.Message = "عمليه ناجحه";
+                log_in.Amount = log_in.Default_Amount;
+                log_in.AddedMoney = fees.ToString();
+                var total = Math.Round(decimal.Parse(originalAmount) + decimal.Parse(fees.ToString()), 3);
+                log_in.Total_Amount = total.ToString();
+                log_in.totalWithAddedMoney = log_in.Total_Amount;
+                log_in.AddedTime = DateTime.Now.ToString();
+                log_in.billingAccount = accountNumber;
+                var Invoices = new List<paymentAmounts>();
+                Invoices.Add(new paymentAmounts()
+                {
+                    amount = log_in.Amount,
+                    currentCode = "818",
+                    // minAmount = inquiryResponse.data?.min_amount.ToString(),
+                    shortDescEN = DateTime.Now.ToShortDateString(),
+                    shortDescAR = DateTime.Now.ToShortDateString(),
+                    paymentMode = "RANGE",
+                    sequence = log_in.Bills_Count
+                });
+                log_in.Invoices = Invoices;
+
+
+            }
+
+            catch (System.Exception ex)
+            {
+                DB.ExecuteNonQuery(ConnectionString2, CommandType.Text, "update Electricity_log set Provider_Response='" + ex.Message.ToString() + "' where Id='" + request_id + "'");
+            }
+            return log_in;
+
+        }
+
         private electricityEfinance BeeElectricityInquiry(int request_id, string accountNumber, int serviceID)
         {
             try
@@ -342,7 +407,7 @@ namespace MomknServices.Controllers
 
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Bee/ElectricityInquiry?AccountNumber={0}&ServiceId={1}", accountNumber, newServiceID);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Bee/ElectricityInquiry?AccountNumber={0}&ServiceId={1}", accountNumber, newServiceID);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -415,7 +480,7 @@ namespace MomknServices.Controllers
             try
             {
 
-                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/GetServiceCharge";
+                baseAddress = @"http://45.240.88.121:8900/api/TransactionPaymentRequest/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -459,7 +524,7 @@ namespace MomknServices.Controllers
             InquiryResponse inquiryResponse = null;
             try
             {
-                baseAddress = @"http://localhost:8100/api/Masary/TransactionRequest";// PSC[0];
+                baseAddress = @"http://45.240.88.121:8900/api/Masary/TransactionRequest";// PSC[0];
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -551,7 +616,7 @@ namespace MomknServices.Controllers
             decimal result = 0;
             try
             {
-                baseAddress = @"http://localhost:8100/api/Masary/GetServiceCharge";
+                baseAddress = @"http://45.240.88.121:8900/api/Masary/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -593,7 +658,7 @@ namespace MomknServices.Controllers
             {
                 Model.service_id = Model.service_id == "99008" ? "99007" : Model.service_id;
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/MomkenElectricity/EfinanceElectricityInquiry");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/MomkenElectricity/EfinanceElectricityInquiry");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

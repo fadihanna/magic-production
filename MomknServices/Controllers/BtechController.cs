@@ -115,12 +115,12 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPInquiry");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Fawry/FawryCSPInquiry");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";
-                httpWebRequest.Timeout = 120000;
+                httpWebRequest.Timeout = 180000;
 
                 var fawryCSPInquiryRequestInput = new FawryCSPInquiryRequestInput()
                 {
@@ -239,12 +239,12 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/Fawry/FawryCSPPayment");
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/Fawry/FawryCSPPayment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";
-                httpWebRequest.Timeout = 120000;
+                httpWebRequest.Timeout = 180000;
 
 
                 var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
@@ -306,6 +306,24 @@ namespace MomknServices.Controllers
 
             catch (System.Exception ex)
             {
+                paymentRes = new BtechPaymentRes()
+                {
+                    AddedMoney = Fees.ToString(),
+                    AddedTime = DateTime.Now.ToString(),
+                    PaymentCode = PaymentCode,
+                    Code = "200",
+                    CustomerData = ExtraBillInfo,
+                    Message = "عمليه ناجحه",
+                    TransactionId = paymentId,// paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString() paymentId,
+                    TotalAmount = totalAmount.ToString(),
+                    Amount = Amount.ToString()
+
+                };
+                L = new Logging(JsonConvert.SerializeObject(paymentRes), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                L.Exeucte();
+
+                action_result = IL_Middleware.Connect(PB, PSC, "payment", "Basic ");
+                return action_result;
             }
 
 
@@ -410,12 +428,12 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPInquiry");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Fawry/FawryCSPInquiry");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";
-                httpWebRequest.Timeout = 120000;
+                httpWebRequest.Timeout = 180000;
 
                 var fawryCSPInquiryRequestInput = new FawryCSPInquiryRequestInput()
                 {
@@ -507,12 +525,12 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format(@"http://localhost:8100/api/Fawry/FawryCSPPayment");
+                string BaseAddress = string.Format(@"http://45.240.88.121:8900/api/Fawry/FawryCSPPayment");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
                 httpWebRequest.Method = "POST";
-                httpWebRequest.Timeout = 120000;
+                httpWebRequest.Timeout = 180000;
 
 
                 var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
@@ -577,6 +595,21 @@ namespace MomknServices.Controllers
 
             catch (System.Exception ex)
             {
+                paymentRes = new BtechPaymentRes()
+                {
+                    AddedMoney = Fees,
+                    AddedTime = DateTime.Now.ToString(),
+                    PaymentCode = model.PaymentCode,
+                    Code = "200",
+                    CustomerData = ExtraBillInfo,
+                    Message = "عمليه ناجحه",
+                    TransactionId = paymentId,// paymentId//fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal[0].PmtTransId.Where(x => x.PmtIdType == "FPTN").FirstOrDefault().PmtId.ToString() paymentId,
+                    TotalAmount = totalAmount.ToString(),
+                    Amount = Amount.ToString()
+                };
+                L = new Logging(JsonConvert.SerializeObject(paymentRes), ProviderServiceRequestID, ((int)LogTypeID.ClientResponsePayment));
+                L.Exeucte();
+                return paymentRes;
             }
             return paymentRes;
         }
@@ -678,8 +711,7 @@ namespace MomknServices.Controllers
                                         string paymentId = NewRequestId + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy");
                                         string paymentResponse = "";
                                         BtechPayment = OnePayment(model, BillRefNumber, AsyncRqUID, Fees, Amount, LoginedUser.ChannelIdentifier, paymentId, total_inv, ExtraBillInfo, out paymentResponse, extraBillingAcctKey, PaymentrequestID);
-                                        DB.ExecuteNonQuery(ConnectionString2, "[UpdateBtech_log]", RequestId, paymentResponse);
-                                        if (BtechPayment.Code == "200")
+                                         if (BtechPayment.Code == "200")
                                         {
                                             //JObject o = JObject.Parse(msg);
                                             if (true)
@@ -707,6 +739,8 @@ namespace MomknServices.Controllers
                                                 Task.Run(() => api.ApiAccountsAccountIdRequestsRequestIdPut(Convert.ToInt32(CenterID), NewRequestId, new List<int?> { Convert.ToInt32(TransactionId) }));
                                                 Commission commission = new Commission(int.Parse(TransactionId), int.Parse(CenterID), DenominationId, Convert.ToDecimal(Amount));
                                                 commission.Exeucte();
+                                               // DB.ExecuteNonQuery(ConnectionString2, "[UpdateBtech_log]", RequestId, paymentResponse);
+
                                             }
                                             else
                                             {

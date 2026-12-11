@@ -114,7 +114,13 @@ namespace MomknServices.Models
          }
 
 
-        
-       
+        private string providerFooter;
+
+        public string ProviderFooter
+        {
+            get { return providerFooter; }
+            set { providerFooter = value; }
+        }
+
     }
 }

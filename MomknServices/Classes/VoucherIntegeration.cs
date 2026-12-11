@@ -8,6 +8,13 @@ using System.Web.Script.Serialization;
 using System.Text;
 using System.Configuration;
 using DB = Microsoft.ApplicationBlocks.Data.SqlHelper;
+using static MomknServices.Classes.Damen.CardDTO.CardDTO;
+using MomknServices.DBLayer;
+using System.Net.Security;
+using MomknServices.Models;
+using System.Security.Cryptography;
+using System.Threading.Tasks;
+using MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.CSPPaymentResVoucherDTO;
 
 namespace MomknServices.Classes
 {
@@ -91,7 +98,7 @@ namespace MomknServices.Classes
                 }
                 else
                 {
-                    string baseAddress = @"http://localhost:8100/api/Momken/MomkenVoucher";
+                    string baseAddress = @"http://45.240.88.121:8900/api/Momken/MomkenVoucher";
                     var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                     httpWebRequest.ContentType = "application/json";
@@ -130,6 +137,385 @@ namespace MomknServices.Classes
             }
             // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
             return result;
+        }
+
+        public static string Damen_vouchers(string networkId, string Amount, int Count, string HostTransactiontId, int AccountID, string ChannelIdentifier, int DenominationID, float Value, int NewRequestID)
+        {
+            string result = "";
+            try
+            {
+                string servID = string.Empty;
+                string requestName = string.Empty;
+                BulkVoucherResponse bulkVoucherResponse = new BulkVoucherResponse
+                {
+                    transactionId = null,
+                    vouchers = new List<VoucherDTO>()
+                };
+
+                switch (networkId)
+                {
+                    case "3":
+                        servID = "2158";
+                        requestName = "etisalat_pay";
+                        break;
+                    case "4":
+                        servID = "1856";
+                        requestName = "voucher_pay";
+                        break;
+                    case "2":
+                        switch (Amount)
+                        {
+                            case "16.5":
+                                servID = "1902";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "13":
+                                servID = "1858";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "19.5":
+                                servID = "1903";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "26":
+                                servID = "1904";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "200":
+                                servID = "1940";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "50":
+                                servID = "1608";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "100":
+                                servID = "1609";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "25":
+                                servID = "1894";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "5":
+                                servID = "2198";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "15":
+                                servID = "2199";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "19":
+                                servID = "2200";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "22.5":
+                                servID = "2201";
+                                requestName = "PmtAddRq";
+                                break;
+                            case "30":
+                                servID = "2202";
+                                requestName = "PmtAddRq";
+                                break;
+                            default:
+                                throw new Exception($"Invalid Amount for networkId 2: {Amount}");
+                        }
+                        break;
+                    default:
+                        throw new Exception("Invalid networkId");
+                }
+
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+
+                for (int i = 0; i < Count; i++)
+                {
+                    if (i > 0)
+                    {
+                        NewRequestID = DB_Request.AddRequest(HostTransactiontId, AccountID, DenominationID, Value, "", ChannelIdentifier);
+                    }
+
+                    var requestBody = new Damen.CardDTO.CardDTO.DamenCardRequestRoot
+                    {
+                        ser_id = servID,
+                        request_type = "P",
+                        request_name = requestName,
+                        entity_transaction_id = NewRequestID.ToString(),
+                        serviceDataFileds = new ServiceDataFileds
+                        {
+                            quantity = 1,
+                            amount = decimal.Parse(Amount),
+                            service_charge = 0
+                        }
+                    };
+
+                    var jsonRequest = new JavaScriptSerializer().Serialize(requestBody);
+                    var httpWebRequest = (HttpWebRequest)WebRequest.Create("http://45.240.88.121:8900/api/Damen/GenerateCard");
+                    httpWebRequest.ContentType = "application/json";
+                    httpWebRequest.Method = "POST";
+                    httpWebRequest.Timeout = 120000;
+
+                    using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                    {
+                        streamWriter.Write(jsonRequest);
+                        streamWriter.Flush();
+                    }
+
+                    var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                    using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                    {
+                        result = streamReader.ReadToEnd();
+                        var log_in = new JavaScriptSerializer().Deserialize<DamenCardResponseRoot>(result);
+
+                        // Check if the response status indicates success
+                        if (log_in?.status?.code == "success" && log_in?.result?.userServiceDataFileds != null)
+                        {
+                            var voucher = new VoucherDTO
+                            {
+                                pin = log_in.result.userServiceDataFileds.pin_code,
+                                serial = log_in.result.userServiceDataFileds.serial_number,
+                                transactionId = log_in.result.formatedReferance_id,
+                                providerTransactionID = null
+                            };
+
+                            bulkVoucherResponse.vouchers.Add(voucher);
+                        }
+                        else
+                        {
+                            // Handle failure - return the actual error response
+                            string errorMessage = log_in?.status?.msg?.UserMessage ?? "Unknown error";
+                            string errorMessageAr = log_in?.status?.msg?.UserMessageAr ?? "خطأ غير معروف";
+
+                            // Return a structured error response that can be detected by the calling code
+                            var errorResponse = new
+                            {
+                                status = "error",
+                                code = log_in?.status?.code ?? "UnknownError",
+                                message = errorMessage,
+                                messageAr = errorMessageAr,
+                                level = log_in?.status?.level ?? ""
+                            };
+
+                            return new JavaScriptSerializer().Serialize(errorResponse);
+                        }
+                    }
+                }
+
+                return new JavaScriptSerializer().Serialize(bulkVoucherResponse);
+            }
+            catch (System.Exception ex)
+            {
+                // Return error response for exceptions
+                var errorResponse = new
+                {
+                    status = "error",
+                    code = "Exception",
+                    message = ex.Message,
+                    messageAr = "حدث خطأ في النظام"
+                };
+                return new JavaScriptSerializer().Serialize(errorResponse);
+            }
+        }
+        public static string FawryCommonPayment_API(string networkId, string Amount, int Count, string HostTransactiontId, int AccountID, string ChannelIdentifier, Denomination D, float Value, int NewRequestID)
+        {
+            string result = "";
+            string billingAcct = string.Empty;
+            string customerName = string.Empty;
+            string billTypCode = string.Empty;
+
+            BulkVoucherResponse bulkVoucherResponse = new BulkVoucherResponse
+            {
+                transactionId = null,
+                vouchers = new List<VoucherDTO>()
+            };
+            List<int> EtisalatVoucherBTC = new List<int>() { 1465, 1466, 1467, 1468, 1469, 1470, 1471, 1676, 1677, 1678, 1679, 1680, 1681, 1682, 1683,1770 };
+            List<int> EtisalathekayaBTC = new List<int>() { 1684, 1685, 1686, 1687, 1688, 1689, 1690, 1691 };
+            List<int> VodafoneVoucherBTC = new List<int>() { 417, 418, 419, 420, 1439, 1440, 1441, 1442, 1651, 1652, 1655, 1653, 1654 };
+
+            if (EtisalatVoucherBTC.Contains(D.ID))
+                billTypCode = "133";
+            if (EtisalathekayaBTC.Contains(D.ID))
+                billTypCode = "1333";
+            if (VodafoneVoucherBTC.Contains(D.ID))
+                billTypCode = "1310";
+            if (D.ID == 1656)
+            { billTypCode = "1315"; Amount = "74.29"; }
+            else if (D.ID == 1657)
+            { billTypCode = "1311"; Amount = "114.29"; }
+            else if (D.ID == 1658)
+            { billTypCode = "1312"; Amount = "164.29"; }
+            else if (D.ID == 1659)
+            { billTypCode = "1313"; Amount = "250"; }
+            else if (D.ID == 1660)
+            { billTypCode = "1314"; Amount = "492.86"; }
+
+            try
+            {
+                ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(delegate { return true; });
+
+                for (int i = 0; i < Count; i++)
+                {
+                    string paymentId = NewRequestID + GetData.GenerateRandomNumeric(6) + "-" + DateTime.Now.ToString("MMddyyyy");
+                    var pmtid = DateTime.Now.ToString("yyyyMMddhhmmss");
+                    Guid newGuid = Guid.NewGuid();
+                    string requestId = newGuid.ToString();
+
+                    if (i > 0)
+                    {
+                        NewRequestID = DB_Request.AddRequest(HostTransactiontId, AccountID, D.ID, Value, pmtid, ChannelIdentifier);
+                    }
+
+                    var PaymentURLAddress = string.Format("http://45.240.88.121:8900/api/Fawry/FawryCSPPaymentVoucher");
+
+                    // ========== بداية الـ Retry Logic ==========
+                    int maxRetries = 2; // أقصى عدد مرات إعادة المحاولة (يعني 3 محاولات كحد أقصى)
+                    bool requestSuccess = false;
+                    string response = "";
+
+                    for (int attempt = 0; attempt <= maxRetries; attempt++)
+                    {
+                        try
+                        {
+                            var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(PaymentURLAddress));
+                            httpWebRequest.ContentType = "application/json";
+                            httpWebRequest.Method = "POST";
+                            httpWebRequest.Timeout = 180000;
+                            HttpStatusCode statusCode;
+
+                            var fawryPaymentInputDTO = new MomknServices.Models.FawryDTO.FawryPaymentDTO.FawryAPI.FawryCSPPaymentReqDTO.CSPPaymentInputDTO()
+                            {
+                                requestId = requestId,
+                                billTypeCode = billTypCode,
+                                asyncRequestId = requestId,
+                                amount = Amount.ToString(),
+                                billingAcct = "",
+                                paymentId = paymentId
+                            };
+
+                            using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                            {
+                                string json = new JavaScriptSerializer().Serialize(fawryPaymentInputDTO);
+                                streamWriter.Write(json);
+                            }
+
+                            var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                            statusCode = httpResponse.StatusCode;
+
+                            using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                            {
+                                response = streamReader.ReadToEnd();
+                            }
+
+                            // لو الـ Response فيها النص ده، نعتبرها فشل ونعيد المحاولة
+                            if (response.Contains("A connection attempt failed because the connected party did not properly respond") ||
+                                response.Contains("did not properly respond after a period of time") ||
+                                response.Contains("failed to respond"))
+                            {
+                                if (attempt < maxRetries)
+                                {
+                                    // سجل المحاولة الفاشلة
+                                    var filePath = @"C:\DB\topupexception.txt";
+                                    StringBuilder sb = new StringBuilder();
+                                    sb.Append(Environment.NewLine + "محاولة فاشلة - هعيد المحاولة مرة تانيه | RequestID: " + NewRequestID + " | attempt: " + attempt + " | dt: " + DateTime.Now);
+                                    File.AppendAllText(filePath, sb.ToString());
+
+                                      Task.Delay(1000); // استنى 1 ثانية قبل المحاولة الجديدة
+                                    continue; // ارجع جرب تاني
+                                }
+                                else
+                                {
+                                    // خلصت المحاولات، سجل الفشل النهائي
+                                    var filePath = @"C:\DB\topupexception.txt";
+                                    StringBuilder sb = new StringBuilder();
+                                    sb.Append(Environment.NewLine + "فشلت كل المحاولات | RequestID: " + NewRequestID + " | attempts: " + (maxRetries + 1) + " | dt: " + DateTime.Now);
+                                    File.AppendAllText(filePath, sb.ToString());
+                                    throw new Exception(response);
+                                }
+                            }
+
+                            // لو وصلنا هنا، يبقى الـ Response سليمة
+                            var fawryPaymentres = new JavaScriptSerializer().Deserialize<CSPPaymentResRoot>(response);
+
+                            if (fawryPaymentres != null && fawryPaymentres.Response.PaySvcRs.Status.StatusCode == 200)
+                            {
+                                var voucher = new VoucherDTO
+                                {
+                                    pin = fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal.FirstOrDefault().VouchInfo.VouchPIN,
+                                    serial = fawryPaymentres.Response.PaySvcRs.PmtAddRs.PmtInfoVal.FirstOrDefault().VouchInfo.VouchSN,
+                                    transactionId = fawryPaymentres.Response?.PaySvcRs?.PmtAddRs?.PmtInfoVal[0]?.PmtTransId?.Where(x => x.PmtIdType == "FCRN")?.FirstOrDefault()?.PmtId?.ToString(),
+                                    providerTransactionID = null
+                                };
+
+                                try
+                                {
+                                    voucher.pin = DecryptVoucher("v5gqV0WobnCniZ3EMQSGUVgmJSOzrv28", voucher.pin);
+                                }
+                                catch { }
+
+                                bulkVoucherResponse.vouchers.Add(voucher);
+                                requestSuccess = true;
+                                break; // نجحنا، نخرج من حلقة المحاولات
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            response = ex.Message;
+
+                            var filePath = @"C:\DB\topupexception.txt";
+                            StringBuilder sb = new StringBuilder();
+                            sb.Append(Environment.NewLine + "Exception في المحاولة | RequestID: " + NewRequestID + " | attempt: " + attempt + " | dt: " + DateTime.Now + " | Error: " + ex.Message);
+                            File.AppendAllText(filePath, sb.ToString());
+
+                            if (attempt < maxRetries)
+                            {
+                                  Task.Delay(1000);
+                                continue;
+                            }
+                            throw;
+                        }
+                    }
+
+                    if (!requestSuccess)
+                    {
+                        // لو فشلت كل المحاولات، نسجل ونكمل للـ i التالية
+                        var filePath = @"C:\DB\topupexception.txt";
+                        StringBuilder sb = new StringBuilder();
+                        sb.Append(Environment.NewLine + "فشل كامل للطلب | RequestID: " + NewRequestID + " | هنتخطاه ونكمل الباقي");
+                        File.AppendAllText(filePath, sb.ToString());
+                    }
+                    // ========== نهاية الـ Retry Logic ==========
+                }
+
+                if (bulkVoucherResponse.vouchers.Count > 0)
+                    return new JavaScriptSerializer().Serialize(bulkVoucherResponse);
+            }
+            catch (System.Exception ex)
+            {
+                var filePath = @"C:\DB\topupexception.txt";
+                StringBuilder sb = new StringBuilder();
+                sb.Append(Environment.NewLine + "خطأ عام في الفنكشن | RequestID: " + NewRequestID + " | Error: " + ex.Message);
+                File.AppendAllText(filePath, sb.ToString());
+            }
+            return result;
+        }
+        public static string DecryptVoucher(string base64Key, string encryptedValue)
+        {
+            const string algorithm = "TripleDES";
+
+            byte[] key = Convert.FromBase64String(base64Key);
+            byte[] cipherBytes = Convert.FromBase64String(encryptedValue);
+
+            using (var tdes = TripleDES.Create())
+            {
+                tdes.Key = key;
+                tdes.Mode = CipherMode.ECB;
+                tdes.Padding = PaddingMode.PKCS7;
+
+                using (var decryptor = tdes.CreateDecryptor())
+                {
+                    byte[] decodedBytes = decryptor.TransformFinalBlock(cipherBytes, 0, cipherBytes.Length);
+                    return Encoding.UTF8.GetString(decodedBytes);
+                }
+            }
         }
 
 
@@ -203,7 +589,7 @@ namespace MomknServices.Classes
             GenerateCardOutputDTO result = null;
             try
             {
-                baseAddress = @"http://localhost:8200/api/Masary/GenerateCards";
+                baseAddress = @"http://45.240.88.121:8900/api/Masary/GenerateCards";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";
@@ -265,7 +651,7 @@ namespace MomknServices.Classes
             GenerateCardOutputDTO result = null;
             try
             {
-                baseAddress = @"http://localhost:8100/api/TransactionPaymentRequest/GenerateCards";
+                baseAddress = @"http://45.240.88.121:8900/api/TransactionPaymentRequest/GenerateCards";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";

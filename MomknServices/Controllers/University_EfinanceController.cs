@@ -62,7 +62,7 @@ namespace MomknServices.Controllers
                 int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetEFinanceNewBeeServiceID", serviceID).ToString());
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEducation/BeeUniversityInquiry?serviceID={0}&billingAccount={1}", newServiceID, accountNumber);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/MomkenEducation/BeeUniversityInquiry?serviceID={0}&billingAccount={1}", newServiceID, accountNumber);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -93,7 +93,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/MomkenEducation/Inquiry?account_number={0}&service_id={1}", account_number, service_id);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/MomkenEducation/Inquiry?account_number={0}&service_id={1}", account_number, service_id);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -125,7 +125,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Fawry/FawryCSPInquiry");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Fawry/FawryCSPInquiry");
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -372,7 +372,7 @@ namespace MomknServices.Controllers
                         }
                         else
                         {
-                            string efinancerequestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss") + "-" + account_number.Split('-')[0];
+                            string efinancerequestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss") /*+ "-" + account_number.Split('-')[0]*/;
                             log_in = InsuranceInquiry_IN(int.Parse(D.OldDenominationID), account_number, efinancerequestId, D.NameAr);
                             // var beeInqResponse = BeeElectricityInquiry(int.Parse(service_id), account_number);
                         }
@@ -381,9 +381,31 @@ namespace MomknServices.Controllers
                             decimal customFees = 5m;
                             if (service_id == "645")
                                 customFees = decimal.Parse(log_in.Amount) * 0.0228m;
-                            else
+                            else if (service_id == "99927" || service_id == "99926" || service_id == "11221" || service_id == "11365" || service_id == "11366") // efinance api fees
                             {
-                                customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, decimal.Parse(log_in.Amount));
+                                customFees = decimal.Parse(log_in.AddedMoney);
+                            }
+                            else if (service_id == "11523")
+                            {
+                                customFees = decimal.Parse(log_in.Amount) * 0.0228M;
+                            }
+                             
+                            else // efinance
+                            {
+                                if (decimal.Parse(log_in.Amount) > 10000M)
+                                {
+                                    customFees = decimal.Parse(log_in.Amount) * 0.01M;
+
+                                    if (customFees > 110M )
+                                    {
+                                        customFees = 110M;
+                                    }
+                                }
+                                else
+                                {
+                                    customFees = IL_Middleware.MagicCustomServiceFees(ServiceFeesCode.University, decimal.Parse(log_in.Amount));
+                                    //customFees = decimal.Parse(log_in.AddedMoney);
+                                }
                             }
                             log_in.AddedMoney = customFees.ToString();
                             var totalAmount = decimal.Parse(log_in.Amount) + customFees;
@@ -453,11 +475,13 @@ namespace MomknServices.Controllers
             {
                 //Add ProviderServiceRequest
                 var ProviderServiceRequestID = DB_ProviderServiceRequest.AddProviderServiceRequest(1, 1, billingAcct, null, serviceId, userId);
-                string requestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss") + "-" + billingAcct.Split('-')[0];
+                string requestId = ProviderServiceRequestID + "-" + DateTime.Now.ToString("MMddyyyymmss") /*+ "-" + billingAcct.Split('-')[0]*/;
                 decimal totalAmount = payAmt.Sum(x => decimal.Parse(x.Amt));
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8200/api/Efinance/SequenceFees");
+                //string BaseAddress = string.Format("http://localhost:8200/api/Efinance/SequenceFees");
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Efinance/SequenceFees");
+
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -543,7 +567,9 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = "http://localhost:8200/api/Efinance/PostEnquireBills";
+                //string BaseAddress = "http://localhost:8200/api/Efinance/PostEnquireBills";
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Efinance/PostEnquireBills"); 
+
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

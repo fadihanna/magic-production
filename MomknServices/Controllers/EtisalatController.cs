@@ -19,7 +19,9 @@ using System.Configuration;
 using System.Threading.Tasks;
 using System.IO;
 using System.Web.Script.Serialization;
-
+using Newtonsoft.Json;
+using System.Net.Http;
+using MomknServices.Classes.Damen;
 namespace MomknServices.Controllers
 {
     public class EtisalatController : ApiController
@@ -75,13 +77,26 @@ namespace MomknServices.Controllers
 
                     //if (Validates.Authenticate(UserName, Password, CenterID, out UserId))
                     //{
+                    D = DB_Denomination.GetDenominationsDetailsPartner(ServId, 0, "0");
+
                     DenominationId = Convert.ToInt32(DB.ExecuteScalar(ConnectionString2, "[SelectDenominationId]", ServId, 0, "0"));
                     DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(DenominationId);
                     if (DenominationId != 0)
                     {
                         if ((Validates.CheckMobileNumber(Mobile) && ServiceType == "mob") || (Validates.CheckLandLineNumber(Mobile) && ServiceType == "int"))
                         {
-                            Etisalat_Inquiry_Result(RequestID, ServiceType, Mobile);
+                            if (D.Partner == 2)
+                            {
+                                Etisalat_Inquiry_ResultMomken(RequestID, ServiceType, Mobile);
+                            }
+                            else if (D.Partner == 15)
+                            {
+                                Etisalat_Inquiry_ResultDamen(RequestID, ServiceType, Mobile);
+                            }
+                            else
+                            {
+                                Etisalat_Inquiry_ResultMomken(RequestID, ServiceType, Mobile);
+                            }
                             if (false)
                             {
                                 log_in.UserId = UserId.ToString();
@@ -225,7 +240,7 @@ namespace MomknServices.Controllers
                 //{
                 if ((Validates.CheckMobileNumber(Mobile) && ServiceType == "mob") || (Validates.CheckLandLineNumber(Mobile) && ServiceType == "int"))
                 {
-                    D = DB_Denomination.GetDenominationsDetails(ServId, 0, "0");
+                    D = DB_Denomination.GetDenominationsDetailsPartner(ServId, 0, "0");
                     DenominationId = D.ID;
                     //DB_Fee.GetFees(DenominationId, decimal.Parse(total_amount), int.Parse(LoginedUser.AccountID), out added_money);
                     var fees = GetServicesFees(ServId, total_amount);
@@ -305,10 +320,19 @@ namespace MomknServices.Controllers
                                     }
                                     try
                                     {
-                                        //var response = client.UploadValues(PSC[0] + "request_id=" + NewRequestId + "&phone=" + Mobile + "&userName=" + PSC[2] + "&password=" + PSC[3] + "&amount=" + Amount, values);
-                                        //responseString = System.Text.Encoding.UTF8.GetString(response);
-                                        etisalatResponse = send_invoice(RequestID, ServiceType, Mobile, total_amount);
-                                        responseString = new JavaScriptSerializer().Serialize(etisalatResponse);
+                                        if (D.Partner == 2)
+
+                                        {
+                                            etisalatResponse = Etisalat_Payment_ResultMomken(NewRequestId.ToString(), ServiceType, Mobile, total_amount);
+                                            responseString = new JavaScriptSerializer().Serialize(etisalatResponse);
+                                        }
+                                        else if (D.Partner == 15)
+                                        {
+                                            etisalatResponse = Etisalat_Payment_ResultDamen(NewRequestId.ToString(), ServiceType, Mobile, total_amount);
+                                            log_in.TransactionId = etisalatResponse.TransactionId;
+                                            added_money = decimal.Parse(etisalatResponse.AddedMoney);
+                                            responseString = new JavaScriptSerializer().Serialize(etisalatResponse);
+                                        }
                                     }
                                     catch (Exception exp)
                                     {
@@ -562,12 +586,12 @@ namespace MomknServices.Controllers
 
         }
 
-        private Etisalat Etisalat_Inquiry_Result(string requestID, string serviceType, string mobile)
+        private Etisalat Etisalat_Inquiry_ResultMomken(string requestID, string serviceType, string mobile)
         {
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/EtisalatBillInquiry?requestID={0}&serviceType={1}&mobile={2}&", requestID, serviceType, mobile);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/EtisalatBillInquiry?requestID={0}&serviceType={1}&mobile={2}&", requestID, serviceType, mobile);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -590,12 +614,119 @@ namespace MomknServices.Controllers
             }
             return log_in;
         }
-        private Etisalat send_invoice(string requestID, string serviceType, string mobile, string totalAmount)
+        private Etisalat Etisalat_Inquiry_ResultDamen(string requestID, string serviceType, string mobile)
+        {
+
+
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+
+                string baseAddress = "http://45.240.88.121:8900/api/Damen/Inquiry";
+
+                using (var httpClient = new HttpClient())
+                {
+                    httpClient.Timeout = TimeSpan.FromMilliseconds(120000);
+                    string serId = serviceType == "mob" ? "412" : "522";
+
+                    var request = new DamenInquiryDTO.DamenInquiryRequestRootDTO
+                    {
+                        ser_id = serId,
+                        request_type = "I",
+                        request_name = "etisalat_inquire",
+                        serviceDataFileds = new DamenInquiryDTO.ServiceDataFileds
+                        {
+                            customer_number = mobile
+                        }
+                    };
+
+                    var requestJson = JsonConvert.SerializeObject(request);
+                    var jsonContent = new StringContent(
+                        new JavaScriptSerializer().Serialize(request),
+                        Encoding.UTF8,
+                        "application/json");
+
+                    HttpResponseMessage response = httpClient.PostAsync(baseAddress, jsonContent).Result;
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var responseString = response.Content.ReadAsStringAsync().Result;
+
+                        var responseDto = JsonConvert.DeserializeObject<DamenInquiryDTO.DamenInquiryResponseRootDTO>(responseString);
+                        int servId = serviceType == "mob" ? 412 : 522;
+
+                        if (responseDto != null)
+                        {
+                            log_in.Customer_Code = mobile;
+                            log_in.Mobile = mobile;
+                            log_in.TransactionId = responseDto.result?.inquire_id;
+                            log_in.Request_id = responseDto.result?.inquire_id;
+                            log_in.brn = responseDto.result?.inquire_id;
+                            log_in.Invoice_num = responseDto.result?.inquire_id;
+                            log_in.Code = responseDto.status?.level == "0" ? "200" : responseDto.status?.code;
+                            log_in.Message = responseDto.status?.msg.UserMessageAr;
+                            log_in.Amount = responseDto.result?.userServiceDataFileds?.current_amount.ToString() ?? "0";
+                            log_in.AddedTime = DateTime.Now.ToString();
+                            log_in.BalanceNow = "0";
+                            log_in.AddedMoney = GetServiceCharge(servId, log_in.Amount); // Default if the service charge request fails
+                            log_in.totalWithAddedMoney = (decimal.Parse(log_in.Amount) + decimal.Parse(log_in.AddedMoney)).ToString();
+                            log_in.Total_Amount = (decimal.Parse(log_in.Amount) + decimal.Parse(log_in.AddedMoney)).ToString();
+
+
+                        }
+                    }
+                    else
+                    {
+                        log_in.Code = ((int)response.StatusCode).ToString();
+                        log_in.Message = "Error retrieving data";
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log or handle exception as needed
+                log_in.Message = ex.Message;
+            }
+
+            return log_in;
+        }
+        public string GetServiceCharge(int servid, string amount)
+        {
+            string fees = "";
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Damen/GetServiceCharge?servid={0}&amount={1}", servid, amount);
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
+
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "GET";
+                httpWebRequest.Timeout = 120000;
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    fees = new JavaScriptSerializer().Deserialize<string>(response);
+                }
+            }
+            // Create the object to be sent in the POST body
+            catch (Exception ex)
+            {
+                // Handle error (optional)
+                throw new Exception("Request failed with status: " + ex.ToString());
+            }
+            return fees;
+        }
+        private Etisalat Etisalat_Payment_ResultMomken(string requestID, string serviceType, string mobile, string totalAmount)
         {
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/EtisalatBillPayment?requestID={0}&serviceType={1}&mobile={2}&totalAmount={3}&", requestID, serviceType, mobile, totalAmount);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/EtisalatBillPayment?requestID={0}&serviceType={1}&mobile={2}&totalAmount={3}&", requestID, serviceType, mobile, totalAmount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -617,6 +748,94 @@ namespace MomknServices.Controllers
             {
             }
             return log_in;
+        }
+        private Etisalat Etisalat_Payment_ResultDamen(string requestID, string serviceType, string mobile, string totalAmount)
+        {
+            Etisalat inquery = Etisalat_Inquiry_ResultDamen("", "", mobile);
+            double inqamount = double.Parse(totalAmount);
+            inqamount = Math.Round(inqamount, 2, MidpointRounding.AwayFromZero);
+            int servId = serviceType == "mob" ? 412 : 522;
+
+            double inqaddmoney = double.Parse(GetServiceCharge(servId, totalAmount)); double.Parse(totalAmount);
+
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string serId = serviceType == "mob" ? "412" : "522";
+
+                // Create request body in the required DTO format
+                var requestBody = new DamenPaymentDTO.DamenPaymentRequestRootDTO
+                {
+                    ser_id = serId,
+                    request_type = "P",
+                    request_name = "etisalat_pay",
+                    inquire_id = inquery.TransactionId,
+                    entity_transaction_id = requestID,
+                    serviceDataFileds = new DamenPaymentDTO.ServiceDataFileds
+                    {
+                        customer_number = mobile,
+                        amount = inqamount,
+                        service_charge = inqaddmoney
+                    }
+                };
+
+                // Serialize the request body to JSON
+                var jsonRequest = new JavaScriptSerializer().Serialize(requestBody);
+
+                // Create the HTTP request
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create("http://45.240.88.121:8900/api/Damen/Payment");
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 120000;
+
+                // Write the request body to the stream
+                using (var streamWriter = new StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    streamWriter.Write(jsonRequest);
+                    streamWriter.Flush();
+                }
+
+                HttpStatusCode statusCode;
+
+                // Execute the request and get the response
+                using (var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse())
+                {
+                    statusCode = httpResponse.StatusCode;
+                    using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                    {
+                        string response = streamReader.ReadToEnd();
+
+                        // Deserialize the response into DamenPaymentResponseRootDTO
+                        var log_in = new JavaScriptSerializer().Deserialize<DamenPaymentDTO.DamenPaymentResponseRootDTO>(response);
+
+                        // Map the response to your Etisalat object (assuming conversion logic)
+                        Etisalat etisalatResult = new Etisalat
+                        {
+                            Customer_Code = mobile,
+                            Mobile = mobile,
+                            TransactionId = log_in.result?.formatedReferance_id,
+                            Request_id = log_in.result?.formatedReferance_id,
+                            brn = log_in.result?.formatedReferance_id,
+                            Invoice_num = log_in.result?.formatedReferance_id,
+                            Code = log_in.status?.level == "0" ? "200" : log_in.status?.code,
+                            Message = log_in.status?.msg.UserMessageAr,
+                            AddedTime = DateTime.Now.ToString(),
+                            BalanceNow = "0",
+                            Amount = inqamount.ToString(),
+                            Total_Amount = (inqaddmoney + inqamount).ToString(),
+                            totalWithAddedMoney = (inqaddmoney + inqamount).ToString(),
+                            AddedMoney = inqaddmoney.ToString()
+                        };
+
+                        return etisalatResult;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log or handle the exception as needed
+                return null;
+            }
         }
 
         private FeesModel GetServicesFees(int servId, string amount)
@@ -625,7 +844,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";

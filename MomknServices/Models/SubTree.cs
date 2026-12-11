@@ -48,7 +48,7 @@ namespace MomknServices.Models
             get { return colorCode; }
             set { colorCode = value; }
         }
-
+        public decimal CashBalance { get; set; }
         private int rowNo;
         public int RowNo
         {

@@ -19,6 +19,8 @@ namespace MomknServices.Controllers
 {
     public class ServicesFeesController : ApiController
     {
+        Denomination D;
+        DenominationServiceProvider DS;
         DataTable DtMsg;
         int UserId = 0, ProviderServiceRequestID = 0;
         Logging L = new Logging();
@@ -31,6 +33,8 @@ namespace MomknServices.Controllers
             UserId = Convert.ToInt32(LoginedUser.UserId);
             string ConnectionString2 = System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString;
             int DenominationId = Convert.ToInt32(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "[SelectDenominationId]", ServId, 0, "0"));
+            D = DB_Denomination.GetDenominationsDetailsPartner(int.Parse(ServId), 0, "0");
+            DS = DB_DenominationServiceProvider.GetDenominationServiceProviderDetails(D.ID);
 
             FeesModel Fees = new FeesModel();
             try
@@ -64,11 +68,11 @@ namespace MomknServices.Controllers
                     Fees = new FeesModel()
                     {
                         Amount = Amount,
-                        Fees = "23",
+                        Fees = "30",
                         Code = "200",
                         Message = "عمليه ناجحه",
                         CenterID = LoginedUser.AccountID,
-                        TotalAmount = (decimal.Parse(Amount) + 23).ToString()
+                        TotalAmount = (decimal.Parse(Amount) + 30).ToString()
                     };
                 }
                 else if (DenominationId == 364)
@@ -110,6 +114,95 @@ namespace MomknServices.Controllers
                         TotalAmount = (decimal.Parse(Amount) + addedMoney).ToString()
                     };
                 }
+                else if (DenominationId == 62)
+                {
+                    if (D.Partner == 7)
+                    {
+                        int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetNewBeeServiceID2", DS.DenominationID, 0).ToString());
+                        decimal addedMoney = GetServiceCharge("0", newServiceID, double.Parse(Amount));
+                        Fees = new FeesModel()
+                        {
+                            Amount = Amount,
+                            Fees = addedMoney.ToString(),
+                            Code = "200",
+                            Message = "عمليه ناجحه",
+                            CenterID = LoginedUser.AccountID,
+                            TotalAmount = (decimal.Parse(Amount) + addedMoney).ToString()
+                        };
+                    }
+                    else if (D.Partner == 15)
+                    {
+                        decimal addedMoney = decimal.Parse(GetServiceCharge(630, Amount.ToString()));
+                        Fees = new FeesModel()
+                        {
+                            Amount = Amount,
+                            Fees = addedMoney.ToString(),
+                            Code = "200",
+                            Message = "عمليه ناجحه",
+                            CenterID = LoginedUser.AccountID,
+                            TotalAmount = (decimal.Parse(Amount) + addedMoney).ToString()
+                        };
+                    }
+                    else if (D.Partner == 4)
+                    {
+                        decimal addedMoney = GetServiceFeesKhdamaty(Convert.ToDecimal(Amount), 2);
+                        Fees = new FeesModel()
+                        {
+                            Amount = Amount,
+                            Fees = addedMoney.ToString(),
+                            Code = "200",
+                            Message = "عمليه ناجحه",
+                            CenterID = LoginedUser.AccountID,
+                            TotalAmount = (decimal.Parse(Amount) + addedMoney).ToString()
+                        };
+                    }
+                    else
+                    {
+                        Fees = GetBillServicesFees(int.Parse(ServId), Amount);
+                    }
+                }
+                else if (DenominationId == 66)
+                {
+                    if (D.Partner == 7)
+                    {
+                        int newServiceID = int.Parse(DB.ExecuteScalar(System.Configuration.ConfigurationManager.ConnectionStrings["MomknConnection"].ConnectionString, "GetNewBeeServiceID2", DS.DenominationID, 0).ToString());
+                        decimal addedMoney = GetServiceCharge("0", newServiceID, double.Parse(Amount));
+                        Fees = new FeesModel()
+                        {
+                            Amount = Amount,
+                            Fees = addedMoney.ToString(),
+                            Code = "200",
+                            Message = "عمليه ناجحه",
+                            CenterID = LoginedUser.AccountID,
+                            TotalAmount = (decimal.Parse(Amount) + addedMoney).ToString()
+                        };
+                    }
+                    else if (D.Partner == 15)
+                    {
+                        decimal addedMoney = 0;
+                        if (decimal.Parse(Amount) >= 1M && decimal.Parse(Amount) <= 199M)
+                            addedMoney = 7;
+                        else if (decimal.Parse(Amount) >= 199.01M && decimal.Parse(Amount) <= 350M)
+                            addedMoney = 9;
+                        else if (decimal.Parse(Amount) >= 350.01M && decimal.Parse(Amount) <= 499M)
+                            addedMoney = 12;
+                        else if (decimal.Parse(Amount) >= 499.01M && decimal.Parse(Amount) <= 100000M)
+                            addedMoney = 17;
+                        Fees = new FeesModel()
+                        {
+                            Amount = Amount,
+                            Fees = addedMoney.ToString(),
+                            Code = "200",
+                            Message = "عمليه ناجحه",
+                            CenterID = LoginedUser.AccountID,
+                            TotalAmount = (decimal.Parse(Amount) + addedMoney).ToString()
+                        };
+                    }
+                    else
+                    {
+                        Fees = GetBillServicesFees(int.Parse(ServId), Amount);
+                    }
+                }
                 else
                     Fees = GetBillServicesFees(int.Parse(ServId), Amount);
                 //DB_Fee.GetFees(DenominationId, Convert.ToDecimal(Amount), int.Parse(LoginedUser.AccountID), out added_money);
@@ -148,7 +241,7 @@ namespace MomknServices.Controllers
             try
             {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/GetServicesFees?servId={0}&amount={1}", servId, amount);
                 var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
                 httpWebRequest.ContentType = "application/json";
@@ -248,12 +341,126 @@ namespace MomknServices.Controllers
 
             return feesModel;
         }
+        public string GetServiceCharge(int servid, string amount)
+        {
+            string fees = "";
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string BaseAddress = string.Format("http://45.240.88.121:8900/api/Damen/GetServiceCharge?servid={0}&amount={1}", servid, amount);
+                var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "GET";
+                httpWebRequest.Timeout = 120000;
+
+                HttpStatusCode statusCode;
+
+                var httpResponse = (HttpWebResponse)httpWebRequest.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+                    fees = new JavaScriptSerializer().Deserialize<string>(response);
+                }
+            }
+            // Create the object to be sent in the POST body
+            catch (Exception ex)
+            {
+                // Handle error (optional)
+                throw new Exception("Request failed with status: " + ex.ToString());
+            }
+            return fees;
+        }
+
+        public static decimal GetServiceCharge(string externalId, int serviceId, double amount)
+        {
+            string baseAddress = "";
+            decimal result = 0;
+            try
+            {
+                baseAddress = @"http://45.240.88.121:8900/api/Masary/GetServiceCharge";
+                var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+                http.ContentType = "application/json";
+                http.Method = "POST";
+                http.Timeout = 60000;
+
+                GenerateCardTestInputDTO topupRequest = new GenerateCardTestInputDTO();
+                topupRequest.lang = "ar";
+                topupRequest.amount = amount;        //inquiry
+                topupRequest.service_id = serviceId;// newServiceID;
+                topupRequest.external_id = externalId;
+                topupRequest.quantity = 0;
+
+                using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+                {
+                    string json = new JavaScriptSerializer().Serialize(topupRequest).ToString();
+                    streamWriter.Write(json);
+                }
+
+                HttpStatusCode statusCode;
+
+
+                var httpResponse = (HttpWebResponse)http.GetResponse();
+                statusCode = httpResponse.StatusCode;
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+                {
+                    string response = streamReader.ReadToEnd();
+
+                    result = decimal.Parse(response);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                return 0;
+            }
+            // action_result = "{\"transactionId\": \"123456\",\"vouchers\": [{\"pin\": \"3637269011199244\",\"serial\": \"008776967246\"},{\"pin\": \"0063037313485256\",\"serial\": \"008776967247\"}]}";
+            return result;
+        }
+        private decimal GetServiceFeesKhdamaty(decimal amount, int ServID)
+        {
+
+            string responseString = "";
+            CalculatefeesRequest _CalculatefeesRequest = new CalculatefeesRequest();
+
+            _CalculatefeesRequest.ServiceId = ServID;
+            _CalculatefeesRequest.Amount = amount;
+
+            string baseAddress = @"http://45.240.88.121:8900/api/Khadamaty/CalculateFees";// PSC[0];
+            var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
+
+            http.ContentType = "application/json";
+            http.Method = "POST";
+            http.Timeout = 180000;
+
+            using (var streamWriter = new StreamWriter(http.GetRequestStream()))
+            {
+                string json = new JavaScriptSerializer().Serialize(_CalculatefeesRequest).ToString();
+
+                streamWriter.Write(json);
+            }
+
+            HttpStatusCode statusCode;
+            var httpResponse = (HttpWebResponse)http.GetResponse();
+            statusCode = httpResponse.StatusCode;
+
+            using (var streamReader = new StreamReader(httpResponse.GetResponseStream()))
+            {
+                responseString = streamReader.ReadToEnd();
+                CalculateFeesResponseMessage _calculateFeesResponseMessage = new CalculateFeesResponseMessage();
+                _calculateFeesResponseMessage = new JavaScriptSerializer().Deserialize<CalculateFeesResponseMessage>(responseString);
+                //Logging Client Request
+
+                return _calculateFeesResponseMessage.Fees;
+            }
+
+        }
         public FeesModel GetEfinanceFees(int serviceId, double amount)
         {
             FeesModel feesModel = new FeesModel();
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-            string BaseAddress = string.Format("http://localhost:8100/api/Momken/GetServicesFees?servId={0}&amount={1}", serviceId, amount);
+            string BaseAddress = string.Format("http://45.240.88.121:8900/api/Momken/GetServicesFees?servId={0}&amount={1}", serviceId, amount);
             var httpWebRequest = (HttpWebRequest)WebRequest.Create(new Uri(BaseAddress));
 
             httpWebRequest.ContentType = "application/json";
@@ -277,7 +484,7 @@ namespace MomknServices.Controllers
             decimal result = 0;
             try
             {
-                baseAddress = @"http://localhost:8100/api/Masary/GetServiceCharge";
+                baseAddress = @"http://45.240.88.121:8900/api/Masary/GetServiceCharge";
                 var http = (HttpWebRequest)WebRequest.Create(new Uri(baseAddress));
 
                 http.ContentType = "application/json";

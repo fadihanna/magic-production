@@ -35,7 +35,7 @@ namespace MomknServices.Models
             get { return code; }
             set { code = value; }
         }
-
+        public string ProviderFooter { get; set; }
         private string mobile;
         public string Mobile
         {
